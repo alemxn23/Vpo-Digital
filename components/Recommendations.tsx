@@ -260,7 +260,7 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                                     <div className="flex items-baseline gap-1.5">
                                         <span className="text-sm font-black text-white leading-none">{targets.hb.label}</span>
                                         {targets.hb.current > 0 && (
-                                            <span className={`text-[10px] font-bold ${targets.hb.isOk ? 'text-white' : 'text-red-400 animate-pulse'}`}>
+                                            <span className={`text-[10px] font-bold ${targets.hb.isOk ? 'text-white' : 'text-red-400'}`}>
                                                 (Real: {targets.hb.current})
                                             </span>
                                         )}

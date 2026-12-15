@@ -427,7 +427,7 @@ const Gabinete: React.FC = () => {
 
                     {/* Logic Alerts */}
                     {(ritmo === 'FA' || ritmo === 'Flutter') && (
-                        <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 animate-fadeIn">
+                        <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
                             <AlertTriangle className="text-amber-600 mt-0.5" size={16} />
                             <p className="text-xs text-amber-800">
                                 <strong>Alerta Fibrilación/Flutter:</strong> Verifique sección de Anticoagulación en "Fármacos" y calcule riesgo trombótico.
@@ -445,7 +445,7 @@ const Gabinete: React.FC = () => {
                         <h3 className="font-bold text-sm">Endocarditis Infecciosa (Duke)</h3>
                     </div>
                     <div className={`px-2 py-1 rounded text-xs font-bold uppercase
-                  ${data.duke_resultado === 'Definitivo' ? 'bg-red-600 text-white animate-pulse' :
+                  ${data.duke_resultado === 'Definitivo' ? 'bg-red-600 text-white' :
                             data.duke_resultado === 'Posible' ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-500'}`
                     }>
                         {data.duke_resultado || 'Rechazado'}
@@ -491,7 +491,7 @@ const Gabinete: React.FC = () => {
 
                 {/* ALERTS */}
                 {(data.duke_resultado === 'Definitivo' || data.duke_resultado === 'Posible') && (
-                    <div className="mt-4 p-3 bg-red-100 border border-red-200 rounded-lg flex items-start gap-2 animate-bounce-short">
+                    <div className="mt-4 p-3 bg-red-100 border border-red-200 rounded-lg flex items-start gap-2">
                         <AlertTriangle className="text-red-600 mt-0.5 shrink-0" size={18} />
                         <div>
                             <h5 className="text-xs font-bold text-red-800 uppercase">ALERTA CRÍTICA: RIESGO ENDOCARDITIS</h5>

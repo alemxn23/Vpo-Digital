@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { VPOData, Gender } from './types';
 import {
@@ -44,7 +44,17 @@ declare global {
 
 const App: React.FC = () => {
   const [activeStep, setActiveStep] = useState(0);
-  const [showToast, setShowToast] = useState(false);
+  // El paso final junta la nota en texto y el PDF; esto elige cuál se ve.
+  const [reportView, setReportView] = useState<'pdf' | 'nota'>('pdf');
+  const [toast, setToast] = useState<string | null>(null);
+  const [driveFolderUrl, setDriveFolderUrl] = useState<string | null>(null);
+  const driveToken = useRef<{ token: string; expiresAt: number } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const notify = (message: string) => {
+    setToast(message);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 4000);
+  };
   const [isUploading, setIsUploading] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
   const [paywallMode, setPaywallMode] = useState<'paywall' | 'account'>('paywall');
@@ -320,7 +330,7 @@ const App: React.FC = () => {
         const blobUrl = doc.output('bloburl');
         const printWindow = window.open(blobUrl, '_blank');
         if (!printWindow || printWindow.closed) {
-          alert("⚠️ Ventana emergente bloqueada. Se descargará el PDF.");
+          notify("El navegador bloqueó la ventana; se descargó el PDF.");
           const dateStr = new Date().toISOString().split('T')[0];
           const safeName = (methods.getValues().nombre || 'Paciente').replace(/[^a-zA-Z0-9]/g, '_');
           doc.save(`VPO_${safeName}_${dateStr}.pdf`);
@@ -328,10 +338,30 @@ const App: React.FC = () => {
       }
     } catch (e) {
       console.error(e);
-      alert("Error al generar vista de impresión.");
+      notify("No se pudo generar el PDF. Intenta de nuevo.");
     } finally {
       setIsCheckingCredits(false);
     }
+  };
+
+  // Sube el PDF (y RX/EKG si existen) a la carpeta de Drive del médico.
+  // El permiso de Google se pide una vez por sesión; las siguientes subidas son de un clic.
+  const uploadToDrive = async (accessToken: string) => {
+    const folderId = await getOrCreateFolder(accessToken);
+    const doc = await generateVpoPdf();
+    const dateStr = new Date().toISOString().split('T')[0];
+    const safeName = (methods.getValues().nombre || 'Paciente').replace(/[^a-zA-Z0-9]/g, '_');
+
+    const uploaded = await uploadFileToDrive(accessToken, doc.output('blob'), `${dateStr}_${safeName}_VPO.pdf`, folderId);
+    if (uploaded?.webViewLink) methods.setValue('driveLink', uploaded.webViewLink);
+
+    const rxData = methods.getValues('rx_imagen');
+    if (rxData) await uploadFileToDrive(accessToken, base64ToBlob(rxData), `${dateStr}_${safeName}_RX.png`, folderId);
+    const ekgData = methods.getValues('ekg_imagen');
+    if (ekgData) await uploadFileToDrive(accessToken, base64ToBlob(ekgData), `${dateStr}_${safeName}_EKG.png`, folderId);
+
+    setDriveFolderUrl(`https://drive.google.com/drive/folders/${folderId}`);
+    notify('Guardado en Drive');
   };
 
   const handleDriveUpload = async () => {
@@ -339,89 +369,51 @@ const App: React.FC = () => {
       await handleUnlockVPO();
       return;
     }
-
-    setIsUploading(true);
-
-    const safetyTimeout = setTimeout(() => {
-      setIsUploading(false);
-      console.warn("Drive upload timed out after 60s.");
-    }, 60000);
-
-    if (!window.google || !window.google.accounts) {
-      alert("ERROR: Servicios de Google no listos. Reintente en 5 segundos.");
-      setIsUploading(false);
+    if (!window.google?.accounts) {
+      notify('Google aún está cargando. Intenta de nuevo en unos segundos.');
       return;
     }
 
-    const clientId = localStorage.getItem('vpo_google_client_id_v2') || DEFAULT_GOOGLE_CLIENT_ID;
+    const run = async (token: string) => {
+      setIsUploading(true);
+      try {
+        await uploadToDrive(token);
+      } catch (err) {
+        console.error('Drive Upload Error:', err);
+        driveToken.current = null;
+        notify('No se pudo guardar en Drive. Intenta de nuevo.');
+      } finally {
+        setIsUploading(false);
+      }
+    };
+
+    const cached = driveToken.current;
+    if (cached && cached.expiresAt > Date.now() + 60_000) {
+      await run(cached.token);
+      return;
+    }
+
     try {
+      const clientId = localStorage.getItem('vpo_google_client_id_v2') || DEFAULT_GOOGLE_CLIENT_ID;
       const client = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: 'https://www.googleapis.com/auth/drive.file',
         callback: async (tokenResponse: any) => {
-          clearTimeout(safetyTimeout);
-
-          if (tokenResponse.error) {
-            alert(`Error de Google: ${tokenResponse.error_description || tokenResponse.error}`);
-            setIsUploading(false);
+          if (tokenResponse?.error || !tokenResponse?.access_token) {
+            notify('Google no dio permiso para guardar en Drive.');
             return;
           }
-
-          if (tokenResponse && tokenResponse.access_token) {
-            try {
-              // 1. Obtener o crear carpeta
-              const folderId = await getOrCreateFolder(tokenResponse.access_token);
-
-              // 2. Generar PDF
-              const doc = await generateVpoPdf();
-              const pdfBlob = doc.output('blob');
-
-              const dateStr = new Date().toISOString().split('T')[0];
-              const safeName = (methods.getValues().nombre || 'Paciente').replace(/[^a-zA-Z0-9]/g, '_');
-              const fileName = `${dateStr}_${safeName}_VPO.pdf`;
-
-
-              // 3. Subir PDF
-              const uploaded = await uploadFileToDrive(tokenResponse.access_token, pdfBlob, fileName, folderId);
-              if (uploaded?.webViewLink) methods.setValue('driveLink', uploaded.webViewLink);
-
-              // 4. Subir RX si existe
-              const rxData = methods.getValues('rx_imagen');
-              if (rxData) {
-                const rxBlob = base64ToBlob(rxData);
-                const rxName = `${dateStr}_${safeName}_RX.png`;
-                await uploadFileToDrive(tokenResponse.access_token, rxBlob, rxName, folderId);
-              }
-
-              // 5. Subir EKG si existe
-              const ekgData = methods.getValues('ekg_imagen');
-              if (ekgData) {
-                const ekgBlob = base64ToBlob(ekgData);
-                const ekgName = `${dateStr}_${safeName}_EKG.png`;
-                await uploadFileToDrive(tokenResponse.access_token, ekgBlob, ekgName, folderId);
-              }
-
-              alert("✅ ¡Éxito! Abriendo tu carpeta de Drive...");
-
-              // Abrir la carpeta de Drive directamente
-              window.open(`https://drive.google.com/drive/u/0/folders/${folderId}`, '_blank');
-
-            } catch (err) {
-              console.error("Drive Upload Error:", err);
-              alert(`Error al procesar: ${err instanceof Error ? err.message : String(err)}`);
-            } finally {
-              setIsUploading(false);
-            }
-          } else {
-            alert("No se recibió token. Reintente el inicio de sesión.");
-            setIsUploading(false);
-          }
-        }
+          driveToken.current = {
+            token: tokenResponse.access_token,
+            expiresAt: Date.now() + (Number(tokenResponse.expires_in) || 3600) * 1000,
+          };
+          await run(tokenResponse.access_token);
+        },
       });
       client.requestAccessToken();
     } catch (e) {
-      alert(`Error al iniciar cliente: ${e instanceof Error ? e.message : String(e)}`);
-      setIsUploading(false);
+      console.error('Drive client error:', e);
+      notify('No se pudo abrir el permiso de Google.');
     }
   };
 
@@ -439,8 +431,7 @@ const App: React.FC = () => {
   const handleCopyNote = () => {
     const note = generateClinicalNote(methods.getValues());
     navigator.clipboard.writeText(note).then(() => {
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
+      notify('Nota copiada');
     });
   };
 
@@ -496,12 +487,27 @@ const App: React.FC = () => {
               <div className={activeStep === 5 ? 'block' : 'hidden'}>
                 <Recommendations isUnlocked={isUnlocked} onRequestUnlock={handleUnlockVPO} />
               </div>
-              <div className={activeStep === 6 ? 'block h-full' : 'hidden'}><MedicalNoteGenerator isUnlocked={isUnlocked} onRequestUnlock={handleUnlockVPO} /></div>
               {isAdmin && (
                 <div className={activeStep === 8 ? 'block h-full' : 'hidden'}><Suspense fallback={null}><AdminPanel /></Suspense></div>
               )}
               <div className={activeStep === 7 ? 'block' : 'hidden'}>
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="flex gap-1 mb-4 bg-slate-100 p-1 rounded-xl w-fit no-print" role="tablist">
+                  {([['pdf', 'Reporte PDF'], ['nota', 'Nota médica']] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      role="tab"
+                      aria-selected={reportView === key}
+                      onClick={() => setReportView(key)}
+                      className={`px-4 py-2 rounded-lg text-xs font-black transition-colors ${reportView === key ? 'bg-white text-clinical-navy shadow-sm' : 'text-slate-500 hover:text-clinical-navy'}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className={reportView === 'nota' ? 'block h-full' : 'hidden'}>
+                  <MedicalNoteGenerator isUnlocked={isUnlocked} onRequestUnlock={handleUnlockVPO} />
+                </div>
+                <div className={`${reportView === 'pdf' ? 'grid' : 'hidden'} grid-cols-1 lg:grid-cols-3 gap-6`}>
                   {/* Preview Section: blurred until unlocked */}
                   <div className="lg:col-span-2 relative bg-white p-4 rounded-xl shadow-sm border w-full h-[600px] sm:h-[850px] overflow-auto scrollbar-thin scrollbar-thumb-slate-200 group">
                     {/* Lock overlay - only shown when NOT unlocked */}
@@ -615,6 +621,11 @@ const App: React.FC = () => {
                             <span className={`text-xs font-black uppercase ${isUnlocked ? 'text-slate-600 group-hover:text-[#25D366]' : 'text-slate-400'}`}>WhatsApp</span>
                           </button>
                         </div>
+                        {driveFolderUrl && (
+                          <a href={driveFolderUrl} target="_blank" rel="noopener noreferrer" className="text-center text-xs font-bold text-clinical-navy hover:underline">
+                            Abrir carpeta en Drive
+                          </a>
+                        )}
                       </div>
                     </div>
 
@@ -636,7 +647,7 @@ const App: React.FC = () => {
             </button>
           )}
         </div>
-        {showToast && <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full z-50 animate-bounce">Nota copiada</div>}
+        {toast && <div role="status" className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full z-50 text-sm font-bold shadow-lg">{toast}</div>}
         <BottomNav activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />
 
         {/* Hidden Container for high-res PDF generation - THIS IS THE ONLY ONE WITH IDs print-page-1/2 */}

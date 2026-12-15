@@ -4,7 +4,6 @@ import {
   User,
   Activity,
   ClipboardCheck,
-  FileText,
   Pill,
   FileImage,
   Settings,
@@ -51,17 +50,7 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, doctorProfile }: {
   const asa = watch('asa');
   const lee = watch('lee');
   const caprini = watch('caprini');
-  const goldman = watch('goldman');
-  const detsky = watch('detsky');
-  const gupta = watch('gupta');
-  const cha2ds2vasc = watch('cha2ds2vasc');
-  const hasbled = watch('hasbled');
-  const ariscat = watch('ariscat_total');
-  const duke = watch('duke_resultado');
-  const fragilidad = watch('fragilidad_score');
   const mets = watch('mets_estimated');
-  const stopbang = watch('stopbang_total');
-  const vienna = watch('vienna_cats_total');
   const khorana = watch('khorana_total');
   const cancerActivo = watch('cancer_activo');
 
@@ -116,26 +105,14 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, doctorProfile }: {
 
         {/* Scales Container - Centered on Web, Scrollable always */}
         <div className="flex-1 flex items-center justify-start md:justify-center gap-1.5 md:gap-2 overflow-x-auto no-scrollbar py-1 scroll-smooth">
-          <ScoreBadge label="LEE" value={lee} colorClass={getSeverityColor(lee, 'lee')} />
+          {/* Solo las escalas que deciden la conducta; el resto está en el paso "Escalas" */}
           <ScoreBadge label="ASA" value={asa} colorClass={getSeverityColor(asa, 'asa')} />
-          <ScoreBadge label="CAPRINI" value={caprini} subValue="pts" colorClass={getSeverityColor(caprini, 'caprini')} />
-          <ScoreBadge label="GOLDMAN" value={goldman} colorClass={getSeverityColor(goldman, 'goldman')} />
-          <ScoreBadge label="DETSKY" value={detsky} colorClass={getSeverityColor(detsky, 'detsky')} />
-          <ScoreBadge label="GUPTA" value={gupta} subValue="%" colorClass={getSeverityColor(gupta, 'gupta')} />
-          <ScoreBadge label="ARISCAT" value={ariscat} subValue="pts" colorClass={getSeverityColor(ariscat)} />
-          {/* Oncology Section - Inline with small separator */}
-          {cancerActivo && (
-            <div className="flex items-center gap-1.5 px-1 border-x border-slate-200">
-              <ScoreBadge label="KHORANA" value={khorana} subValue="pts" colorClass={khorana >= 3 ? 'bg-clinical-red' : khorana >= 1 ? 'bg-orange-500' : 'bg-clinical-navy'} />
-              <ScoreBadge label="VIENNA" value={vienna} subValue="%" colorClass={vienna >= 8 ? 'bg-clinical-red' : 'bg-clinical-navy'} />
-            </div>
-          )}
-          <ScoreBadge label="CFS" value={fragilidad} subValue="pts" colorClass={getSeverityColor(fragilidad)} />
+          <ScoreBadge label="LEE" value={lee} colorClass={getSeverityColor(lee, 'lee')} />
           <ScoreBadge label="METs" value={mets} subValue="" colorClass={mets !== undefined && mets < 4 ? 'bg-clinical-red' : 'bg-clinical-navy'} />
-          <ScoreBadge label="DUKE" value={duke === 'Rechazado' ? undefined : (duke === 'Definitivo' ? 'DEF' : 'POS')} colorClass={getSeverityColor(duke)} />
-          <ScoreBadge label="CHA₂DS₂" value={cha2ds2vasc} colorClass={cha2ds2vasc >= 2 ? 'bg-clinical-red' : 'bg-clinical-navy'} />
-          <ScoreBadge label="HAS-BLED" value={hasbled} colorClass={hasbled >= 3 ? 'bg-clinical-red' : 'bg-clinical-navy'} />
-          <ScoreBadge label="STOP-BANG" value={stopbang} colorClass={getSeverityColor(stopbang)} />
+          <ScoreBadge label="CAPRINI" value={caprini} subValue="pts" colorClass={getSeverityColor(caprini, 'caprini')} />
+          {cancerActivo && (
+            <ScoreBadge label="KHORANA" value={khorana} subValue="pts" colorClass={khorana >= 3 ? 'bg-clinical-red' : khorana >= 1 ? 'bg-orange-500' : 'bg-clinical-navy'} />
+          )}
 
           {/* Credits Display in Header - Clickable */}
           <button onClick={onOpenAccount} className="focus:outline-none" title="Ver estado de cuenta">
@@ -173,8 +150,7 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
     { icon: Pill, label: "Fármacos", step: 3 },
     { icon: ClipboardCheck, label: "Escalas", step: 4 },
     { icon: ClipboardList, label: "Recomendaciones", step: 5 },
-    { icon: FileText, label: "Nota Médica", step: 6 },
-    { icon: Printer, label: "Reporte", step: 7 },
+    { icon: Printer, label: "Nota y reporte", step: 7 },
   ];
 
   if (isAdmin) {
@@ -226,13 +202,6 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
             href="mailto:mcfidel98@gmail.com"
             className="flex flex-col items-center transition-opacity hover:opacity-80 relative"
           >
-            {/* Synaptic Animation Overlay */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
-              <span className="absolute w-1 h-1 bg-cyan-400 rounded-full blur-[1px] opacity-0 animate-[synapse_3s_infinite_0.5s]" style={{ top: '30%', left: '40%' }}></span>
-              <span className="absolute w-1 h-1 bg-purple-400 rounded-full blur-[1px] opacity-0 animate-[synapse_4s_infinite_1.5s]" style={{ top: '50%', left: '60%' }}></span>
-              <span className="absolute w-0.5 h-0.5 bg-blue-400 rounded-full blur-[0.5px] opacity-0 animate-[synapse_2.5s_infinite_1s]" style={{ top: '40%', left: '50%' }}></span>
-            </div>
-
             <img
               src="/medtech_logo.png?v=8"
               alt="Med-Tech Labs"
@@ -255,8 +224,7 @@ export const BottomNav = ({ activeStep, setStep, isAdmin }: { activeStep: number
     { icon: Pill, label: "Fármacos", step: 3 },
     { icon: ClipboardCheck, label: "Escalas", step: 4 },
     { icon: ClipboardList, label: "Rec.", step: 5 },
-    { icon: FileText, label: "Nota", step: 6 },
-    { icon: Printer, label: "PDF", step: 7 },
+    { icon: Printer, label: "Reporte", step: 7 },
   ];
 
   if (isAdmin) {

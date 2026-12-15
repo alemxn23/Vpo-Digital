@@ -848,7 +848,7 @@ const RiskScales: React.FC = () => {
 
         return (
             <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
-                <div className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl animate-scaleIn">
+                <div className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl">
                     <div className="bg-clinical-navy p-4 flex justify-between items-center text-white shrink-0 rounded-t-xl">
                         <div>
                             <h3 className="font-bold flex items-center gap-2 text-lg"><Search size={20} /> {title}</h3>
@@ -1084,7 +1084,7 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('duke', e)}
                 >
                     <div className="text-center flex flex-col items-center justify-center">
-                        <span className={`text-[11px] font-black tracking-tight ${watch('duke_resultado') === 'Definitivo' ? 'text-red-600 animate-pulse' :
+                        <span className={`text-[11px] font-black tracking-tight ${watch('duke_resultado') === 'Definitivo' ? 'text-red-600' :
                             watch('duke_resultado') === 'Posible' ? 'text-amber-600' : 'text-clinical-navy'
                             }`}>
                             {watch('duke_resultado') || 'Rechazado'}

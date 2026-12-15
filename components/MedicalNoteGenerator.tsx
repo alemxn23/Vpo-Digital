@@ -152,7 +152,7 @@ const MedicalNoteGenerator: React.FC<MedicalNoteGeneratorProps> = ({ isUnlocked 
     ];
 
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full animate-fadeIn">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full">
             <div className="bg-clinical-navy p-4 text-white flex justify-between items-center">
                 <div className="flex items-center gap-2">
                     <FileText size={20} />

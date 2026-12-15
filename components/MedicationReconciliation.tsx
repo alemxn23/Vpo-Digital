@@ -7,7 +7,7 @@ import { fetchDrugSafetyInfo, FDASafetyInfo } from '../custom_services/OpenFDACl
 import { getMedicationRecommendation, MedicationRecommendation, calculateStressDose, formatStopWindow } from '../custom_services/PharmacologyEngine';
 import { searchOpenFDAMeds } from '../custom_services/UniversalSearchService';
 import { Shield, CloudOff, FileText, Database } from 'lucide-react';
-import { searchEMAMeds } from '../custom_services/EMAClient';
+import { EMA_DATABASE } from '../data/ema_medications';
 import { useVpoValues } from '../hooks/useVpoValues';
 
 const MedicationReconciliation: React.FC = () => {
@@ -151,66 +151,48 @@ const MedicationReconciliation: React.FC = () => {
 
     // ... (rest of component logic)
 
-    // Debounce for API
+    // Búsqueda única: primero la base curada local (incluye los fármacos europeos),
+    // que responde al instante. Solo si no hay coincidencias se consulta OpenFDA.
     useEffect(() => {
+        if (searchTerm.length < 2) {
+            setFilteredMeds([]);
+            setApiResults([]);
+            setIsSearchingApi(false);
+            return;
+        }
+        let cancelled = false;
         const delayDebounceFn = setTimeout(async () => {
-            if (searchTerm.length >= 2) {
-                // 1. Filter Local
-                const normalizeText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-                const searchNormalized = normalizeText(searchTerm);
+            const normalizeText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+            const searchNormalized = normalizeText(searchTerm);
+            const matches = (m: SelectedMed) =>
+                normalizeText(m.name).includes(searchNormalized) ||
+                normalizeText(m.category || '').includes(searchNormalized) ||
+                (m.keywords?.some(k => normalizeText(k).includes(searchNormalized)) ?? false);
+            const notSelected = (m: SelectedMed) => !selectedMeds.some(s => s.id === m.id);
 
-                const local = MEDICATIONS_DB.filter(m => {
-                    const nameNormalized = normalizeText(m.name);
-                    const matchesName = nameNormalized.includes(searchNormalized);
-                    const matchesCategory = normalizeText(m.category).includes(searchNormalized);
-                    const matchesKeyword = m.keywords?.some(k => normalizeText(k).includes(searchNormalized));
-                    return (matchesName || matchesCategory || matchesKeyword) && !selectedMeds.some(s => s.id === m.id);
-                });
-                setFilteredMeds(local);
+            const local = MEDICATIONS_DB.filter(m => matches(m) && notSelected(m));
+            const european = EMA_DATABASE
+                .filter(m => matches(m) && notSelected(m) && !local.some(l => l.name === m.name))
+                .map(m => ({ ...m, source: 'EMA' as const }));
+            const curated = [...local, ...european];
+            setFilteredMeds(curated);
 
-                // 2. Search EMA & API (Universal Search)
-                if (searchTerm.length >= 3) {
-                    setIsSearchingApi(true);
-                    try {
-                        const [emaResults, fdaResults] = await Promise.all([
-                            searchEMAMeds(searchTerm),
-                            searchOpenFDAMeds(searchTerm)
-                        ]);
-
-                        // Merge & Filter Duplicates
-                        const uniqueEma = emaResults.filter(e => !local.some(l => l.name === e.name));
-
-                        const uniqueFda = fdaResults.filter(r =>
-                            !local.some(l => l.name.toLowerCase() === r.openfda.brand_name?.[0]?.toLowerCase()) &&
-                            !uniqueEma.some(e => e.name.toLowerCase() === r.openfda.brand_name?.[0]?.toLowerCase())
-                        );
-
-                        // Hack: Store EMA results in specific state or merge? 
-                        // For simplicity, we'll merge them into filteredMeds but mark them as source='EMA'
-                        // Actually, better to keep separate or use a flag.
-                        // Let's treat EMA matches as "High Confidence" and put them top of API list, or append to filteredMeds?
-                        // Appending to filteredMeds is safer for UI consistency.
-
-                        const emaSelectedMeds = uniqueEma.map(e => ({ ...e, source: 'EMA' }));
-                        setFilteredMeds(prev => [...prev, ...emaSelectedMeds]);
-
-                        setApiResults(uniqueFda);
-
-                    } catch (e) {
-                        console.error(e);
-                    } finally {
-                        setIsSearchingApi(false);
-                    }
-                } else {
-                    setApiResults([]);
-                }
-            } else {
-                setFilteredMeds([]);
+            if (curated.length > 0 || searchTerm.length < 3) {
                 setApiResults([]);
+                return;
             }
-        }, 500);
+            setIsSearchingApi(true);
+            try {
+                const fdaResults = await searchOpenFDAMeds(searchTerm);
+                if (!cancelled) setApiResults(fdaResults);
+            } catch (e) {
+                console.error(e);
+            } finally {
+                if (!cancelled) setIsSearchingApi(false);
+            }
+        }, 300);
 
-        return () => clearTimeout(delayDebounceFn);
+        return () => { cancelled = true; clearTimeout(delayDebounceFn); };
     }, [searchTerm, selectedMeds]);
 
 
@@ -350,11 +332,11 @@ const MedicationReconciliation: React.FC = () => {
     const renderSearchResults = () => {
         if (filteredMeds.length === 0 && apiResults.length === 0 && !isSearchingApi && searchTerm.length > 3) {
             return (
-                <div className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 p-4 text-center animate-fadeIn">
+                <div className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 p-4 text-center">
                     <p className="text-xs text-gray-500 italic mb-3">
-                        No se encontraron resultados. ¿Deseas solicitar su inclusión?
+                        No se encontraron resultados. ¿Quieres agregarlo a mano?
                         <br />
-                        <span className="text-[10px] text-gray-400">Se agregará temporalmente a tu lista y se notificará al Administrador.</span>
+                        <span className="text-[10px] text-gray-400">Se agregará a la lista de este paciente con las indicaciones que escribas.</span>
                     </p>
 
                     <button
@@ -364,14 +346,14 @@ const MedicationReconciliation: React.FC = () => {
                         }}
                         className="w-full bg-clinical-navy text-white px-4 py-3 rounded-lg text-xs font-bold hover:bg-blue-900 flex items-center justify-center gap-2 transition-all shadow-md transform hover:scale-[1.02]"
                     >
-                        <Pill size={16} /> Solicitar y Agregar "{searchTerm}"
+                        <Pill size={16} /> Agregar "{searchTerm}"
                     </button>
                 </div>
             );
         }
 
         return (
-            <ul className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 max-h-80 overflow-y-auto animate-fadeIn divide-y divide-gray-100">
+            <ul className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 max-h-80 overflow-y-auto divide-y divide-gray-100">
                 {/* Local Matches */}
                 {filteredMeds.length > 0 && (
                     <li className="bg-gray-50 px-3 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
@@ -396,7 +378,7 @@ const MedicationReconciliation: React.FC = () => {
                 {/* API Matches */}
                 {(apiResults.length > 0 || isSearchingApi) && (
                     <li className="bg-gray-50 px-3 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider border-t flex justify-between items-center">
-                        <span>Búsqueda Universal (FDA)</span>
+                        <span>FDA · sin clasificar</span>
                         {isSearchingApi && <span className="animate-pulse text-clinical-navy">Buscando...</span>}
                     </li>
                 )}
@@ -424,7 +406,7 @@ const MedicationReconciliation: React.FC = () => {
 
             {/* BRIDGE THERAPY ALERT */}
             {isHighRiskThrombotic && !hasEnoxaparin && (
-                <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm flex justify-between items-center animate-pulse-gentle">
+                <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm flex justify-between items-center">
                     <div className="flex items-start gap-3">
                         <div className="bg-red-100 p-2 rounded-full">
                             <ShieldAlert className="text-red-600" size={24} />
@@ -449,7 +431,7 @@ const MedicationReconciliation: React.FC = () => {
 
             {/* --- MODAL FOR CONFIRMATION / WARNINGS --- */}
             {activeModalMed && (
-                <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
+                <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">
                     <div className="bg-white rounded-xl w-full max-w-md shadow-2xl flex flex-col max-h-[80vh] sm:max-h-[90vh]">
                         <div className={`p-4 text-white flex justify-between items-center shrink-0 ${activeModalMed.rec.alertLevel === 'red' ? 'bg-red-600' : 'bg-clinical-navy'}`}>
                             <h3 className="font-bold flex items-center gap-2">
@@ -560,7 +542,7 @@ const MedicationReconciliation: React.FC = () => {
                                     </div>
 
                                     {activeModalMed.isChronic && (
-                                        <div className="mt-2 pl-6 animate-fadeIn">
+                                        <div className="mt-2 pl-6">
                                             <div className="bg-white/80 p-2 rounded border border-indigo-100 shadow-sm">
                                                 <div className="flex justify-between items-center mb-1">
                                                     <span className="font-bold text-[10px] text-indigo-700 uppercase">Pauta Sugerida (Estrés Qx)</span>
@@ -605,7 +587,7 @@ const MedicationReconciliation: React.FC = () => {
                                 )}
 
                                 {activeModalMed.fda && (
-                                    <div className="space-y-2 animate-fadeIn">
+                                    <div className="space-y-2">
                                         {activeModalMed.fda.hasBoxedWarning ? (
                                             <div className="mt-2 text-center">
                                                 <button
@@ -769,7 +751,7 @@ const MedicationReconciliation: React.FC = () => {
             </div>
             {/* CUSTOM MED MODAL */}
             {showCustomMedModal && (
-                <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
+                <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">
                     <div className="bg-white rounded-xl w-full max-w-md shadow-2xl overflow-hidden">
                         <div className="bg-clinical-navy p-4 text-white flex justify-between items-center">
                             <h3 className="font-bold flex items-center gap-2"><Pill size={18} /> Agregar Medicamento Personalizado</h3>

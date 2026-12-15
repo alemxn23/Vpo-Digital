@@ -37,14 +37,14 @@ const RiskAccordion = ({
                         <span className={`font-bold text-sm ${isOpen ? 'text-clinical-navy' : 'text-gray-600'}`}>{label}</span>
                     </div>
                     {/* Visual Warning Indicator on Header if Logic detected risk inside */}
-                    {isOpen && warningIf && <AlertCircle size={16} className="text-red-500 animate-pulse" />}
+                    {isOpen && warningIf && <AlertCircle size={16} className="text-red-500" />}
                 </div>
                 {isOpen ? <ChevronUp size={18} className="text-clinical-navy" /> : <ChevronDown size={18} className="text-gray-400" />}
             </label>
 
             {/* EXPANDABLE CONTENT */}
             {isOpen && (
-                <div className="p-4 border-t border-gray-100 bg-white animate-fadeIn space-y-3">
+                <div className="p-4 border-t border-gray-100 bg-white space-y-3">
                     {children}
                 </div>
             )}
@@ -199,7 +199,7 @@ const RiskFactors: React.FC = () => {
                             <span className="text-sm font-bold text-indigo-900">Portador de Stent Coronario</span>
                         </label>
                         {watch('cardio_stent') && (
-                            <div className="pl-4 mt-2 grid grid-cols-2 gap-2 animate-fadeIn p-2 bg-indigo-50/50 rounded-lg">
+                            <div className="pl-4 mt-2 grid grid-cols-2 gap-2 p-2 bg-indigo-50/50 rounded-lg">
                                 <div>
                                     <label className="text-[10px] font-bold text-gray-500 uppercase">Fecha Colocación</label>
                                     <input type="date" {...register('stent_fecha_colocacion')} className="w-full mt-1 p-2 border rounded-lg text-sm" />
@@ -251,7 +251,7 @@ const RiskFactors: React.FC = () => {
                             <span className="text-xs font-bold text-slate-700">Antecedente Edema Agudo Pulmón (EAP)</span>
                         </label>
                         {watch('icc_historia_eap') && (
-                            <div className="pl-6 animate-fadeIn">
+                            <div className="pl-6">
                                 <label className="text-[10px] font-bold text-gray-500 uppercase">Fecha Último EAP</label>
                                 <input type="date" {...register('icc_fecha_eap')} className="w-full mt-1 p-2 border rounded-lg text-sm" />
                                 <span className="text-[9px] text-red-500">Si es {'<'} 1 semana = +10 Pts Detsky</span>
@@ -329,7 +329,7 @@ const RiskFactors: React.FC = () => {
 
                 {/* --- DATOS ECOCARDIOGRÁFICOS (CONDITIONAL) --- */}
                 {(watch('icc') || watch('valvulopatia') || ['vascular', 'aortic', 'amputation', 'cardiac'].includes(watch('gupta_surgical_site'))) && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-xl mt-2 overflow-hidden animate-fadeIn shadow-sm">
+                    <div className="bg-blue-50 border border-blue-200 rounded-xl mt-2 overflow-hidden shadow-sm">
                         <div className="bg-blue-100/50 p-3 border-b border-blue-200 flex items-center gap-2">
                             <Activity className="text-blue-700" size={18} />
                             <h3 className="text-sm font-bold text-blue-900">Módulo Ecocardiográfico</h3>
@@ -348,7 +348,7 @@ const RiskFactors: React.FC = () => {
                                     <span className="text-[10px] text-gray-500 font-medium italic">Fracción de Eyección Ventrículo Izquierdo</span>
                                 </div>
                                 {(watch('eco_fevi') || 60) < 35 && (
-                                    <p className="text-[9px] text-red-600 font-bold mt-1 animate-pulse">
+                                    <p className="text-[9px] text-red-600 font-bold mt-1">
                                         ⚠️ FEVI MUY BAJA: Riesgo Choque Cardiogénico.
                                     </p>
                                 )}
@@ -433,7 +433,7 @@ const RiskFactors: React.FC = () => {
 
                 {/* 10.1 Vía Aérea y Sueño (STOP-BANG) - Conditional */}
                 {((parseFloat(watch('imc') as any) || 0) > 30 || watch('diagnosed_osa') || watch('neumo_tipo') === 'saohs') && (
-                    <div className="border border-blue-200 rounded-xl bg-blue-50/50 overflow-hidden animate-fadeIn">
+                    <div className="border border-blue-200 rounded-xl bg-blue-50/50 overflow-hidden">
                         <label className="flex items-center gap-2 p-4 text-blue-900 font-bold text-sm">
                             <Wind size={20} /> Vía Aérea y Sueño (STOP-BANG)
                         </label>
@@ -487,7 +487,7 @@ const RiskFactors: React.FC = () => {
 
                 {/* 10.2 Geriatría (Fragilidad) - Conditional */}
                 {watch('edad') >= 65 && (
-                    <div className="border border-orange-200 rounded-xl bg-orange-50/50 overflow-hidden animate-fadeIn">
+                    <div className="border border-orange-200 rounded-xl bg-orange-50/50 overflow-hidden">
                         <label className="flex items-center gap-2 p-4 text-orange-900 font-bold text-sm">
                             <Activity size={20} /> Geriatría y Fragilidad
                         </label>
@@ -711,7 +711,7 @@ const RiskFactors: React.FC = () => {
 
                     {/* VRC SPECIFIC FACTORS (Visible for Vascular/Aortic/Amputation) */}
                     {(watch('gupta_surgical_site') === 'vascular' || watch('gupta_surgical_site') === 'aortic' || watch('gupta_surgical_site') === 'amputation') && (
-                        <div className="mt-3 pt-3 border-t border-gray-200 animate-fadeIn bg-blue-50/50 p-2 rounded">
+                        <div className="mt-3 pt-3 border-t border-gray-200 bg-blue-50/50 p-2 rounded">
                             <label className="text-[10px] font-bold text-clinical-navy uppercase mb-1 block">
                                 Criterios Específicos VRC (Vascular)
                             </label>

@@ -160,7 +160,7 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
               {/* URGENCY TOGGLE */}
               <label className={`flex items-center gap-2 px-3 py-1 rounded-full cursor-pointer transition-colors ${isUrgencia ? 'bg-red-600 text-white shadow-md' : 'bg-gray-100 text-gray-500'}`}>
                 <input type="checkbox" {...register('esUrgencia')} className="sr-only" />
-                <Siren size={14} className={isUrgencia ? 'animate-pulse' : ''} />
+                <Siren size={14} />
                 <span className="text-xs font-bold">URGENCIA</span>
               </label>
             </div>

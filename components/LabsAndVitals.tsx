@@ -85,7 +85,7 @@ const StepperInput = ({
 
 // --- Alert Banner Component ---
 const AlertBanner = ({ message, type = 'danger' }: { message: string, type?: 'danger' | 'warning' }) => (
-  <div className={`p-4 rounded-xl flex items-start gap-3 animate-fadeIn mb-4 ${type === 'danger' ? 'bg-red-100 text-red-800 border border-red-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}`}>
+  <div className={`p-4 rounded-xl flex items-start gap-3 mb-4 ${type === 'danger' ? 'bg-red-100 text-red-800 border border-red-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}`}>
     <AlertTriangle className={`shrink-0 ${type === 'danger' ? 'text-red-600' : 'text-amber-600'}`} size={20} />
     <div>
       <h4 className="font-bold text-sm uppercase mb-1">Alerta de Seguridad</h4>
@@ -106,7 +106,7 @@ const CriticalFinding = ({ name, label, points, alert }: { name: keyof VPOData, 
       <div>
         <span className={`text-sm font-bold block ${isChecked ? 'text-red-800' : 'text-gray-700'}`}>{label}</span>
         {points && isChecked && <span className="text-[10px] font-bold text-red-600 uppercase bg-white/50 px-1 rounded mt-1 inline-block">{points}</span>}
-        {alert && isChecked && <div className="text-[10px] text-red-700 font-bold mt-1 animate-pulse">⚠️ ALERTA RIESGO CRÍTICO</div>}
+        {alert && isChecked && <div className="text-[10px] text-red-700 font-bold mt-1">⚠️ ALERTA RIESGO CRÍTICO</div>}
       </div>
     </label>
   );

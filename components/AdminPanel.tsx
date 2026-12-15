@@ -113,7 +113,7 @@ const AdminPanel: React.FC = () => {
   );
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-h-[600px] flex flex-col animate-fadeIn">
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-h-[600px] flex flex-col">
       {/* Header */}
       <div className="bg-clinical-navy p-5 text-white">
         <div className="flex items-center gap-3">
