@@ -1,0 +1,92 @@
+Cardiología|ROSUVASTATINA
+Cardiología|PRAVASTATINA
+Cardiología|TICAGRELOR
+Cardiología|TRIMETAZIDINA
+Cardiología|DRONEDARONA
+Cardiología|VERNAKALANT
+Cardiología|NEBIVOLOL
+Cardiología|TORASEMIDA
+Endocrinología y metabolismo|TIAMAZOL
+Endocrinología y metabolismo|PROPILTIOURACILO
+Endocrinología y metabolismo|PIOGLITAZONA
+Endocrinología y metabolismo|SITAGLIPTINA
+Endocrinología y metabolismo|SITAGLIPTINA/METFORMINA
+Endocrinología y metabolismo|VILDAGLIPTINA
+Endocrinología y metabolismo|SAXAGLIPTINA
+Endocrinología y metabolismo|SEMAGLUTIDA
+Endocrinología y metabolismo|DULAGLUTIDA
+Endocrinología y metabolismo|TIRZEPATIDA
+Endocrinología y metabolismo|CANAGLIFLOZINA
+Endocrinología y metabolismo|ERTUGLIFLOZINA
+Endocrinología y metabolismo|TESTOSTERONA
+Endocrinología y metabolismo|SOMATROPINA
+Endocrinología y metabolismo|PREDNISOLONA
+Endocrinología y metabolismo|ÁCIDO IBANDRÓNICO
+Hematología|SULFATO FERROSO
+Hematología|ÁCIDO FÓLICO
+Hematología|EDOXABÁN
+Hematología|TINZAPARINA
+Hematología|FONDAPARINUX
+Hematología|EPOETINA ALFA
+Enfermedades infecciosas|IMIPENEM/CILASTATINA
+Enfermedades infecciosas|ISONIAZIDA
+Enfermedades infecciosas|ITRACONAZOL
+Enfermedades infecciosas|IVERMECTINA
+Enfermedades infecciosas|LAMIVUDINA
+Enfermedades infecciosas|LEVOFLOXACINO
+Enfermedades infecciosas|LINEZOLID
+Enfermedades infecciosas|MEROPENEM
+Enfermedades infecciosas|METRONIDAZOL
+Enfermedades infecciosas|MOXIFLOXACINO
+Enfermedades infecciosas|NITAZOXANIDA
+Enfermedades infecciosas|NITROFURANTOÍNA
+Enfermedades infecciosas|OSELTAMIVIR
+Enfermedades infecciosas|PIPERACILINA/TAZOBACTAM
+Enfermedades infecciosas|PIRAZINAMIDA
+Enfermedades infecciosas|RALTEGRAVIR
+Enfermedades infecciosas|RIFAMPICINA
+Enfermedades infecciosas|SOFOSBUVIR/VELPATASVIR
+Enfermedades infecciosas|SULFAMETOXAZOL/TRIMETOPRIMA
+Enfermedades infecciosas|TENOFOVIR
+Enfermedades infecciosas|TIGECICLINA
+Enfermedades infecciosas|VALACICLOVIR
+Enfermedades infecciosas|VALGANCICLOVIR
+Enfermedades infecciosas|VANCOMICINA
+Enfermedades infecciosas|VORICONAZOL
+Enfermedades infecciosas|ZIDOVUDINA
+Oncología|ETOPÓSIDO
+Oncología|EXEMESTANO
+Oncología|FILGRASTIM
+Oncología|FLUOROURACILO
+Oncología|GEMCITABINA
+Oncología|GOSERELINA
+Oncología|HIDROXICARBAMIDA
+Oncología|IBRUTINIB
+Oncología|IFOSFAMIDA
+Oncología|IMATINIB
+Oncología|IRINOTECÁN
+Oncología|LENALIDOMIDA
+Oncología|LETROZOL
+Oncología|LEUPRORELINA
+Oncología|MERCAPTOPURINA
+Oncología|METOTREXATO
+Oncología|NILOTINIB
+Oncología|NIVOLUMAB
+Oncología|OLAPARIB
+Oncología|ONDANSETRÓN
+Oncología|OSIMERTINIB
+Oncología|OXALIPLATINO
+Oncología|PACLITAXEL
+Oncología|PALBOCICLIB
+Oncología|PEMBROLIZUMAB
+Oncología|PERTUZUMAB
+Oncología|RIBOCICLIB
+Oncología|RITUXIMAB
+Oncología|SORAFENIB
+Oncología|SUNITINIB
+Oncología|TALIDOMIDA
+Oncología|TAMOXIFENO
+Oncología|TEMOZOLOMIDA
+Oncología|TRASTUZUMAB
+Oncología|VINCRISTINA
+Oncología|VINORELBINA

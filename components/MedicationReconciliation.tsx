@@ -9,6 +9,22 @@ import { searchOpenFDAMeds } from '../custom_services/UniversalSearchService';
 import { Shield, CloudOff, FileText, Database } from 'lucide-react';
 import { EMA_DATABASE } from '../data/ema_medications';
 import { matchScore, normalize } from '../utils/medSearch';
+
+// Genéricos en español (Cuadro Básico IMSS + complemento). Se cargan la primera vez
+// que se busca, para no pesar en la carga inicial. Ninguno trae protocolo perioperatorio.
+let genericosMx: Promise<SelectedMed[]> | null = null;
+const loadGenericosMx = () => genericosMx ??= import('../data/genericosMx').then(({ GENERICOS_MX }) =>
+    GENERICOS_MX.map(g => ({
+        id: `mx-${normalize(g.name).replace(/[^a-z0-9]+/g, '-')}`,
+        name: g.name,
+        category: 'No Clasificado',
+        keywords: [g.group],
+        source: g.origin === 'imss' ? 'Cuadro Básico IMSS' : 'Genérico',
+        action: 'adjust' as const,
+        alertLevel: 'yellow' as const,
+        daysPrior: 0,
+        instructions: `Fármaco no protocolizado en VPO (${g.group}). Defina la indicación perioperatoria.`,
+    })));
 import { useVpoValues } from '../hooks/useVpoValues';
 
 const MedicationReconciliation: React.FC = () => {
@@ -23,6 +39,7 @@ const MedicationReconciliation: React.FC = () => {
 
     // API Search State
     const [apiResults, setApiResults] = useState<any[]>([]);
+    const [mxResults, setMxResults] = useState<SelectedMed[]>([]);
     const [isSearchingApi, setIsSearchingApi] = useState(false);
 
     const [activeModalMed, setActiveModalMed] = useState<{ med: SelectedMed, rec: MedicationRecommendation, fda?: FDASafetyInfo | null, loadingFda?: boolean, isChronic?: boolean, glp1EscalationPhase?: boolean, glp1GiSymptoms?: boolean, fdaWarning?: string, dose?: number } | null>(null);
@@ -159,6 +176,7 @@ const MedicationReconciliation: React.FC = () => {
         if (searchTerm.length < 2) {
             setFilteredMeds([]);
             setApiResults([]);
+            setMxResults([]);
             setIsSearchingApi(false);
             return;
         }
@@ -180,7 +198,14 @@ const MedicationReconciliation: React.FC = () => {
             const european = rank(EMA_DATABASE)
                 .filter(m => !local.some(l => l.name === m.name))
                 .map(m => ({ ...m, source: 'EMA' as const }));
-            setFilteredMeds([...local, ...european]);
+            const curated = [...local, ...european];
+            setFilteredMeds(curated);
+
+            loadGenericosMx().then(all => {
+                if (cancelled) return;
+                const taken = new Set(curated.map(m => normalize(m.name)));
+                setMxResults(rank(all).filter(m => !taken.has(normalize(m.name))).slice(0, 15));
+            }).catch(console.error);
 
             if (searchTerm.length < 3) {
                 setApiResults([]);
@@ -225,6 +250,7 @@ const MedicationReconciliation: React.FC = () => {
         setSearchTerm('');
         setFilteredMeds([]);
         setApiResults([]);
+        setMxResults([]);
 
         // 1. Run Engine Logic
         const rec = getMedicationRecommendation(medDbItem, formData);
@@ -337,7 +363,7 @@ const MedicationReconciliation: React.FC = () => {
     };
 
     const renderSearchResults = () => {
-        if (filteredMeds.length === 0 && apiResults.length === 0 && !isSearchingApi && searchTerm.length > 3) {
+        if (filteredMeds.length === 0 && mxResults.length === 0 && apiResults.length === 0 && !isSearchingApi && searchTerm.length > 3) {
             return (
                 <div className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 p-4 text-center">
                     <p className="text-xs text-gray-500 italic mb-3">
@@ -378,6 +404,24 @@ const MedicationReconciliation: React.FC = () => {
                         </div>
                         <span className={`text-[10px] px-2 py-1 rounded-full uppercase font-bold text-white ${med.alertLevel === 'red' ? 'bg-red-500' : med.alertLevel === 'yellow' ? 'bg-amber-500' : 'bg-green-500'}`}>
                             {med.action === 'stop' ? 'Suspender' : med.action === 'adjust' ? 'Ajustar' : 'Continuar'}
+                        </span>
+                    </li>
+                ))}
+
+                {/* Genéricos en español sin protocolo */}
+                {mxResults.length > 0 && (
+                    <li className="bg-gray-50 px-3 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider border-t">
+                        Genéricos · sin clasificar
+                    </li>
+                )}
+                {mxResults.map(med => (
+                    <li key={med.id} onClick={() => handleAddMed(med)} className="p-3 hover:bg-yellow-50 cursor-pointer flex justify-between items-center group transition-colors">
+                        <div className="flex flex-col">
+                            <span className="font-bold text-slate-700 group-hover:text-clinical-navy">{med.name}</span>
+                            <span className="text-[10px] text-gray-400">{med.keywords?.[0]}{med.source === 'Cuadro Básico IMSS' ? ' · Cuadro Básico IMSS' : ''}</span>
+                        </div>
+                        <span className="text-[9px] px-2 py-1 rounded border border-gray-200 text-gray-500 font-medium">
+                            No Clasificado
                         </span>
                     </li>
                 ))}
