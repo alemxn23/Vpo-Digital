@@ -5,6 +5,8 @@
  * when they are not found in the local curated database.
  */
 
+import { fdaSearchClause, normalize } from '../utils/medSearch';
+
 const BASE_URL = "https://api.fda.gov/drug/label.json";
 
 export interface OpenFDASearchResult {
@@ -20,9 +22,9 @@ export interface OpenFDASearchResult {
 export const searchOpenFDAMeds = async (query: string): Promise<OpenFDASearchResult[]> => {
     if (!query || query.length < 3) return [];
 
-    // Search by brand_name (using wildcard)
-    // Limit to 10 results for performance
-    const searchQuery = `search=openfda.brand_name:"${query}*"&limit=10`;
+    // Busca en nombre genérico y comercial, también con la raíz en inglés
+    // (metformina → metformin*). El comodín de openFDA solo funciona sin comillas.
+    const searchQuery = `search=${fdaSearchClause(query)}&limit=30`;
 
     try {
         const response = await fetch(`${BASE_URL}?${searchQuery}`);
@@ -36,8 +38,17 @@ export const searchOpenFDAMeds = async (query: string): Promise<OpenFDASearchRes
 
         if (data.results) {
             // Map to a cleaner format, filtering out entries without brand names
+            // La FDA trae una etiqueta por fabricante: dejamos una por genérico + marca.
+            const seen = new Set<string>();
             return data.results
-                .filter((res: any) => res.openfda && res.openfda.brand_name)
+                .filter((res: any) => res.openfda && (res.openfda.brand_name || res.openfda.generic_name))
+                .filter((res: any) => {
+                    const key = normalize(`${res.openfda.generic_name?.[0] || ''}|${res.openfda.brand_name?.[0] || ''}`);
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                })
+                .slice(0, 10)
                 .map((res: any) => ({
                     openfda: {
                         brand_name: res.openfda.brand_name,

@@ -8,6 +8,7 @@ import { getMedicationRecommendation, MedicationRecommendation, calculateStressD
 import { searchOpenFDAMeds } from '../custom_services/UniversalSearchService';
 import { Shield, CloudOff, FileText, Database } from 'lucide-react';
 import { EMA_DATABASE } from '../data/ema_medications';
+import { matchScore, normalize } from '../utils/medSearch';
 import { useVpoValues } from '../hooks/useVpoValues';
 
 const MedicationReconciliation: React.FC = () => {
@@ -151,8 +152,9 @@ const MedicationReconciliation: React.FC = () => {
 
     // ... (rest of component logic)
 
-    // Búsqueda única: primero la base curada local (incluye los fármacos europeos),
-    // que responde al instante. Solo si no hay coincidencias se consulta OpenFDA.
+    // Búsqueda única: la base curada local (incluye los fármacos europeos) responde
+    // al instante y tolera errores de dedo; la FDA se consulta siempre en paralelo
+    // y sus resultados aparecen debajo, sin clasificar.
     useEffect(() => {
         if (searchTerm.length < 2) {
             setFilteredMeds([]);
@@ -162,22 +164,25 @@ const MedicationReconciliation: React.FC = () => {
         }
         let cancelled = false;
         const delayDebounceFn = setTimeout(async () => {
-            const normalizeText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-            const searchNormalized = normalizeText(searchTerm);
-            const matches = (m: SelectedMed) =>
-                normalizeText(m.name).includes(searchNormalized) ||
-                normalizeText(m.category || '').includes(searchNormalized) ||
-                (m.keywords?.some(k => normalizeText(k).includes(searchNormalized)) ?? false);
+            const score = (m: SelectedMed) => Math.max(
+                matchScore(m.name, searchTerm),
+                ...(m.keywords || []).map(k => matchScore(k, searchTerm)),
+                matchScore(m.category || '', searchTerm) >= 2 ? 1 : 0,
+            );
             const notSelected = (m: SelectedMed) => !selectedMeds.some(s => s.id === m.id);
+            const rank = (list: SelectedMed[]) => list
+                .map(m => ({ m, s: score(m) }))
+                .filter(x => x.s > 0 && notSelected(x.m))
+                .sort((x, y) => y.s - x.s || x.m.name.localeCompare(y.m.name))
+                .map(x => x.m);
 
-            const local = MEDICATIONS_DB.filter(m => matches(m) && notSelected(m));
-            const european = EMA_DATABASE
-                .filter(m => matches(m) && notSelected(m) && !local.some(l => l.name === m.name))
+            const local = rank(MEDICATIONS_DB);
+            const european = rank(EMA_DATABASE)
+                .filter(m => !local.some(l => l.name === m.name))
                 .map(m => ({ ...m, source: 'EMA' as const }));
-            const curated = [...local, ...european];
-            setFilteredMeds(curated);
+            setFilteredMeds([...local, ...european]);
 
-            if (curated.length > 0 || searchTerm.length < 3) {
+            if (searchTerm.length < 3) {
                 setApiResults([]);
                 return;
             }
@@ -197,13 +202,15 @@ const MedicationReconciliation: React.FC = () => {
 
 
     const handleAddApiMed = (apiResult: any) => {
-        const brandName = apiResult.openfda.brand_name?.[0] || "Desconocido";
+        const toTitle = (t: string) => t.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+        const brandName = apiResult.openfda.brand_name?.[0];
         const genericName = apiResult.openfda.generic_name?.[0] || "Fármaco Extendido";
+        const sameName = brandName && normalize(brandName) === normalize(genericName);
 
         const newUnclassifiedMed: SelectedMed = {
             id: apiResult.id,
-            name: brandName,
-            englishName: brandName,
+            name: brandName && !sameName ? `${toTitle(genericName)} (${brandName})` : toTitle(genericName),
+            englishName: brandName || genericName,
             category: 'No Clasificado',
             action: 'adjust',
             alertLevel: 'yellow',
@@ -387,10 +394,10 @@ const MedicationReconciliation: React.FC = () => {
                     <li key={res.id} onClick={() => handleAddApiMed(res)} className="p-3 hover:bg-yellow-50 cursor-pointer flex justify-between items-center group transition-colors">
                         <div className="flex flex-col">
                             <span className="font-bold text-slate-700 group-hover:text-clinical-navy flex items-center gap-1">
-                                {res.openfda.brand_name?.[0]}
+                                {res.openfda.generic_name?.[0] || res.openfda.brand_name?.[0]}
                                 <Shield size={10} className="text-gray-300" />
                             </span>
-                            <span className="text-[10px] text-gray-400 italic">{res.openfda.generic_name?.[0]?.substring(0, 30)}...</span>
+                            {res.openfda.brand_name?.[0] && <span className="text-[10px] text-gray-400 italic">Marca: {res.openfda.brand_name[0]}</span>}
                         </div>
                         <span className="text-[9px] px-2 py-1 rounded border border-gray-200 text-gray-500 font-medium">
                             No Clasificado
@@ -674,7 +681,7 @@ const MedicationReconciliation: React.FC = () => {
                     <input
                         type="text"
                         className="w-full outline-none text-sm"
-                        placeholder={`Buscar entre ${MEDICATIONS_DB.length} locales + Base Mundial FDA (Miles)...`}
+                        placeholder={`Buscar por nombre genérico o comercial`}
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
