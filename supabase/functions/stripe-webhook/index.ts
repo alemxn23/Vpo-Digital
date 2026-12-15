@@ -77,7 +77,8 @@ serve(async (req) => {
         // Validar firma del webhook
         let event;
         try {
-            event = stripe.webhooks.constructEvent(body, signature, stripeWebhookSecret);
+            // En Deno la verificación usa SubtleCrypto, que solo funciona en la versión async.
+            event = await stripe.webhooks.constructEventAsync(body, signature, stripeWebhookSecret);
         } catch (err: any) {
             console.error(`Webhook signature verification failed:`, err.message);
             return new Response(err.message, { status: 400 });
