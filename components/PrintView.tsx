@@ -1,11 +1,11 @@
 import React from 'react';
-import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
+import { useVpoValues } from '../hooks/useVpoValues';
 
 // PDF Version: 2026-01-25.10 (Signature & Alignment Fix)
 
 const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
-    const { watch } = useFormContext<VPOData>();
+    const { watch } = useVpoValues({ deferred: true });
     const data = watch();
     const overrides = data.risk_overrides || {};
     const hasOverrides = Object.keys(overrides).length > 0;

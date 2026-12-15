@@ -1,9 +1,9 @@
 
 import React, { useState } from 'react';
-import { useFormContext } from 'react-hook-form';
 import { VPOData, Gender } from '../types';
 import { Clipboard, Check, Copy, FileText, User, Activity, Pill, ShieldCheck, Lock } from 'lucide-react';
 import { formatStopWindow } from '../custom_services/PharmacologyEngine';
+import { useVpoValues } from '../hooks/useVpoValues';
 
 interface MedicalNoteGeneratorProps {
     isUnlocked?: boolean;
@@ -11,7 +11,7 @@ interface MedicalNoteGeneratorProps {
 }
 
 const MedicalNoteGenerator: React.FC<MedicalNoteGeneratorProps> = ({ isUnlocked = false, onRequestUnlock }) => {
-    const { watch } = useFormContext<VPOData>();
+    const { watch } = useVpoValues({ deferred: true });
     const data = watch();
     const [copiedSection, setCopiedSection] = useState<string | null>(null);
 

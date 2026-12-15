@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData, Gender } from '../types';
 import { TestTube, Activity, Minus, Plus, AlertTriangle, Droplets, Stethoscope, HeartPulse } from 'lucide-react';
+import { useVpoValues } from '../hooks/useVpoValues';
 
 // --- Stepper Input Component ---
 const StepperInput = ({
@@ -23,7 +24,8 @@ const StepperInput = ({
   warningLow?: number,
   warningHigh?: number
 }) => {
-  const { register, watch, setValue } = useFormContext<VPOData>();
+  const { register, setValue } = useFormContext<VPOData>();
+  const { watch } = useVpoValues();
   const value = watch(name) as number || 0;
 
   const isLow = value > 0 && value < warningLow;
@@ -94,7 +96,8 @@ const AlertBanner = ({ message, type = 'danger' }: { message: string, type?: 'da
 
 // --- Checkbox Card Component ---
 const CriticalFinding = ({ name, label, points, alert }: { name: keyof VPOData, label: string, points?: string, alert?: boolean }) => {
-  const { register, watch } = useFormContext<VPOData>();
+  const { register } = useFormContext<VPOData>();
+  const { watch } = useVpoValues();
   const isChecked = watch(name);
 
   return (
@@ -110,7 +113,8 @@ const CriticalFinding = ({ name, label, points, alert }: { name: keyof VPOData, 
 };
 
 const LabsAndVitals: React.FC = () => {
-  const { register, watch, setValue } = useFormContext<VPOData>();
+  const { register, setValue } = useFormContext<VPOData>();
+  const { watch } = useVpoValues();
 
   // Logic dependencies
   const creatinina = watch('creatinina');

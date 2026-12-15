@@ -27,3 +27,17 @@ npm run dev
 ```
 
 Esto levantará la aplicación en el puerto asignado.
+
+### 4. Pruebas y revisión de tipos
+```bash
+npm test          # pruebas del motor de escalas (scoring/computeRiskScores.test.ts)
+npm run typecheck # revisión de TypeScript
+```
+
+## Estructura (v2)
+
+- `components/`: secciones del formulario. Cada una lee solo sus campos con `hooks/useVpoValues.ts`, para que escribir en un campo no redibuje toda la app.
+- `components/layout/AppChrome.tsx`: encabezado, menú lateral y barra inferior.
+- `scoring/computeRiskScores.ts`: todas las escalas de riesgo en una función pura, con pruebas.
+- `features/pdf`, `features/drive`, `features/vpo`: PDF, subida a Google Drive y nota clínica.
+- Tailwind se compila en el build (`tailwind.config.js`, `index.css`); ya no se carga desde un CDN.

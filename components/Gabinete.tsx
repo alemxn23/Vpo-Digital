@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
 import { Image, UploadCloud, HeartPulse, Activity, AlertTriangle, FileImage, Stethoscope, Bug, Microscope, Thermometer } from 'lucide-react';
+import { useVpoValues } from '../hooks/useVpoValues';
 
 const Gabinete: React.FC = () => {
-    const { register, watch, setValue } = useFormContext<VPOData>();
+    const { register, setValue } = useFormContext<VPOData>();
+    const { watch } = useVpoValues();
     const [dragActive, setDragActive] = useState(false);
 
     // Watchers for Logic

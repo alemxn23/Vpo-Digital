@@ -3,6 +3,7 @@ import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
 import { ClipboardList, CheckCircle2, AlertTriangle, ArrowRight, Syringe, HeartPulse, BedDouble, Stethoscope, Activity, Droplets, Info, Check, X, Lock } from 'lucide-react';
 import { generateRecommendations } from '../utils/RecommendationEngine';
+import { useVpoValues } from '../hooks/useVpoValues';
 
 interface RecommendationsProps {
     isUnlocked?: boolean;
@@ -10,7 +11,8 @@ interface RecommendationsProps {
 }
 
 const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, onRequestUnlock }) => {
-    const { register, watch, setValue } = useFormContext<VPOData>();
+    const { register, setValue } = useFormContext<VPOData>();
+    const { watch } = useVpoValues();
     const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
 
     const metasChecked = watch('metasTerapeuticas');

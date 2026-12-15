@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
+import { useVpoValues } from '../hooks/useVpoValues';
 import {
     AlertCircle, FileWarning, Cigarette, Heart, Activity, Brain, ShieldAlert,
     ChevronDown, ChevronUp, Wind, Droplets, FlaskConical, Stethoscope
@@ -22,7 +23,8 @@ const RiskAccordion = ({
     children,
     warningIf
 }: RiskAccordionProps) => {
-    const { register, watch } = useFormContext<VPOData>();
+    const { register } = useFormContext<VPOData>();
+    const { watch } = useVpoValues();
     const isOpen = watch(name) as boolean;
 
     return (
@@ -51,7 +53,8 @@ const RiskAccordion = ({
 };
 
 const RiskFactors: React.FC = () => {
-    const { register, watch, setValue } = useFormContext<VPOData>();
+    const { register, setValue } = useFormContext<VPOData>();
+    const { watch } = useVpoValues();
 
     // Logic dependencies for Smoking Index
     const cigarros = watch('cigarrosDia');

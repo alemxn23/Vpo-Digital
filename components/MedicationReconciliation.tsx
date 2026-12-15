@@ -6,13 +6,13 @@ import { MEDICATIONS_DB } from '../data/medications';
 import { fetchDrugSafetyInfo, FDASafetyInfo } from '../custom_services/OpenFDAClient';
 import { getMedicationRecommendation, MedicationRecommendation, calculateStressDose, formatStopWindow } from '../custom_services/PharmacologyEngine';
 import { searchOpenFDAMeds } from '../custom_services/UniversalSearchService';
-import { Shield, CloudOff, FileText, Database, Zap } from 'lucide-react';
-import { checkMedicationInteractions, InteractionResult } from '../custom_services/DDIClient';
-import { simulateAdminNotification } from '../custom_services/AdminNotificationService';
+import { Shield, CloudOff, FileText, Database } from 'lucide-react';
 import { searchEMAMeds } from '../custom_services/EMAClient';
+import { useVpoValues } from '../hooks/useVpoValues';
 
 const MedicationReconciliation: React.FC = () => {
-    const { setValue, watch } = useFormContext<VPOData>();
+    const { setValue } = useFormContext<VPOData>();
+    const { watch } = useVpoValues();
     const selectedMeds = watch('selectedMeds') || [];
     const formData = watch();
 
@@ -23,8 +23,6 @@ const MedicationReconciliation: React.FC = () => {
     // API Search State
     const [apiResults, setApiResults] = useState<any[]>([]);
     const [isSearchingApi, setIsSearchingApi] = useState(false);
-    const [interactions, setInteractions] = useState<InteractionResult[]>([]);
-    const [isLoadingInteractions, setIsLoadingInteractions] = useState(false);
 
     const [activeModalMed, setActiveModalMed] = useState<{ med: SelectedMed, rec: MedicationRecommendation, fda?: FDASafetyInfo | null, loadingFda?: boolean, isChronic?: boolean, glp1EscalationPhase?: boolean, glp1GiSymptoms?: boolean, fdaWarning?: string, dose?: number } | null>(null);
     const [isBlackBoxOpen, setIsBlackBoxOpen] = useState(false);
@@ -215,28 +213,6 @@ const MedicationReconciliation: React.FC = () => {
         return () => clearTimeout(delayDebounceFn);
     }, [searchTerm, selectedMeds]);
 
-    // DDI Checker Effect
-    useEffect(() => {
-        const checkInteractions = async () => {
-            if (selectedMeds.length < 2) {
-                setInteractions([]);
-                return;
-            }
-            setIsLoadingInteractions(true);
-            try {
-                const names = selectedMeds.map(m => m.englishName || m.name);
-                const results = await checkMedicationInteractions(names);
-                setInteractions(results);
-            } catch (error) {
-                console.error("DDI Check failed", error);
-            } finally {
-                setIsLoadingInteractions(false);
-            }
-        };
-
-        const timeout = setTimeout(checkInteractions, 1500);
-        return () => clearTimeout(timeout);
-    }, [selectedMeds.length]);
 
     const handleAddApiMed = (apiResult: any) => {
         const brandName = apiResult.openfda.brand_name?.[0] || "Desconocido";
@@ -364,9 +340,6 @@ const MedicationReconciliation: React.FC = () => {
             route: 'VO'
         };
         setValue('selectedMeds', [...selectedMeds, newCustomMed]);
-
-        // Notify Admin (Simulated)
-        await simulateAdminNotification(newCustomMed.name, newCustomMed.category, newCustomMed.instructions);
 
         setShowCustomMedModal(false);
         setCustomMedData({ name: '', category: 'Otro', action: 'continue', daysPrior: 0, instructions: '' });
@@ -729,33 +702,6 @@ const MedicationReconciliation: React.FC = () => {
             </div>
 
             <div className="space-y-3">
-                {isLoadingInteractions && (
-                    <div className="flex items-center gap-2 p-3 bg-blue-50 text-blue-700 rounded-lg text-xs animate-pulse border border-blue-100">
-                        <Zap size={14} className="animate-bounce" />
-                        <span>Analizando interacciones medicamentosas en tiempo real...</span>
-                    </div>
-                )}
-
-                {interactions.length > 0 && (
-                    <div className="space-y-2 mb-4">
-                        {interactions.map((inter, idx) => (
-                            <div key={idx} className={`p-3 rounded-lg border flex items-start gap-3 animate-slideIn ${inter.severity === 'high' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-orange-50 border-orange-200 text-orange-800'
-                                }`}>
-                                <AlertTriangle size={18} className={inter.severity === 'high' ? 'text-red-600 shrink-0 mt-0.5' : 'text-orange-600 shrink-0 mt-0.5'} />
-                                <div>
-                                    <div className="font-bold text-xs uppercase tracking-tight flex items-center gap-2">
-                                        Interacción {inter.severity === 'high' ? 'CRÍTICA' : 'Importante'} Detectada
-                                        <span className="bg-white/50 px-1.5 py-0.5 rounded text-[9px] border border-current/20 font-mono">
-                                            {inter.pair[0]} + {inter.pair[1]}
-                                        </span>
-                                    </div>
-                                    <p className="text-[11px] leading-tight mt-1 opacity-90">{inter.description}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-
                 <div className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
                     {selectedMeds.length === 0 && <div className="col-span-2 text-center p-6 bg-gray-50 rounded-xl border border-dashed border-gray-300 text-gray-400 text-sm">No hay fármacos agregados.</div>}
 

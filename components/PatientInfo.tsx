@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData, Gender } from '../types';
 import { User, Calendar, Siren, RotateCcw, Lock } from 'lucide-react';
+import { useVpoValues } from '../hooks/useVpoValues';
 
 interface PatientInfoProps {
   isLocked?: boolean;
@@ -9,7 +10,8 @@ interface PatientInfoProps {
 }
 
 const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatient }) => {
-  const { register, watch, setValue, reset } = useFormContext<VPOData>();
+  const { register, setValue, reset } = useFormContext<VPOData>();
+  const { watch } = useVpoValues();
 
   const peso = watch('peso');
   const talla = watch('talla');
