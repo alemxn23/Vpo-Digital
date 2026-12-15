@@ -36,7 +36,10 @@ export const matchScore = (candidate: string, query: string): number => {
     const allowed = q.length >= 7 ? 2 : 1;
     return c.split(/[\s/(),+-]+/).some(word =>
         word.length >= q.length - 1 &&
-        editDistance(word.slice(0, q.length), q) <= allowed) ? 1 : 0;
+        // Se prueba el prefijo de la palabra con una letra de más o de menos,
+        // para tolerar una letra omitida o sobrante ("eliqis" → Eliquis).
+        [q.length - 1, q.length, q.length + 1].some(n =>
+            editDistance(word.slice(0, n), q) <= allowed)) ? 1 : 0;
 };
 
 /** Nombres que no se traducen con reglas sencillas. */

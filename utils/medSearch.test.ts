@@ -33,3 +33,17 @@ describe('fdaSearchClause', () => {
             'openfda.generic_name:metformina*+openfda.brand_name:metformina*+openfda.generic_name:metformin*+openfda.brand_name:metformin*');
     });
 });
+
+import { MARCAS_MX } from '../data/marcasMx';
+import { MEDICATIONS_DB } from '../data/medications';
+
+describe('marcas en México', () => {
+    it('cada clave existe en la base curada', () => {
+        const ids = new Set(MEDICATIONS_DB.map(m => m.id));
+        expect(Object.keys(MARCAS_MX).filter(k => !ids.has(k))).toEqual([]);
+    });
+    it('una marca encuentra su fármaco', () => {
+        expect(MARCAS_MX.riva.some(b => matchScore(b, 'xarelto') > 0)).toBe(true);
+        expect(MARCAS_MX.api.some(b => matchScore(b, 'eliqis') > 0)).toBe(true);
+    });
+});

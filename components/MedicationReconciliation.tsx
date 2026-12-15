@@ -9,6 +9,10 @@ import { searchOpenFDAMeds } from '../custom_services/UniversalSearchService';
 import { Shield, CloudOff, FileText, Database } from 'lucide-react';
 import { EMA_DATABASE } from '../data/ema_medications';
 import { matchScore, normalize } from '../utils/medSearch';
+import { MARCAS_MX } from '../data/marcasMx';
+
+// Nombres extra que encuentran un fármaco curado: sus keywords y sus marcas en México.
+const aliasesOf = (m: SelectedMed) => [...(m.keywords || []), ...(MARCAS_MX[m.id] || [])];
 
 // Genéricos en español (Cuadro Básico IMSS + complemento). Se cargan la primera vez
 // que se busca, para no pesar en la carga inicial. Ninguno trae protocolo perioperatorio.
@@ -184,7 +188,7 @@ const MedicationReconciliation: React.FC = () => {
         const delayDebounceFn = setTimeout(async () => {
             const score = (m: SelectedMed) => Math.max(
                 matchScore(m.name, searchTerm),
-                ...(m.keywords || []).map(k => matchScore(k, searchTerm)),
+                ...aliasesOf(m).map(k => matchScore(k, searchTerm)),
                 matchScore(m.category || '', searchTerm) >= 2 ? 1 : 0,
             );
             const notSelected = (m: SelectedMed) => !selectedMeds.some(s => s.id === m.id);
@@ -203,7 +207,7 @@ const MedicationReconciliation: React.FC = () => {
 
             loadGenericosMx().then(all => {
                 if (cancelled) return;
-                const taken = new Set(curated.map(m => normalize(m.name)));
+                const taken = new Set(curated.flatMap(m => [m.name, ...aliasesOf(m)]).map(normalize));
                 setMxResults(rank(all).filter(m => !taken.has(normalize(m.name))).slice(0, 15));
             }).catch(console.error);
 
@@ -400,7 +404,16 @@ const MedicationReconciliation: React.FC = () => {
                                 {med.name}
                                 {med.source === 'EMA' && <span className="bg-blue-100 text-blue-700 text-[9px] px-1 rounded border border-blue-200">🇪🇺 EMA</span>}
                             </span>
-                            {med.category && <span className="text-[10px] text-gray-400">{med.category}</span>}
+                            {(() => {
+                                const marca = matchScore(med.name, searchTerm) === 0
+                                    ? (MARCAS_MX[med.id] || []).find(b => matchScore(b, searchTerm) > 0)
+                                    : undefined;
+                                return (marca || med.category) && (
+                                    <span className="text-[10px] text-gray-400">
+                                        {marca ? `Marca: ${marca}` : ''}{marca && med.category ? ' · ' : ''}{med.category}
+                                    </span>
+                                );
+                            })()}
                         </div>
                         <span className={`text-[10px] px-2 py-1 rounded-full uppercase font-bold text-white ${med.alertLevel === 'red' ? 'bg-red-500' : med.alertLevel === 'yellow' ? 'bg-amber-500' : 'bg-green-500'}`}>
                             {med.action === 'stop' ? 'Suspender' : med.action === 'adjust' ? 'Ajustar' : 'Continuar'}

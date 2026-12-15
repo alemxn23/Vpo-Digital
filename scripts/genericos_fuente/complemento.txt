@@ -90,3 +90,149 @@ Oncología|TEMOZOLOMIDA
 Oncología|TRASTUZUMAB
 Oncología|VINCRISTINA
 Oncología|VINORELBINA
+Cardiología|CLONIDINA
+Cardiología|DOXAZOSINA
+Cardiología|MINOXIDIL
+Cardiología|NADOLOL
+Cardiología|NICARDIPINO
+Cardiología|LERCANIDIPINO
+Cardiología|AZILSARTÁN
+Cardiología|VERICIGUAT
+Cardiología|FLECAINIDA
+Cardiología|AMILORIDA
+Cardiología|METOLAZONA
+Cardiología|PITAVASTATINA
+Cardiología|LOVASTATINA
+Cardiología|GEMFIBROZILO
+Cardiología|CIPROFIBRATO
+Cardiología|ÁCIDO BEMPEDOICO
+Cardiología|ALIROCUMAB
+Cardiología|ICOSAPENTO DE ETILO
+Cardiología|ÁCIDOS GRASOS OMEGA 3
+Cardiología|TIROFIBÁN
+Cardiología|EPTIFIBATIDA
+Cardiología|BIVALIRUDINA
+Cardiología|DALTEPARINA
+Cardiología|ISOPROTERENOL
+Cardiología|VASOPRESINA
+Cardiología|ATROPINA
+Endocrinología y metabolismo|GLICLAZIDA
+Endocrinología y metabolismo|GLIPIZIDA
+Endocrinología y metabolismo|ACARBOSA
+Endocrinología y metabolismo|REPAGLINIDA
+Endocrinología y metabolismo|EXENATIDA
+Endocrinología y metabolismo|LIXISENATIDA
+Endocrinología y metabolismo|LINAGLIPTINA/METFORMINA
+Endocrinología y metabolismo|VILDAGLIPTINA/METFORMINA
+Endocrinología y metabolismo|EMPAGLIFLOZINA/LINAGLIPTINA
+Endocrinología y metabolismo|LIOTIRONINA
+Endocrinología y metabolismo|BROMOCRIPTINA
+Endocrinología y metabolismo|TERIPARATIDA
+Endocrinología y metabolismo|CALCITONINA
+Gastroenterología|DIMENHIDRINATO
+Gastroenterología|BISACODILO
+Gastroenterología|PICOSULFATO DE SODIO
+Gastroenterología|RIFAXIMINA
+Gastroenterología|ALGINATO DE SODIO
+Gastroenterología|MAGALDRATO
+Gastroenterología|HIDROTALCITA
+Gastroenterología|BROMURO DE OTILONIO
+Gastroenterología|MOSAPRIDA
+Gastroenterología|PRUCALOPRIDA
+Gastroenterología|SILIMARINA
+Neurología|SUMATRIPTÁN
+Neurología|RIZATRIPTÁN
+Neurología|ZONISAMIDA
+Neurología|CLOBAZAM
+Neurología|BRIVARACETAM
+Neurología|PERAMPANEL
+Neurología|MEMANTINA
+Neurología|ROPINIROL
+Neurología|AMANTADINA
+Neurología|SELEGILINA
+Neurología|SAFINAMIDA
+Neurología|BACLOFENO
+Neurología|TIZANIDINA
+Neurología|CICLOBENZAPRINA
+Psiquiatría|DESVENLAFAXINA
+Psiquiatría|TRAZODONA
+Psiquiatría|VORTIOXETINA
+Psiquiatría|AGOMELATINA
+Psiquiatría|CLOMIPRAMINA
+Psiquiatría|NORTRIPTILINA
+Psiquiatría|LISDEXANFETAMINA
+Psiquiatría|ZOLPIDEM
+Psiquiatría|MELATONINA
+Psiquiatría|LURASIDONA
+Psiquiatría|CARIPRAZINA
+Psiquiatría|LEVOMEPROMAZINA
+Psiquiatría|CLORPROMAZINA
+Psiquiatría|BUSPIRONA
+Psiquiatría|NALTREXONA
+Psiquiatría|VARENICLINA
+Psiquiatría|DISULFIRAM
+Analgesia|DEXKETOPROFENO
+Analgesia|NALBUFINA
+Analgesia|HIDROMORFONA
+Analgesia|CODEÍNA
+Neumología|BROMHEXINA
+Neumología|BUDESONIDA
+Neumología|CICLESONIDA
+Neumología|TIOTROPIO
+Neumología|GLICOPIRRONIO
+Neumología|ROFLUMILAST
+Inmunoalergia|CETIRIZINA
+Inmunoalergia|DESLORATADINA
+Inmunoalergia|DUPILUMAB
+Enfermedades infecciosas|FENOXIMETILPENICILINA
+Enfermedades infecciosas|CEFAZOLINA
+Enfermedades infecciosas|CEFPODOXIMA
+Enfermedades infecciosas|CEFTAROLINA
+Enfermedades infecciosas|AMPICILINA/SULBACTAM
+Enfermedades infecciosas|TETRACICLINA
+Enfermedades infecciosas|MINOCICLINA
+Enfermedades infecciosas|NORFLOXACINO
+Enfermedades infecciosas|DAPTOMICINA
+Enfermedades infecciosas|TEICOPLANINA
+Enfermedades infecciosas|TOBRAMICINA
+Enfermedades infecciosas|SECNIDAZOL
+Enfermedades infecciosas|TINIDAZOL
+Enfermedades infecciosas|MEBENDAZOL
+Enfermedades infecciosas|PRAZICUANTEL
+Enfermedades infecciosas|TERBINAFINA
+Enfermedades infecciosas|KETOCONAZOL
+Enfermedades infecciosas|CLOTRIMAZOL
+Enfermedades infecciosas|POSACONAZOL
+Enfermedades infecciosas|MICAFUNGINA
+Enfermedades infecciosas|REMDESIVIR
+Enfermedades infecciosas|NIRMATRELVIR/RITONAVIR
+Nefrología y urología|MIRABEGRÓN
+Nefrología y urología|DARIFENACINA
+Nefrología y urología|VARDENAFIL
+Nefrología y urología|SILODOSINA
+Nefrología y urología|DUTASTERIDA/TAMSULOSINA
+Hematología|HIERRO SACAROSA
+Hematología|HIERRO POLIMALTOSADO
+Hematología|ANAGRELIDA
+Reumatología y traumatología|USTEKINUMAB
+Reumatología y traumatología|IXEKIZUMAB
+Reumatología y traumatología|GUSELKUMAB
+Reumatología y traumatología|RISANKIZUMAB
+Reumatología y traumatología|APREMILAST
+Reumatología y traumatología|ANAKINRA
+Reumatología y traumatología|SARILUMAB
+Reumatología y traumatología|GLUCOSAMINA
+Reumatología y traumatología|CONDROITINA
+Gineco-obstetricia|DROSPIRENONA/ETINILESTRADIOL
+Gineco-obstetricia|GESTODENO/ETINILESTRADIOL
+Gineco-obstetricia|ESTRADIOL
+Oftalmología|DORZOLAMIDA
+Oftalmología|DORZOLAMIDA/TIMOLOL
+Oftalmología|TRAVOPROST
+Oftalmología|BIMATOPROST
+Suplementos y herbolaria|COENZIMA Q10
+Suplementos y herbolaria|CÚRCUMA
+Suplementos y herbolaria|EQUINÁCEA
+Suplementos y herbolaria|JENGIBRE
+Suplementos y herbolaria|TÉ VERDE (EXTRACTO)
+Suplementos y herbolaria|CARDO MARIANO
