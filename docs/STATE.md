@@ -1,7 +1,7 @@
 # VPO Digital v2 — STATE
 
 Archivo vivo. Se actualiza al terminar cada bloque de trabajo: qué se hizo, decisiones y siguientes pasos exactos.
-Última actualización: 2026-12-16 12:40 UTC (16 dic, 6:40 AM CDMX).
+Última actualización: 2026-12-16 12:55 UTC (16 dic, 6:55 AM CDMX).
 
 ## Qué es
 App de valoración preoperatoria (vpo.mx) de Novolution Labs. Responsable clínico: Dr. Luis Fidel Alemán Moreno.
@@ -89,9 +89,15 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - RFC y razón social como "por confirmar" con comentario PENDIENTE en ambas páginas.
 - Términos: cómo se cambia de plan (misma suscripción, prorrateo de Stripe), sin VPOs sueltas con plan ilimitado, y "Administrar suscripción" para tarjeta, recibos y cancelar.
 
+## CHA₂DS₂-VA y CHA₂DS₂-VASc (16 dic, decisión del Dr. Alemán: "Mostrar las dos")
+- `computeRiskScores` calcula `cha2ds2va` (VASc sin el punto por sexo femenino). Snapshots: solo se agregó ese campo; ningún valor previo cambió.
+- `scoring/cha2ds2va.ts`: lectura ESC 2024 (2 o más, anticoagulación oral recomendada; 1, considerar; 0, sin indicación por puntaje), con prueba.
+- Nota, PDF, resumen del paso 5, encabezado y escalas muestran las dos; la alerta y la lectura usan el VA.
+- Puente con heparina (`PharmacologyEngine.isHighThromboticRisk` y aviso de `MedicationReconciliation`) ahora usa VA con el mismo umbral (≥6 y >5). Efecto: en mujeres hace falta un VASc 1 punto mayor para indicar puente. Pendiente su revisión clínica.
+
 ## Siguientes pasos exactos
 1. Revisar en la vista previa (necesita que él inicie sesión) y ajustar lo que no se vea como la maqueta.
-2. Revisión clínica de la ruta cardiovascular (umbrales, mapeo sitio→riesgo ESC, criterios de eco y estrés).
+2. Revisión clínica de la ruta cardiovascular (umbrales, mapeo sitio→riesgo ESC, criterios de eco y estrés) y del umbral de puente con CHA₂DS₂-VA.
 3. Antes de lanzar: RFC y razón social en privacidad y términos.
 4. Al lanzar, con su sí: aplicar la migración de 3 VPOs gratis al mes, redeploy de Edge Functions (catálogo nuevo y cambio de plan), eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de clientes de Stripe con cambio Mensual/Pro.
 5. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
@@ -102,4 +108,3 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - Dominio "toy" en el inicio de sesión de Google: requiere marca verificada o dominio propio de Supabase (de pago).
 - RFC pendiente para los términos.
 - Exportación anonimizada para investigación: solo propuesta (sin nombre ni NSS, edades por rango, fechas desplazadas, LFPDPPP y comité de ética).
-- Sugerencia clínica por revisar: ESC 2024 de fibrilación auricular usa CHA₂DS₂-VA (sin sexo).

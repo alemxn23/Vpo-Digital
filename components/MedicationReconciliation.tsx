@@ -320,7 +320,7 @@ const MedicationReconciliation: React.FC = () => {
     // Careful with infinite loops. Let's provide a visual indicator or just do it on Mount.
 
     // --- BRIDGE THERAPY LOGIC ---
-    const isHighRiskThrombotic = (formData.cha2ds2vasc || 0) > 5 || (formData.caprini || 0) >= 5 || formData.evc || formData.valvula_protesis;
+    const isHighRiskThrombotic = (formData.cha2ds2va ?? formData.cha2ds2vasc ?? 0) > 5 || (formData.caprini || 0) >= 5 || formData.evc || formData.valvula_protesis;
     const hasEnoxaparin = selectedMeds.some(m => m.name.toLowerCase().includes('enoxaparina'));
 
     const addEnoxaparinBridge = () => {
@@ -494,7 +494,7 @@ const MedicationReconciliation: React.FC = () => {
                         <div>
                             <h4 className="text-red-900 font-bold text-sm">ALTO RIESGO TROMBÓTICO DETECTADO</h4>
                             <p className="text-red-700 text-xs mt-1 max-w-lg">
-                                Paciente con CHA₂DS₂-VASc {'>'} 5, Antecedente de EVC o Prótesis Valvular.
+                                Paciente con CHA₂DS₂-VA {'>'} 5, Antecedente de EVC o Prótesis Valvular.
                                 Se recomienda considerar <b>Esquema de Puente (Bridge Therapy)</b>.
                             </p>
                         </div>

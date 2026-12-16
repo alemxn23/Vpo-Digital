@@ -308,6 +308,9 @@ export function computeRiskScores(data: VPOData): Partial<VPOData> {
     if (hasVascularDisease) chaPoints += 1;
 
     if (parse(data.edad) >= 65 && parse(data.edad) < 75) chaPoints += 1; // A
+    // CHA₂DS₂-VA (ESC 2024 de FA): mismo puntaje sin el punto por sexo femenino.
+    set('cha2ds2va', chaPoints);
+
     if (data.genero === 'Fem') chaPoints += 1; // Sc
 
     set('cha2ds2vasc', chaPoints);

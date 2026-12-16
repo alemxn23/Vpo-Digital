@@ -103,6 +103,7 @@ const App: React.FC = () => {
       detsky: 'I',
       gupta: 0.1,
       cha2ds2vasc: 0,
+      cha2ds2va: 0,
       hasbled: 0,
       fragilidad_score: 1,
       stopbang_total: 0,

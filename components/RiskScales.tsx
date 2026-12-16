@@ -4,6 +4,7 @@ import { VPOData } from '../types';
 import { Calculator, AlertCircle, Bug, Search, CheckSquare, XSquare, Info, ShieldAlert, HeartPulse, User, Check } from 'lucide-react';
 import { useVpoValues } from '../hooks/useVpoValues';
 import { computeRiskScores, getMonthsDiff, getWeeksDiff, parse } from '../scoring/computeRiskScores';
+import { anticoagulacionPorVA } from '../scoring/cha2ds2va';
 
 interface ScaleCardProps {
     label: string;
@@ -448,8 +449,8 @@ const RiskScales: React.FC = () => {
                 );
             }
             else if (selectedScale === 'cha2ds2vasc') {
-                title = "CHA₂DS₂-VASc (Riesgo Ictus)";
-                riskStr = `Riesgo Anual Ictus: ${data.cha2ds2vasc === 0 ? '0%' : data.cha2ds2vasc === 1 ? '1.3%' : data.cha2ds2vasc === 2 ? '2.2%' : data.cha2ds2vasc === 3 ? '3.2%' : data.cha2ds2vasc === 4 ? '4.0%' : data.cha2ds2vasc === 5 ? '6.7%' : data.cha2ds2vasc === 6 ? '9.8%' : '9.6 - 15.2%'}`;
+                title = "CHA₂DS₂-VA (ESC 2024) y CHA₂DS₂-VASc (ACC/AHA 2023)";
+                riskStr = `CHA₂DS₂-VA ${data.cha2ds2va ?? '-'}: ${anticoagulacionPorVA(data.cha2ds2va)}. CHA₂DS₂-VASc ${data.cha2ds2vasc}, riesgo anual de ictus: ${data.cha2ds2vasc === 0 ? '0%' : data.cha2ds2vasc === 1 ? '1.3%' : data.cha2ds2vasc === 2 ? '2.2%' : data.cha2ds2vasc === 3 ? '3.2%' : data.cha2ds2vasc === 4 ? '4.0%' : data.cha2ds2vasc === 5 ? '6.7%' : data.cha2ds2vasc === 6 ? '9.8%' : '9.6 - 15.2%'}`;
                 criteria = [
                     { id: 'cha_c', label: "Insuficiencia Cardíaca (C)", points: 1, auto: !!data.icc, source: "Historia" },
                     { id: 'cha_h', label: "Hipertensión (H)", points: 1, auto: !!data.hta, source: "Historia" },
@@ -1091,7 +1092,7 @@ const RiskScales: React.FC = () => {
 
                 {/* CHA2DS2-VASc */}
                 <ScaleCard
-                    label="CHA₂DS₂-VASc"
+                    label="CHA₂DS₂-VA · VASc"
                     desc="ECV FA"
                     autoCalc={true}
                     onClick={() => setSelectedScale('cha2ds2vasc')}
@@ -1099,10 +1100,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('cha2ds2vasc', e)}
                 >
                     <div className="text-center">
-                        <span className={`text-xl font-semibold ${(watch('cha2ds2vasc') || 0) >= 2 ? 'text-red-600' : 'text-clinical-navy'}`}>
-                            {watch('cha2ds2vasc') || 0}
+                        <span className={`text-xl font-semibold ${(watch('cha2ds2va') ?? 0) >= 2 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                            {watch('cha2ds2va') ?? 0} · {watch('cha2ds2vasc') || 0}
                         </span>
-                        <p className="text-xs text-gray-400 font-bold">Puntos</p>
+                        <p className="text-xs text-gray-400 font-bold">VA · VASc</p>
                     </div>
                 </ScaleCard>
 

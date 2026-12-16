@@ -416,6 +416,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                             {(data.authorized_report_scales?.gupta !== false) && <th style={{ ...labelStyle, fontSize: '9px', width: '50px' }}>GUPTA</th>}
                             {(data.authorized_report_scales?.nsqip !== false) && <th style={{ ...labelStyle, fontSize: '9px', width: '55px', backgroundColor: '#f0fdf4' }}>NSQIP</th>}
                             {(data.authorized_report_scales?.mets !== false) && <th style={{ ...labelStyle, fontSize: '9px', width: '50px' }}>METs</th>}
+                            {(data.authorized_report_scales?.cha2ds2vasc !== false) && <th style={{ ...labelStyle, fontSize: '9px' }}>CHA2DS2-VA</th>}
                             {(data.authorized_report_scales?.cha2ds2vasc !== false) && <th style={{ ...labelStyle, fontSize: '9px' }}>CHADSVASC</th>}
                             {(data.authorized_report_scales?.hasbled !== false) && <th style={{ ...labelStyle, fontSize: '9px' }}>HASBLED</th>}
                             {(data.authorized_report_scales?.stopBang !== false) && <th style={{ ...labelStyle, fontSize: '9px' }}>STOP-BANG</th>}
@@ -442,6 +443,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                                 </td>
                             )}
                             {(data.authorized_report_scales?.mets !== false) && <td style={{ fontSize: '10px', fontWeight: 'bold' }}>{data.mets_estimated || 4}</td>}
+                            {(data.authorized_report_scales?.cha2ds2vasc !== false) && <td style={{ fontSize: '10px', fontWeight: 'bold' }}>{data.cha2ds2va ?? '-'}</td>}
                             {(data.authorized_report_scales?.cha2ds2vasc !== false) && <td style={{ fontSize: '10px', fontWeight: 'bold' }}>{data.cha2ds2vasc || 0}</td>}
                             {(data.authorized_report_scales?.hasbled !== false) && <td style={{ fontSize: '10px', fontWeight: 'bold' }}>{data.hasbled || 0}</td>}
                             {(data.authorized_report_scales?.stopBang !== false) && (

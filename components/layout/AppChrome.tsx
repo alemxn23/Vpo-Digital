@@ -87,6 +87,7 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
   const ariscat = watch('ariscat_total');
   const gupta = watch('gupta');
   const cha2ds2vasc = watch('cha2ds2vasc');
+  const cha2ds2va = watch('cha2ds2va');
   const mallampati = watch('mallampati');
   const apfel = countApfel(watch() as VPOData);
   const ruta = cardioPathway(watch() as VPOData);
@@ -130,7 +131,7 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
             if (k === 'stopbang') return <ScoreBadge key={k} label="STOP-BANG" value={stopbang || undefined} colorClass={stopbang >= 5 ? 'bg-clinical-red' : stopbang >= 3 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
             if (k === 'ariscat') return <ScoreBadge key={k} label="ARISCAT" value={ariscat || undefined} colorClass={ariscat >= 45 ? 'bg-clinical-red' : ariscat >= 26 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
             if (k === 'gupta') return <ScoreBadge key={k} label="Gupta" value={gupta ? `${gupta}%` : undefined} colorClass={getSeverityColor(gupta, 'gupta')} />;
-            if (k === 'cha2ds2vasc') return <ScoreBadge key={k} label="CHA₂DS₂" value={cha2ds2vasc || undefined} colorClass={cha2ds2vasc >= 2 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
+            if (k === 'cha2ds2vasc') return <ScoreBadge key={k} label="CHA₂DS₂-VA" value={cha2ds2va ?? undefined} colorClass={(cha2ds2va ?? 0) >= 2 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
             if (k === 'mallampati') return <ScoreBadge key={k} label="Mallampati" value={mallampati || undefined} colorClass={mallampati === 'III' || mallampati === 'IV' ? 'bg-orange-500' : 'bg-clinical-navy'} />;
             if (k === 'apfel') return <ScoreBadge key={k} label="Apfel" value={`${apfel}/4`} colorClass={apfel >= 3 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
             if (k === 'esc_cx') return <ScoreBadge key={k} label="Riesgo Cx" value={ruta.riesgoCx} colorClass={ruta.riesgoCx === 'alto' ? 'bg-clinical-red' : ruta.riesgoCx === 'intermedio' ? 'bg-orange-500' : 'bg-clinical-navy'} />;
@@ -191,6 +192,7 @@ export const RiskSummary = () => {
   const ariscat = watch('ariscat_total');
   const gupta = watch('gupta');
   const cha2ds2vasc = watch('cha2ds2vasc');
+  const cha2ds2va = watch('cha2ds2va');
   const mallampati = watch('mallampati');
   const apfel = countApfel(watch() as VPOData);
   const ruta = cardioPathway(watch() as VPOData);
@@ -204,7 +206,7 @@ export const RiskSummary = () => {
       case 'stopbang': return { k, label: 'STOP-Bang', value: stopbang ?? undefined, alert: stopbang >= 3 };
       case 'ariscat': return { k, label: 'ARISCAT', value: ariscat ?? undefined, alert: ariscat >= 26 };
       case 'gupta': return { k, label: 'Gupta', value: gupta !== undefined && gupta !== null ? `${gupta}%` : undefined, alert: getSeverityColor(gupta, 'gupta') !== 'bg-clinical-navy' };
-      case 'cha2ds2vasc': return { k, label: 'CHA₂DS₂-VASc', value: cha2ds2vasc ?? undefined, alert: cha2ds2vasc >= 2 };
+      case 'cha2ds2vasc': return { k, label: 'CHA₂DS₂-VA · VASc', value: cha2ds2vasc !== undefined && cha2ds2vasc !== null ? `${cha2ds2va ?? '-'} · ${cha2ds2vasc}` : undefined, alert: (cha2ds2va ?? 0) >= 2 };
       case 'mallampati': return { k, label: 'Mallampati', value: mallampati || undefined, alert: mallampati === 'III' || mallampati === 'IV' };
       case 'apfel': return { k, label: 'Apfel (NVPO)', value: `${apfel}/4 · ${APFEL_RISK[apfel]}%`, alert: apfel >= 3 };
       case 'esc_cx': return { k, label: 'Riesgo quirúrgico (ESC)', value: ruta.riesgoCx === 'bajo' ? 'Bajo' : ruta.riesgoCx === 'alto' ? 'Alto' : 'Intermedio', alert: ruta.riesgoCx === 'alto' };

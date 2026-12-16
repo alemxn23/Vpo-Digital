@@ -275,6 +275,8 @@ export interface VPOData {
 
   // Cardioembolic Scales
   cha2ds2vasc: number;
+  /** CHA₂DS₂-VA (ESC 2024): CHA₂DS₂-VASc sin el punto por sexo femenino. Base de la recomendación de anticoagulación y puente. */
+  cha2ds2va?: number;
   hasbled: number;
   hasbled_inr_labil: boolean; // Manual toggle
   hasbled_alcohol: boolean; // Manual toggle

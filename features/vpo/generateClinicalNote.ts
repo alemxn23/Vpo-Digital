@@ -2,6 +2,7 @@ import { VPOData } from '../../types';
 import { APFEL_RISK, getSpecialty } from '../../config/specialties';
 import { planAsText } from './planText';
 import { cardioPathwayText } from './cardioPathway';
+import { anticoagulacionPorVA } from '../../scoring/cha2ds2va';
 
 /** Resumen de texto que se copia al portapapeles ("Copiar nota"). */
 export const generateClinicalNote = (data: VPOData): string => {
@@ -47,7 +48,7 @@ ARISCAT: ${data.ariscat_total} pts (${data.ariscat_categoria}).
 ESCALAS DE RIESGO:
 • ASA: ${data.asa || '-'} | Goldman: ${data.goldman || '-'} | Lee: ${data.lee || '-'}
 • Caprini: ${data.caprini || '-'} pts | Gupta: ${data.gupta || 0}% | Duke: ${data.duke_resultado || '-'}
-${data.arritmia_tipo === 'fa' || data.valvula_protesis ? `• CHA₂DS₂-VASc: ${data.cha2ds2vasc} | HAS-BLED: ${data.hasbled}` : ''}
+${data.arritmia_tipo === 'fa' || data.valvula_protesis ? `• CHA₂DS₂-VA (ESC 2024): ${data.cha2ds2va ?? '-'} (${anticoagulacionPorVA(data.cha2ds2va)}) | CHA₂DS₂-VASc (ACC/AHA 2023): ${data.cha2ds2vasc} | HAS-BLED: ${data.hasbled}` : ''}
 
 ${anestesia}PLAN / RECOMENDACIONES:
 ${planAsText(data) || data.recomendacionesGenerales || 'Sin recomendaciones específicas.'}
