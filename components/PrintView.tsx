@@ -1,12 +1,23 @@
 import React from 'react';
 import { VPOData } from '../types';
 import { useVpoValues } from '../hooks/useVpoValues';
+import { useUserLogos } from '../features/branding/userLogos';
 
 // PDF Version: 2026-01-25.10 (Signature & Alignment Fix)
 
 const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
     const { watch } = useVpoValues({ deferred: true });
     const data = watch();
+    const userLogos = useUserLogos();
+    // Logos del médico (hasta 2); si no subió ninguno, va el logo de siempre.
+    const logoCellWidth = userLogos.length > 1 ? 190 : userLogos.length === 1 ? 110 : 90;
+    const headerLogos = userLogos.length > 0 ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {userLogos.map((src, i) => <img key={i} src={src} alt="Logo" style={{ maxWidth: '90px', maxHeight: '65px', objectFit: 'contain' }} />)}
+        </div>
+    ) : (
+        <img src="/logo.png" alt="Logo" style={{ width: 'auto', height: '65px', opacity: 0.7 }} />
+    );
     const overrides = data.risk_overrides || {};
     const hasOverrides = Object.keys(overrides).length > 0;
 
@@ -135,10 +146,10 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                 <table border={0} cellPadding={0} cellSpacing={0} style={baseTable}>
                     <tbody>
                         <tr>
-                            <td width="90" valign="middle" style={{ width: '90px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
-                                <img src="/logo.png" alt="Logo" style={{ width: 'auto', height: '65px', opacity: 0.7 }} />
+                            <td width={logoCellWidth} valign="middle" style={{ width: `${logoCellWidth}px`, borderBottom: '2px solid black', paddingBottom: '12px' }}>
+                                {headerLogos}
                             </td>
-                            <td width="324" valign="bottom" style={{ paddingLeft: '24px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
+                            <td width={414 - logoCellWidth} valign="bottom" style={{ paddingLeft: '24px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
                                 <div style={{ fontSize: '15px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.01em', marginBottom: '2px', lineHeight: '1' }}>
                                     {(data.unidadMedica || '').toUpperCase()}
                                 </div>
@@ -483,10 +494,10 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                 <table border={0} cellPadding={0} cellSpacing={0} style={baseTable}>
                     <tbody>
                         <tr>
-                            <td width="90" valign="middle" style={{ width: '90px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
-                                <img src="/logo.png" alt="Logo" style={{ width: 'auto', height: '65px', opacity: 0.7 }} />
+                            <td width={logoCellWidth} valign="middle" style={{ width: `${logoCellWidth}px`, borderBottom: '2px solid black', paddingBottom: '12px' }}>
+                                {headerLogos}
                             </td>
-                            <td width="324" valign="bottom" style={{ paddingLeft: '24px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
+                            <td width={414 - logoCellWidth} valign="bottom" style={{ paddingLeft: '24px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
                                 <div style={{ fontSize: '15px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.01em', marginBottom: '2px', lineHeight: '1' }}>
                                     {(data.unidadMedica || 'CMN SIGLO XXI').toUpperCase()}
                                 </div>

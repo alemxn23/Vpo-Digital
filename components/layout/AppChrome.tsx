@@ -149,8 +149,7 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
     { icon: FileImage, label: "Gabinete", step: 2 },
     { icon: Pill, label: "Fármacos", step: 3 },
     { icon: ClipboardCheck, label: "Escalas", step: 4 },
-    { icon: ClipboardList, label: "Recomendaciones", step: 5 },
-    { icon: Printer, label: "Nota y reporte", step: 7 },
+    { icon: ClipboardList, label: "Plan y PDF", step: 5 },
   ];
 
   if (isAdmin) {
@@ -223,8 +222,7 @@ export const BottomNav = ({ activeStep, setStep, isAdmin }: { activeStep: number
     { icon: FileImage, label: "Gabinete", step: 2 },
     { icon: Pill, label: "Fármacos", step: 3 },
     { icon: ClipboardCheck, label: "Escalas", step: 4 },
-    { icon: ClipboardList, label: "Rec.", step: 5 },
-    { icon: Printer, label: "Reporte", step: 7 },
+    { icon: ClipboardList, label: "Plan", step: 5 },
   ];
 
   if (isAdmin) {

@@ -17,7 +17,7 @@ import RiskScales from './components/RiskScales';
 import Recommendations from './components/Recommendations';
 import PrintView from './components/PrintView';
 import Gabinete from './components/Gabinete';
-import MedicalNoteGenerator from './components/MedicalNoteGenerator';
+import LogoUploader from './components/LogoUploader';
 import { supabase } from './utils/supabase';
 import { AuthGuard } from './components/AuthGuard';
 import { CompleteProfileModal } from './components/CompleteProfileModal';
@@ -45,7 +45,6 @@ declare global {
 const App: React.FC = () => {
   const [activeStep, setActiveStep] = useState(0);
   // El paso final junta la nota en texto y el PDF; esto elige cuál se ve.
-  const [reportView, setReportView] = useState<'pdf' | 'nota'>('pdf');
   const [toast, setToast] = useState<string | null>(null);
   const [driveFolderUrl, setDriveFolderUrl] = useState<string | null>(null);
   const driveToken = useRef<{ token: string; expiresAt: number } | null>(null);
@@ -429,6 +428,10 @@ const App: React.FC = () => {
   };
 
   const handleCopyNote = () => {
+    if (!isUnlocked) {
+      handleUnlockVPO();
+      return;
+    }
     const note = generateClinicalNote(methods.getValues());
     navigator.clipboard.writeText(note).then(() => {
       notify('Nota copiada');
@@ -485,57 +488,12 @@ const App: React.FC = () => {
                 <RiskScales />
               </div>
               <div className={activeStep === 5 ? 'block' : 'hidden'}>
-                <Recommendations isUnlocked={isUnlocked} onRequestUnlock={handleUnlockVPO} />
-              </div>
-              {isAdmin && (
-                <div className={activeStep === 8 ? 'block h-full' : 'hidden'}><Suspense fallback={null}><AdminPanel /></Suspense></div>
-              )}
-              <div className={activeStep === 7 ? 'block' : 'hidden'}>
-                <div className="flex gap-1 mb-4 bg-slate-100 p-1 rounded-xl w-fit no-print" role="tablist">
-                  {([['pdf', 'Reporte PDF'], ['nota', 'Nota médica']] as const).map(([key, label]) => (
-                    <button
-                      key={key}
-                      role="tab"
-                      aria-selected={reportView === key}
-                      onClick={() => setReportView(key)}
-                      className={`px-4 py-2 rounded-lg text-xs font-black transition-colors ${reportView === key ? 'bg-white text-clinical-navy shadow-sm' : 'text-slate-500 hover:text-clinical-navy'}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className={reportView === 'nota' ? 'block h-full' : 'hidden'}>
-                  <MedicalNoteGenerator isUnlocked={isUnlocked} onRequestUnlock={handleUnlockVPO} />
-                </div>
-                <div className={`${reportView === 'pdf' ? 'grid' : 'hidden'} grid-cols-1 lg:grid-cols-3 gap-6`}>
-                  {/* Preview Section: blurred until unlocked */}
-                  <div className="lg:col-span-2 relative bg-white p-4 rounded-xl shadow-sm border w-full h-[600px] sm:h-[850px] overflow-auto scrollbar-thin scrollbar-thumb-slate-200 group">
-                    {/* Lock overlay - only shown when NOT unlocked */}
-                    {!isUnlocked && (
-                      <>
-                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center pointer-events-none">
-                          <div className="bg-white/90 backdrop-blur-sm px-8 py-5 rounded-2xl border border-slate-100 shadow-2xl flex flex-col items-center gap-2">
-                            <ClipboardCheck size={32} className="text-clinical-navy" />
-                            <span className="text-clinical-navy font-black text-lg tracking-tighter">DESBLOQUEA PARA PREVISUALIZAR</span>
-                            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest text-center">Presiona "Desbloquear VPO" para ver<br />y exportar el reporte</span>
-                          </div>
-                        </div>
-                        {/* Watermark Pattern Layer */}
-                        <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03] select-none flex flex-wrap gap-20 justify-center items-center overflow-hidden rotate-[-25deg]">
-                          {Array(15).fill(0).map((_, i) => (
-                            <span key={i} className="text-5xl font-black text-clinical-navy whitespace-nowrap">VPO DIGITAL • VISTA PRELIMINAR • </span>
-                          ))}
-                        </div>
-                      </>
-                    )}
-
-                    <div className={`transform scale-[0.4] sm:scale-[0.6] lg:scale-[0.85] xl:scale-[0.95] origin-top transition-all duration-700 ${!isUnlocked ? 'blur-[5px] select-none pointer-events-none' : 'blur-0'}`} style={{ minHeight: '100%' }}>
-                      <PrintView />
-                    </div>
+                {/* Pantalla final única: el plan se muestra una vez; la nota y el PDF salen de él */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 min-w-0">
+                    <Recommendations isUnlocked={isUnlocked} onRequestUnlock={handleUnlockVPO} />
                   </div>
-
-                  {/* Enhanced Actions Section */}
-                  <div className="space-y-6">
+                  <div className="space-y-6 order-first lg:order-none lg:sticky lg:top-24 self-start no-print">
                     <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
                       <div className="flex flex-col gap-4">
                         {/* Unified Account Status + Unlock Panel */}
@@ -595,8 +553,15 @@ const App: React.FC = () => {
                           className={`w-full ${isUnlocked ? 'bg-clinical-navy' : 'bg-slate-300'} text-white py-4 rounded-2xl font-black text-lg flex flex-col items-center justify-center gap-1 transition-all ${isUnlocked ? 'hover:scale-[1.02] hover:brightness-110' : 'cursor-not-allowed'} ${isCheckingCredits ? 'opacity-70 cursor-wait' : ''}`}>
                           <div className="flex items-center gap-2">
                             <Printer size={20} />
-                            <span>IMPRIMIR PDF</span>
+                            <span>DESCARGAR PDF</span>
                           </div>
+                        </button>
+
+                        <button
+                          onClick={handleCopyNote}
+                          className={`w-full py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 border-2 transition-all ${isUnlocked ? 'border-green-600 text-green-700 hover:bg-green-50' : 'border-slate-200 text-slate-400 cursor-not-allowed'}`}>
+                          <Copy size={18} />
+                          <span>COPIAR NOTA MÉDICA</span>
                         </button>
 
                         <div className="grid grid-cols-2 gap-4">
@@ -628,24 +593,46 @@ const App: React.FC = () => {
                         )}
                       </div>
                     </div>
-
-                    {/* Quick Tips or Info */}
-                    <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100">
-                      <h4 className="text-[10px] font-black text-blue-900 uppercase tracking-widest mb-2">Tip de Reporte</h4>
-                      <p className="text-[10px] text-blue-800 leading-relaxed font-medium">
-                        Asegúrate de haber completado la <b>Conciliación Farmacológica</b> en el módulo de Fármacos para que aparezca en el plan post-quirúrgico.
-                      </p>
-                    </div>
+                    <LogoUploader />
                   </div>
                 </div>
+                <details className="mt-6 bg-slate-50 rounded-2xl border border-slate-200 no-print">
+                  <summary className="cursor-pointer px-5 py-4 text-sm font-black text-clinical-navy">Ver vista previa del PDF</summary>
+                  <div className="px-3 pb-3">
+                  {/* Preview Section: blurred until unlocked */}
+                  <div className="relative bg-white p-4 rounded-xl border w-full h-[600px] sm:h-[850px] overflow-auto scrollbar-thin scrollbar-thumb-slate-200 group">
+                    {/* Lock overlay - only shown when NOT unlocked */}
+                    {!isUnlocked && (
+                      <>
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center pointer-events-none">
+                          <div className="bg-white/90 backdrop-blur-sm px-8 py-5 rounded-2xl border border-slate-100 shadow-2xl flex flex-col items-center gap-2">
+                            <ClipboardCheck size={32} className="text-clinical-navy" />
+                            <span className="text-clinical-navy font-black text-lg tracking-tighter">DESBLOQUEA PARA PREVISUALIZAR</span>
+                            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest text-center">Presiona "Desbloquear VPO" para ver<br />y exportar el reporte</span>
+                          </div>
+                        </div>
+                        {/* Watermark Pattern Layer */}
+                        <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03] select-none flex flex-wrap gap-20 justify-center items-center overflow-hidden rotate-[-25deg]">
+                          {Array(15).fill(0).map((_, i) => (
+                            <span key={i} className="text-5xl font-black text-clinical-navy whitespace-nowrap">VPO DIGITAL • VISTA PRELIMINAR • </span>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    <div className={`transform scale-[0.4] sm:scale-[0.6] lg:scale-[0.85] xl:scale-[0.95] origin-top transition-all duration-700 ${!isUnlocked ? 'blur-[5px] select-none pointer-events-none' : 'blur-0'}`} style={{ minHeight: '100%' }}>
+                      <PrintView />
+                    </div>
+                  </div>
+
+                  </div>
+                </details>
               </div>
+              {isAdmin && (
+                <div className={activeStep === 8 ? 'block h-full' : 'hidden'}><Suspense fallback={null}><AdminPanel /></Suspense></div>
+              )}
             </main>
           </div>
-          {activeStep === 7 && (
-            <button onClick={handleCopyNote} className="fixed bottom-24 right-4 bg-green-600 text-white p-4 rounded-full shadow-xl z-40 flex items-center gap-2">
-              <Copy size={24} /><span className="hidden md:inline font-bold">Copiar Texto</span>
-            </button>
-          )}
         </div>
         {toast && <div role="status" className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full z-50 text-sm font-bold shadow-lg">{toast}</div>}
         <BottomNav activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />

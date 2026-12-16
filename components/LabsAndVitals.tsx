@@ -126,6 +126,33 @@ const LabsAndVitals: React.FC = () => {
   const sodio = watch('na');
   const sato2 = watch('sato2');
 
+  // Laboratorios condicionales: sólo se muestran a la vista cuando el paciente los necesita
+  const selectedMeds = watch('selectedMeds') || [];
+  const takesAnticoag = selectedMeds.some((m: any) => m?.isAnticoagulant);
+  const liverOrBleeding = watch('hepatopatia') || watch('coagulopatia') || watch('hepato_coagulopatia');
+  const coagFilled = [watch('inr'), watch('tp'), watch('ttp')].some(v => Number(v) > 0);
+  const showCoag = takesAnticoag || liverOrBleeding || coagFilled;
+  const coagReason = takesAnticoag ? 'toma anticoagulante' : liverOrBleeding ? 'hepatopatía o coagulopatía' : 'capturado';
+  const oncoFilled = [watch('leucocitos'), watch('ddimer')].some(v => Number(v) > 0);
+  const showOnco = watch('cancer_activo') || oncoFilled;
+  const moreFilled = [sodio, watch('cl'), watch('urea')].some(v => Number(v) > 0);
+  const moreOpen = moreFilled;
+  const moreLabel = [!showCoag && 'INR, TP, TTP', 'Na, Cl, urea', !showOnco && 'leucocitos, D-dímero'].filter(Boolean).join(' · ');
+
+  const coagFields = (
+    <div className="grid grid-cols-3 gap-2 mb-4">
+      <StepperInput label="INR" name="inr" step={0.1} warningHigh={1.5} />
+      <StepperInput label="TP" name="tp" step={0.1} unit="s" />
+      <StepperInput label="TTP" name="ttp" step={0.1} unit="s" />
+    </div>
+  );
+  const oncoFields = (
+    <div className="grid grid-cols-2 gap-3 mb-4">
+      <StepperInput label="Leucocitos" name="leucocitos" step={500} />
+      <StepperInput label="D-Dímero" name="ddimer" step={100} unit="ng/mL" warningHigh={500} />
+    </div>
+  );
+
   // Safety Logic Check
   const isArrhythmiaRisk = potasio > 0 && (potasio < 3.0 || potasio > 5.5);
   const isBleedingRisk = plaquetas > 0 && plaquetas < 50000;
@@ -255,28 +282,20 @@ const LabsAndVitals: React.FC = () => {
           />
         )}
 
-        <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Hemático</h3>
+        {/* Esenciales: lo que mueve Lee, Gupta, la suspensión de anticoagulantes y las dosis */}
+        <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Esenciales</h3>
         <div className="grid grid-cols-2 gap-3 mb-4">
           <StepperInput label="Hb" name="hb" step={0.1} warningLow={10} unit="g/dL" />
-          <div className="col-span-1">
-            <StepperInput label="Plaquetas" name="plaquetas" step={5000} warningLow={50000} />
-          </div>
+          <StepperInput label="Plaquetas" name="plaquetas" step={5000} warningLow={50000} />
+          <StepperInput label="Creatinina" name="creatinina" step={0.1} warningHigh={1.5} unit="mg/dL" />
+          <StepperInput label="K+" name="k" step={0.1} warningLow={3.5} warningHigh={5.0} unit="mEq/L" />
           <div className="col-span-2">
-            <StepperInput label="Leucocitos" name="leucocitos" step={500} />
-          </div>
-        </div>
-
-        <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Metabólico</h3>
-        <div className="grid grid-cols-2 gap-3 mb-4">
-          <StepperInput label="Glucosa (QS)" name="glucosaCentral" step={5} warningHigh={180} />
-          <StepperInput label="Urea" name="urea" step={1} />
-          <div className="col-span-2">
-            <StepperInput label="Creatinina" name="creatinina" step={0.1} warningHigh={1.5} />
+            <StepperInput label="Glucosa (QS)" name="glucosaCentral" step={5} warningHigh={180} unit="mg/dL" />
           </div>
           <div className="col-span-2 bg-blue-50 p-3 rounded-xl border border-blue-100 flex justify-between items-center shadow-inner">
             <div className="flex flex-col">
               <span className="text-sm font-bold text-blue-900">TFG (CKD-EPI)</span>
-              <span className="text-[10px] text-blue-600">Calculado por Cr, Edad, Género</span>
+              <span className="text-[10px] text-blue-600">Se calcula con creatinina, edad y sexo</span>
             </div>
             <div className="flex items-baseline">
               <input readOnly {...register('tfg')} className="bg-transparent text-right font-bold text-2xl text-blue-900 w-24 outline-none" />
@@ -285,20 +304,35 @@ const LabsAndVitals: React.FC = () => {
           </div>
         </div>
 
-        <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Electrolitos y Coagulación</h3>
-        <div className="grid grid-cols-3 gap-2 mb-4">
-          <StepperInput label="Na+" name="na" step={1} warningLow={135} warningHigh={145} />
-          <StepperInput label="K+" name="k" step={0.1} warningLow={3.5} warningHigh={5.0} />
-          <StepperInput label="Cl-" name="cl" step={1} warningLow={98} warningHigh={107} />
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <StepperInput label="TP" name="tp" step={0.1} />
-          <StepperInput label="TTP" name="ttp" step={0.1} />
-          <StepperInput label="INR" name="inr" step={0.1} warningHigh={1.5} />
-          <div className="col-span-3 mt-2">
-            <StepperInput label="D-Dímero" name="ddimer" step={100} unit="ng/mL (ug/L)" warningHigh={500} />
+        {showCoag && (
+          <>
+            <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Coagulación · {coagReason}</h3>
+            {coagFields}
+          </>
+        )}
+
+        {showOnco && (
+          <>
+            <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Cáncer activo · Khorana y Viena</h3>
+            {oncoFields}
+          </>
+        )}
+
+        <details className="group bg-slate-50 rounded-xl border border-slate-200" open={moreOpen}>
+          <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between text-sm font-bold text-slate-600">
+            <span>Más laboratorios</span>
+            <span className="text-[10px] font-medium text-slate-400 group-open:hidden">{moreLabel}</span>
+          </summary>
+          <div className="px-3 pb-3 space-y-3">
+            <div className="grid grid-cols-3 gap-2">
+              <StepperInput label="Na+" name="na" step={1} warningLow={135} warningHigh={145} />
+              <StepperInput label="Cl-" name="cl" step={1} warningLow={98} warningHigh={107} />
+              <StepperInput label="Urea" name="urea" step={1} />
+            </div>
+            {!showCoag && coagFields}
+            {!showOnco && oncoFields}
           </div>
-        </div>
+        </details>
 
       </div>
     </div>
