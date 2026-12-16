@@ -26,6 +26,7 @@ interface Profile {
     plan_type: string;
     unlimited_until?: string | null;
     plan_pro?: boolean;
+    stripe_subscription_id?: string | null;
     last_vpo_date: string | null;
 }
 
@@ -127,6 +128,7 @@ const SubscriptionCard: React.FC<{
     detail?: string;
     loadingKey?: string;
     dark?: boolean;
+    cta?: string;
 }> = ({
     loading, onSubscribe,
     priceId = MONTHLY_UNLIMITED_PRICE_ID,
@@ -137,6 +139,7 @@ const SubscriptionCard: React.FC<{
     detail = 'Reportes ilimitados, sin contar créditos',
     loadingKey = 'subscription',
     dark = false,
+    cta = 'Suscribirme',
 }) => {
     const isLoading = loading === loadingKey;
     const isConfigured = isConfiguredPrice(priceId);
@@ -181,12 +184,27 @@ const SubscriptionCard: React.FC<{
                 <div className="flex items-center gap-1.5 text-[11px] font-black px-3 py-1.5 rounded-lg bg-white/20 text-white group-hover:bg-white/30">
                     {isLoading
                         ? <><Loader2 size={14} className="animate-spin" /> Cargando...</>
-                        : <><CreditCard size={14} /> Suscribirme</>
+                        : <><CreditCard size={14} /> {cta}</>
                     }
                 </div>
             </div>
         </button>
     );
+};
+
+// ─── Checkout helper ─────────────────────────────────────────────────────────
+// Devuelve la URL a la que hay que ir (checkout, o el portal de Stripe cuando se
+// cambia entre Mensual y Pro) o el mensaje del servidor (p. ej. "Ya tienes este plan").
+type CheckoutResult = { url?: string; message?: string; switched?: boolean };
+const requestCheckout = async (body: Record<string, unknown>): Promise<CheckoutResult> => {
+    if (!supabase) return {};
+    const { data, error } = await supabase.functions.invoke('create-checkout-session', { body });
+    if (!error && data?.url) return { url: data.url, switched: data.switched === true };
+    try {
+        const payload = await (error as any)?.context?.json?.();
+        if (payload?.error) return { message: payload.error };
+    } catch { /* respuesta sin JSON */ }
+    return {};
 };
 
 // ─── Main Modal ──────────────────────────────────────────────────────────────
@@ -214,7 +232,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
             const { data } = await supabase
                 .from('profiles')
-                .select('id, paid_credits, free_vpos_used_today, plan_type, unlimited_until, plan_pro, last_vpo_date')
+                .select('id, paid_credits, free_vpos_used_today, plan_type, unlimited_until, plan_pro, last_vpo_date, stripe_subscription_id')
                 .eq('id', user.id)
                 .single();
 
@@ -237,22 +255,15 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
         try {
             // Intentar Edge Function primero (si está desplegada y supabase existe)
-            if (supabase) {
-                const { data, error } = await supabase.functions.invoke('create-checkout-session', {
-                    // Sólo se manda el priceId: créditos y modo los resuelve el servidor
-                    // contra supabase/functions/_shared/stripe-catalog.ts (nunca confiar en el cliente).
-                    body: {
-                        priceId,
-                        successUrl: `${window.location.origin}/?success=true`,
-                        cancelUrl: `${window.location.origin}/?canceled=true`,
-                    }
-                });
-
-                if (!error && data?.url) {
-                    window.location.href = data.url;
-                    return;
-                }
-            }
+            // Sólo se manda el priceId: créditos y modo los resuelve el servidor
+            // contra supabase/functions/_shared/stripe-catalog.ts (nunca confiar en el cliente).
+            const result = await requestCheckout({
+                priceId,
+                successUrl: `${window.location.origin}/?success=true`,
+                cancelUrl: `${window.location.origin}/?canceled=true`,
+            });
+            if (result.url) { window.location.href = result.url; return; }
+            if (result.message) { alert(result.message); return; }
 
             // Fallback: abrir Payment Link directo de Stripe con identity
             const link = paymentLinks[priceId];
@@ -268,7 +279,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                 const clientRef = profile?.id ? `?client_reference_id=${profile.id}` : '';
                 window.open(`${link}${clientRef}`, '_blank');
             } else {
-                alert('Ocurrió un error. Contacta soporte: mcfidel98@gmail.com');
+                alert('Ocurrió un error. Contacta soporte: novolutionlabs@gmail.com');
             }
         } finally {
             setLoading(null);
@@ -277,30 +288,34 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
     const handleSubscribe = async (priceId: string = MONTHLY_UNLIMITED_PRICE_ID, loadingKey: string = 'subscription') => {
         if (!isConfiguredPrice(priceId)) {
-            alert('Este plan aún no está configurado. Contacta soporte: mcfidel98@gmail.com');
+            alert('Este plan aún no está configurado. Contacta soporte: novolutionlabs@gmail.com');
             return;
         }
 
         setLoading(loadingKey);
         try {
-            if (supabase) {
-                const { data, error } = await supabase.functions.invoke('create-checkout-session', {
-                    body: {
-                        priceId,
-                        successUrl: `${window.location.origin}/?success=true`,
-                        cancelUrl: `${window.location.origin}/?canceled=true`,
-                    }
-                });
-
-                if (!error && data?.url) {
-                    window.location.href = data.url;
-                    return;
-                }
-            }
-            alert('No se pudo iniciar la suscripción. Contacta soporte: mcfidel98@gmail.com');
+            const result = await requestCheckout({
+                priceId,
+                successUrl: `${window.location.origin}/?success=true`,
+                cancelUrl: `${window.location.origin}/?canceled=true`,
+            });
+            if (result.url) { window.location.href = result.url; return; }
+            if (result.message) { alert(result.message); return; }
+            alert('No se pudo iniciar la suscripción. Contacta soporte: novolutionlabs@gmail.com');
         } catch (error) {
             console.error('Error creating subscription checkout:', error);
-            alert('No se pudo iniciar la suscripción. Contacta soporte: mcfidel98@gmail.com');
+            alert('No se pudo iniciar la suscripción. Contacta soporte: novolutionlabs@gmail.com');
+        } finally {
+            setLoading(null);
+        }
+    };
+
+    const handleManage = async () => {
+        setLoading('manage');
+        try {
+            const result = await requestCheckout({ action: 'portal', returnUrl: `${window.location.origin}/` });
+            if (result.url) { window.location.href = result.url; return; }
+            alert(result.message ?? 'No se pudo abrir tu suscripción. Escríbenos: novolutionlabs@gmail.com');
         } finally {
             setLoading(null);
         }
@@ -313,6 +328,8 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
     const paidCredits = profile?.paid_credits ?? 0;
     const hasFreeToday = freeUsed < FREE_VPOS_PER_MONTH;
     const freeRemaining = Math.max(0, FREE_VPOS_PER_MONTH - freeUsed);
+    // Suscripción pagada con Stripe (un VIP otorgado por admin no tiene una).
+    const hasStripeSub = isVIP && !!profile?.stripe_subscription_id;
 
     return (
         <div
@@ -412,6 +429,16 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                     </p>
                                 </div>
                             </div>
+
+                            {hasStripeSub && (
+                                <button
+                                    onClick={handleManage}
+                                    disabled={loading !== null}
+                                    className="w-full rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-clinical-navy hover:bg-slate-50 disabled:opacity-60"
+                                >
+                                    {loading === 'manage' ? 'Abriendo…' : 'Administrar suscripción: tarjeta, recibos o cancelar'}
+                                </button>
+                            )}
 
                             {/* Stats grid */}
                             <div className="grid grid-cols-2 gap-3">
@@ -523,8 +550,9 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                         priceMxn={PRO_PRICE_MXN}
                                         title="Plan Pro"
                                         subtitle="Ilimitado, PDF solo con tus logos"
-                                        badge="Para tu expediente"
-                                        detail="Se guarda solo en tu Drive, con historial"
+                                        badge={hasStripeSub ? 'Cambia tu plan' : 'Para tu expediente'}
+                                        detail={hasStripeSub ? 'Pagas solo la diferencia de este mes' : 'Se guarda solo en tu Drive, con historial'}
+                                        cta={hasStripeSub ? 'Cambiar a Pro' : 'Suscribirme'}
                                         loadingKey="plan_pro"
                                         dark
                                     />

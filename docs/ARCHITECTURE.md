@@ -45,6 +45,7 @@ Los pasos están en `STEPS` de `components/layout/AppChrome.tsx` (encabezado, bo
 ## Cobro (Stripe)
 - `config/pricing.ts`: Price IDs públicos (Mensual $299, VPO suelta $99, Pro $499 MXN).
 - `supabase/functions/_shared/stripe-catalog.ts`: catálogo del lado servidor (qué da cada precio).
+- `supabase/functions/_shared/plan-switch.ts`: qué hacer al comprar según la suscripción actual (cambio Mensual/Pro en la misma suscripción vía portal de Stripe; nunca una segunda). `create-checkout-session` también abre el portal con `action: 'portal'`.
 - `create-checkout-session`: crea el checkout; el cliente solo manda el plan.
 - `stripe-webhook`: acredita pagos y actualiza la suscripción en `profiles`.
 

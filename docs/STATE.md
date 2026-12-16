@@ -1,7 +1,7 @@
 # VPO Digital v2 — STATE
 
 Archivo vivo. Se actualiza al terminar cada bloque de trabajo: qué se hizo, decisiones y siguientes pasos exactos.
-Última actualización: 2026-12-16 02:10 UTC (15 dic, 8:10 PM CDMX).
+Última actualización: 2026-12-16 12:40 UTC (16 dic, 6:40 AM CDMX).
 
 ## Qué es
 App de valoración preoperatoria (vpo.mx) de Novolution Labs. Responsable clínico: Dr. Luis Fidel Alemán Moreno.
@@ -78,14 +78,26 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - Sin captura todavía de estas pantallas (requieren sesión).
 - Cardiología: ruta ESC/ACC-AHA con 4 datos nuevos (síntomas nuevos, soplo, eco <12 m, dispositivo) y riesgo quirúrgico ESC; guarda `esc_riesgo_cx_calc` y `cardio_conducta` con cada VPO; sale en la nota y el PDF. Snapshots de `computeRiskScores` actualizados sólo por esos 2 campos.
 
+## Cambio de plan sin doble cobro (16 dic, tercer bloque)
+- `supabase/functions/_shared/plan-switch.ts` decide qué hacer al comprar (con prueba): sin suscripción activa, checkout normal; Mensual activo que elige Pro (o al revés), se cambia el precio de la MISMA suscripción en la pantalla de confirmación del portal de Stripe, que muestra el prorrateo; mismo plan, "Ya tienes este plan"; VPO suelta con plan ilimitado, no se vende.
+- `create-checkout-session` lee la suscripción actual en Stripe (no confía en el perfil) y acepta `action: 'portal'` para "Administrar suscripción" (tarjeta, recibos, cancelar).
+- `PaywallModal`: a quien paga Mensual le ofrece "Cambiar a Pro" ("pagas solo la diferencia de este mes"); botón "Administrar suscripción"; muestra el mensaje del servidor en vez de abrir un pago de respaldo.
+- Correo de soporte visible en la app: novolutionlabs@gmail.com (antes el personal).
+- Requiere, al lanzar: redeploy de la Edge Function y configurar el portal de clientes de Stripe con cambio de plan entre Mensual y Pro. Nada de esto se tocó en Stripe ni en producción.
+
+## Privacidad y términos (16 dic)
+- RFC y razón social como "por confirmar" con comentario PENDIENTE en ambas páginas.
+- Términos: cómo se cambia de plan (misma suscripción, prorrateo de Stripe), sin VPOs sueltas con plan ilimitado, y "Administrar suscripción" para tarjeta, recibos y cancelar.
+
 ## Siguientes pasos exactos
 1. Revisar en la vista previa (necesita que él inicie sesión) y ajustar lo que no se vea como la maqueta.
 2. Revisión clínica de la ruta cardiovascular (umbrales, mapeo sitio→riesgo ESC, criterios de eco y estrés).
-3. Al lanzar, con su sí: aplicar la migración de 3 VPOs gratis al mes, redeploy de Edge Functions con el catálogo nuevo, eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de cliente de Stripe.
-4. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
+3. Antes de lanzar: RFC y razón social en privacidad y términos.
+4. Al lanzar, con su sí: aplicar la migración de 3 VPOs gratis al mes, redeploy de Edge Functions (catálogo nuevo y cambio de plan), eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de clientes de Stripe con cambio Mensual/Pro.
+5. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
 
 ## Pendientes conocidos
-- Comprar Pro teniendo Mensual crea dos suscripciones: falta portal de cliente.
+- Comprar Pro teniendo Mensual creaba dos suscripciones: resuelto en la rama; falta configurar el portal en Stripe al lanzar.
 - El cobro en la vista previa falla hasta redeploy de Edge Functions (requiere su sí).
 - Dominio "toy" en el inicio de sesión de Google: requiere marca verificada o dominio propio de Supabase (de pago).
 - RFC pendiente para los términos.

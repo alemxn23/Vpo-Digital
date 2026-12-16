@@ -371,7 +371,7 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
         </button>
         <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 flex flex-col items-center">
           <a
-            href="mailto:mcfidel98@gmail.com"
+            href="mailto:novolutionlabs@gmail.com"
             className="text-xs font-bold text-clinical-navy hover:underline"
           >
             Contactar soporte
