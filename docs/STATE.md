@@ -86,7 +86,7 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - Requiere, al lanzar: redeploy de la Edge Function y configurar el portal de clientes de Stripe con cambio de plan entre Mensual y Pro. Nada de esto se tocó en Stripe ni en producción.
 
 ## Privacidad y términos (16 dic)
-- RFC y razón social como "por confirmar" con comentario PENDIENTE en ambas páginas.
+- Responsable y titular: Novolution Labs (él: "Novolution labs es la empresa", 16 dic). Sin "S.C." ni RFC hasta que él confirme el tipo de sociedad.
 - Términos: cómo se cambia de plan (misma suscripción, prorrateo de Stripe), sin VPOs sueltas con plan ilimitado, y "Administrar suscripción" para tarjeta, recibos y cancelar.
 
 ## CHA₂DS₂-VA y CHA₂DS₂-VASc (16 dic, decisión del Dr. Alemán: "Mostrar las dos")
@@ -100,6 +100,10 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - `docs/LAUNCH.md`: estado de producción (leído sin cambiar nada), qué bloquea, orden y cómo deshacer.
 - `supabase/rollback/consume_vpo_credit_2_al_dia.sql`: copia exacta de la función actual de producción.
 
+## Lanzamiento (16 dic, con su sí: "Sí" a "¿La subo a producción?")
+- Supabase: `create-checkout-session` v13 y `stripe-webhook` v18 desplegadas desde la rama. El webhook v17 de producción NO conocía los precios nuevos (la VPO suelta de $99 se habría cobrado sin acreditar) ni plan_pro; v18 sí.
+- Ver docs/LAUNCH.md para lo que sigue y cómo deshacer.
+
 ## Siguientes pasos exactos
 1. Hecho: él revisó la vista previa.
 2. Revisión clínica de la ruta cardiovascular (umbrales, mapeo sitio→riesgo ESC, criterios de eco y estrés) y del umbral de puente con CHA₂DS₂-VA.
@@ -111,5 +115,5 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - Comprar Pro teniendo Mensual creaba dos suscripciones: resuelto en la rama; falta configurar el portal en Stripe al lanzar.
 - El cobro en la vista previa falla hasta redeploy de Edge Functions (requiere su sí).
 - Dominio "toy" en el inicio de sesión de Google: requiere marca verificada o dominio propio de Supabase (de pago).
-- RFC pendiente para los términos.
+- RFC y tipo de sociedad: agregar a privacidad y términos cuando él los confirme.
 - Exportación anonimizada para investigación: solo propuesta (sin nombre ni NSS, edades por rango, fechas desplazadas, LFPDPPP y comité de ética).
