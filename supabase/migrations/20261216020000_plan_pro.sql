@@ -1,17 +1,18 @@
 -- =============================================================================
--- Plan "Sin marca" (16 dic 2026). Requiere 20261216010000_enlace_mes_de_regalo.
+-- Plan Pro, $499 MXN al mes (16 dic 2026). Requiere 20261216010000_enlace_mes_de_regalo.
 --
--- profiles.sin_marca: el PDF sale sin el logo ni la leyenda de VPO Digital,
--- sólo con los logos del médico. Lo pone el webhook de Stripe cuando la
--- suscripción activa es la del plan Sin marca, y lo quita cuando se cancela.
+-- profiles.plan_pro: el PDF sale sin el logo ni la leyenda de VPO Digital, se guarda
+-- solo en el Drive del médico y tiene historial de valoraciones; sólo lleva
+-- los logos del médico. Lo pone el webhook de Stripe cuando la
+-- suscripción activa es la del plan Pro, y lo quita cuando se cancela.
 -- El médico no puede cambiarlo por su cuenta (mismo trigger que el plan).
 -- =============================================================================
 
 ALTER TABLE public.profiles
-  ADD COLUMN IF NOT EXISTS sin_marca boolean NOT NULL DEFAULT false;
+  ADD COLUMN IF NOT EXISTS plan_pro boolean NOT NULL DEFAULT false;
 
-COMMENT ON COLUMN public.profiles.sin_marca IS
-  'Plan Sin marca: el PDF no lleva logo ni leyenda de VPO Digital. Lo maneja el webhook de Stripe.';
+COMMENT ON COLUMN public.profiles.plan_pro IS
+  'Plan Pro: PDF sin marca de VPO Digital, guardado automático en Drive e historial. Lo maneja el webhook de Stripe.';
 
 CREATE OR REPLACE FUNCTION public.proteger_columnas_perfil()
 RETURNS trigger
@@ -40,7 +41,7 @@ BEGIN
     NEW.stripe_subscription_id := NULL;
     NEW.subscription_status := NULL;
     NEW.unlimited_until := NULL;
-    NEW.sin_marca := false;
+    NEW.plan_pro := false;
     RETURN NEW;
   END IF;
 
@@ -54,7 +55,7 @@ BEGIN
      OR NEW.stripe_subscription_id IS DISTINCT FROM OLD.stripe_subscription_id
      OR NEW.subscription_status IS DISTINCT FROM OLD.subscription_status
      OR NEW.unlimited_until IS DISTINCT FROM OLD.unlimited_until
-     OR NEW.sin_marca IS DISTINCT FROM OLD.sin_marca
+     OR NEW.plan_pro IS DISTINCT FROM OLD.plan_pro
      OR NEW.id IS DISTINCT FROM OLD.id THEN
     RAISE EXCEPTION 'No tienes permiso para cambiar esos campos del perfil';
   END IF;

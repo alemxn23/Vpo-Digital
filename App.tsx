@@ -29,6 +29,7 @@ import { DEFAULT_GOOGLE_CLIENT_ID, base64ToBlob, getOrCreateFolder, uploadFileTo
 
 // Pantallas que no todos abren: se descargan sólo cuando se muestran.
 const PaywallModal = lazy(() => import('./components/PaywallModal'));
+const HistoryModal = lazy(() => import('./components/HistoryModal'));
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
 const DoctorProfileModal = lazy(() => import('./components/DoctorProfileModal').then(m => ({ default: m.DoctorProfileModal })));
 
@@ -63,6 +64,7 @@ const App: React.FC = () => {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [doctorProfile, setDoctorProfile] = useState<DoctorProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   const methods = useForm<VPOData>({
     defaultValues: {
@@ -120,13 +122,21 @@ const App: React.FC = () => {
         if (user) {
           setIsAdmin(user.email === 'mcfidel98@gmail.com');
 
+          // Si entró con Google, el mismo permiso trae acceso a su Drive (drive.file).
+          // Supabase sólo lo entrega justo después del inicio de sesión y dura ~1 h.
+          const { data: sessionData } = await supabase.auth.getSession();
+          const providerToken = sessionData?.session?.provider_token;
+          if (providerToken && !driveToken.current) {
+            driveToken.current = { token: providerToken, expiresAt: Date.now() + 55 * 60 * 1000 };
+          }
+
           // Enlace de regalo pendiente (?regalo=...): se canjea una vez con la sesión ya abierta.
           const gift = await redeemPendingGift(supabase);
           if (gift && !(gift.ok === false && (gift as any).reason === 'sin_sesion')) notify(giftMessage(gift));
 
           const { data: profile, error: profileFetchErr } = await supabase
             .from('profiles')
-            .select('paid_credits, free_vpos_used_today, plan_type, unlimited_until, sin_marca, full_name, cedula_profesional, verification_status, verified, last_vpo_date')
+            .select('paid_credits, free_vpos_used_today, plan_type, unlimited_until, plan_pro, full_name, cedula_profesional, verification_status, verified, last_vpo_date')
             .eq('id', user.id)
             .maybeSingle();
 
@@ -178,7 +188,7 @@ const App: React.FC = () => {
             setValue('paid_credits_live', profile.paid_credits || 0);
             setValue('free_vpos_used_today_live', freeUsed);
             setValue('is_vip_live', isUnlimited(profile));
-            setValue('sin_marca_live', profile.sin_marca === true);
+            setValue('pro_live', profile.plan_pro === true);
             // Set doctor profile state
             setDoctorProfile({
               full_name: finalFullName,
@@ -218,7 +228,7 @@ const App: React.FC = () => {
         const parsed = JSON.parse(savedData);
         // DONT INHERIT IDENTITIES FROM LOCALSTORAGE. THIS PREVENTS VIP/ADMIN BYPASS LEAKS
         delete parsed.is_vip_live;
-        delete parsed.sin_marca_live;
+        delete parsed.pro_live;
         delete parsed.paid_credits_live;
         delete parsed.free_vpos_used_today_live;
         delete parsed.elaboro;
@@ -325,6 +335,7 @@ const App: React.FC = () => {
 
     try {
       const doc = await generateVpoPdf();
+      void autoSaveToDrive();
       const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
       if (isMobile) {
         const dateStr = new Date().toISOString().split('T')[0];
@@ -350,13 +361,63 @@ const App: React.FC = () => {
     }
   };
 
+  // Token de Drive: el que vino con el inicio de sesión de Google, o uno nuevo
+  // pidiendo permiso (sólo si `interactive`, porque abre una ventana de Google).
+  const getDriveToken = (interactive: boolean): Promise<string | null> => {
+    const cached = driveToken.current;
+    if (cached && cached.expiresAt > Date.now() + 60_000) return Promise.resolve(cached.token);
+    if (!interactive) return Promise.resolve(null);
+    if (!window.google?.accounts) {
+      notify('Google aún está cargando. Intenta de nuevo en unos segundos.');
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      try {
+        const clientId = localStorage.getItem('vpo_google_client_id_v2') || DEFAULT_GOOGLE_CLIENT_ID;
+        const client = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'https://www.googleapis.com/auth/drive.file',
+          callback: (tokenResponse: any) => {
+            if (tokenResponse?.error || !tokenResponse?.access_token) {
+              notify('Google no dio permiso para guardar en Drive.');
+              resolve(null);
+              return;
+            }
+            driveToken.current = {
+              token: tokenResponse.access_token,
+              expiresAt: Date.now() + (Number(tokenResponse.expires_in) || 3600) * 1000,
+            };
+            resolve(tokenResponse.access_token);
+          },
+        });
+        client.requestAccessToken();
+      } catch (e) {
+        console.error('Drive client error:', e);
+        notify('No se pudo abrir el permiso de Google.');
+        resolve(null);
+      }
+    });
+  };
+
+  // Datos del formulario que se guardan junto al PDF (plan Pro) para reabrir la valoración.
+  // Nunca se guardan los campos de cuenta (*_live) ni la identidad del médico.
+  const valoracionParaGuardar = () => {
+    const data: Record<string, unknown> = { ...methods.getValues() };
+    for (const k of Object.keys(data)) if (k.endsWith('_live')) delete data[k];
+    delete data.elaboro;
+    delete data.matricula;
+    delete data.driveLink;
+    return { app: 'VPO Digital', version: 2, guardado: new Date().toISOString(), datos: data };
+  };
+
   // Sube el PDF (y RX/EKG si existen) a la carpeta de Drive del médico.
-  // El permiso de Google se pide una vez por sesión; las siguientes subidas son de un clic.
-  const uploadToDrive = async (accessToken: string) => {
+  // Con el plan Pro también guarda los datos para el historial.
+  const uploadToDrive = async (accessToken: string, silent = false) => {
     const folderId = await getOrCreateFolder(accessToken);
     const doc = await generateVpoPdf();
     const dateStr = new Date().toISOString().split('T')[0];
-    const safeName = (methods.getValues().nombre || 'Paciente').replace(/[^a-zA-Z0-9]/g, '_');
+    const paciente = methods.getValues().nombre || 'Paciente';
+    const safeName = paciente.replace(/[^a-zA-Z0-9]/g, '_');
 
     const uploaded = await uploadFileToDrive(accessToken, doc.output('blob'), `${dateStr}_${safeName}_VPO.pdf`, folderId);
     if (uploaded?.webViewLink) methods.setValue('driveLink', uploaded.webViewLink);
@@ -366,8 +427,17 @@ const App: React.FC = () => {
     const ekgData = methods.getValues('ekg_imagen');
     if (ekgData) await uploadFileToDrive(accessToken, base64ToBlob(ekgData), `${dateStr}_${safeName}_EKG.png`, folderId);
 
+    if (methods.getValues('pro_live')) {
+      const json = new Blob([JSON.stringify(valoracionParaGuardar())], { type: 'application/json' });
+      await uploadFileToDrive(accessToken, json, `${dateStr}_${safeName}_VPO.json`, folderId, {
+        vpo_tipo: 'valoracion',
+        ...(uploaded?.id ? { vpo_pdf: String(uploaded.id) } : {}),
+        vpo_paciente: paciente.slice(0, 60),
+      });
+    }
+
     setDriveFolderUrl(`https://drive.google.com/drive/folders/${folderId}`);
-    notify('Guardado en Drive');
+    notify(silent ? 'Se guardó solo en tu Drive' : 'Guardado en Drive');
   };
 
   const handleDriveUpload = async () => {
@@ -375,52 +445,67 @@ const App: React.FC = () => {
       await handleUnlockVPO();
       return;
     }
-    if (!window.google?.accounts) {
-      notify('Google aún está cargando. Intenta de nuevo en unos segundos.');
-      return;
-    }
-
-    const run = async (token: string) => {
-      setIsUploading(true);
-      try {
-        await uploadToDrive(token);
-      } catch (err) {
-        console.error('Drive Upload Error:', err);
-        driveToken.current = null;
-        notify('No se pudo guardar en Drive. Intenta de nuevo.');
-      } finally {
-        setIsUploading(false);
-      }
-    };
-
-    const cached = driveToken.current;
-    if (cached && cached.expiresAt > Date.now() + 60_000) {
-      await run(cached.token);
-      return;
-    }
-
+    const token = await getDriveToken(true);
+    if (!token) return;
+    setIsUploading(true);
     try {
-      const clientId = localStorage.getItem('vpo_google_client_id_v2') || DEFAULT_GOOGLE_CLIENT_ID;
-      const client = window.google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: 'https://www.googleapis.com/auth/drive.file',
-        callback: async (tokenResponse: any) => {
-          if (tokenResponse?.error || !tokenResponse?.access_token) {
-            notify('Google no dio permiso para guardar en Drive.');
-            return;
-          }
-          driveToken.current = {
-            token: tokenResponse.access_token,
-            expiresAt: Date.now() + (Number(tokenResponse.expires_in) || 3600) * 1000,
-          };
-          await run(tokenResponse.access_token);
-        },
-      });
-      client.requestAccessToken();
-    } catch (e) {
-      console.error('Drive client error:', e);
-      notify('No se pudo abrir el permiso de Google.');
+      await uploadToDrive(token);
+    } catch (err) {
+      console.error('Drive Upload Error:', err);
+      driveToken.current = null;
+      notify('No se pudo guardar en Drive. Intenta de nuevo.');
+    } finally {
+      setIsUploading(false);
     }
+  };
+
+  // Plan Pro: al descargar el PDF también se guarda solo en Drive, si ya hay permiso.
+  const autoSaveToDrive = async () => {
+    if (!methods.getValues('pro_live')) return;
+    const token = await getDriveToken(false);
+    if (!token) {
+      notify('Toca "Drive" una vez para conectar tu Drive y guardar solo.');
+      return;
+    }
+    setIsUploading(true);
+    try {
+      await uploadToDrive(token, true);
+    } catch (err) {
+      console.error('Auto Drive Upload Error:', err);
+      driveToken.current = null;
+      notify('No se pudo guardar en Drive. Toca "Drive" para reintentar.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // Reabrir una valoración del historial (plan Pro).
+  const openFromHistory = (saved: any) => {
+    const datos = saved?.datos;
+    if (!datos || typeof datos !== 'object') {
+      notify('Ese archivo no es una valoración de VPO Digital.');
+      return;
+    }
+    const current = methods.getValues();
+    const limpio: Record<string, unknown> = { ...datos };
+    for (const k of Object.keys(limpio)) if (k.endsWith('_live')) delete limpio[k];
+    delete limpio.elaboro;
+    delete limpio.matricula;
+    methods.reset({
+      ...current,
+      ...limpio,
+      // la cuenta y la identidad siempre son las de la sesión actual
+      elaboro: current.elaboro,
+      matricula: current.matricula,
+      paid_credits_live: current.paid_credits_live,
+      free_vpos_used_today_live: current.free_vpos_used_today_live,
+      is_vip_live: current.is_vip_live,
+      pro_live: current.pro_live,
+    } as VPOData);
+    setIsUnlocked(false);
+    setActiveStep(0);
+    setShowHistory(false);
+    notify('Valoración reabierta');
   };
 
   const handleWhatsApp = async () => {
@@ -593,6 +678,13 @@ const App: React.FC = () => {
                             <span className={`text-xs font-black uppercase ${isUnlocked ? 'text-slate-600 group-hover:text-[#25D366]' : 'text-slate-400'}`}>WhatsApp</span>
                           </button>
                         </div>
+                        {methods.watch('pro_live') && (
+                          <button
+                            onClick={() => setShowHistory(true)}
+                            className="w-full py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 border-2 border-slate-200 text-clinical-navy hover:bg-slate-50 transition-all">
+                            <span>HISTORIAL DE VALORACIONES</span>
+                          </button>
+                        )}
                         {driveFolderUrl && (
                           <a href={driveFolderUrl} target="_blank" rel="noopener noreferrer" className="text-center text-xs font-bold text-clinical-navy hover:underline">
                             Abrir carpeta en Drive
@@ -654,6 +746,12 @@ const App: React.FC = () => {
         }}>
           <PrintView isPrintMode={true} />
         </div>
+
+        {showHistory && (
+          <Suspense fallback={null}>
+            <HistoryModal getToken={getDriveToken} onOpen={openFromHistory} onClose={() => setShowHistory(false)} />
+          </Suspense>
+        )}
 
         {showPaywall && (
           <Suspense fallback={null}>

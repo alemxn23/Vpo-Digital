@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import Stripe from 'https://esm.sh/stripe@14.14.0'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { ACTIVE_SUBSCRIPTION_STATUSES, getCatalogItem, isSinMarcaPrice } from '../_shared/stripe-catalog.ts'
+import { ACTIVE_SUBSCRIPTION_STATUSES, getCatalogItem, isProPrice } from '../_shared/stripe-catalog.ts'
 
 const stripeWebhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET') as string;
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
@@ -10,7 +10,7 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-// Precio de una suscripción (para saber si es el plan Sin marca).
+// Precio de una suscripción (para saber si es el plan Pro).
 const subscriptionPriceId = (subscription: any): string | null =>
     subscription?.items?.data?.[0]?.price?.id ?? null;
 
@@ -106,11 +106,11 @@ serve(async (req) => {
                 return ok({ warning: 'user not found, subscription not activated' });
             }
 
-            // El plan (normal o Sin marca) sale del precio de la suscripción en Stripe.
-            let sinMarca = false;
+            // El plan (mensual o Pro) sale del precio de la suscripción en Stripe.
+            let isPro = false;
             try {
                 const sub = await stripe.subscriptions.retrieve(session.subscription);
-                sinMarca = isSinMarcaPrice(subscriptionPriceId(sub));
+                isPro = isProPrice(subscriptionPriceId(sub));
             } catch (e: any) {
                 // customer.subscription.updated vuelve a calcularlo; no se bloquea el alta.
                 console.error('Could not retrieve subscription price:', e?.message);
@@ -118,7 +118,7 @@ serve(async (req) => {
 
             const { error: subError } = await supabase.from('profiles').update({
                 plan_type: 'unlimited',
-                sin_marca: sinMarca,
+                plan_pro: isPro,
                 stripe_customer_id: session.customer,
                 stripe_subscription_id: session.subscription,
                 subscription_status: 'active',
@@ -139,7 +139,7 @@ serve(async (req) => {
             const status = subscription.status as string; // active, trialing, past_due, unpaid, canceled, incomplete_expired...
             const isActive = event.type === 'customer.subscription.updated' && ACTIVE_SUBSCRIPTION_STATUSES.has(status);
             const newStatus = event.type === 'customer.subscription.deleted' ? 'canceled' : status;
-            const sinMarca = isActive && isSinMarcaPrice(subscriptionPriceId(subscription));
+            const isPro = isActive && isProPrice(subscriptionPriceId(subscription));
 
             // Filtrado por stripe_subscription_id: SOLO afecta al perfil dueño de esta suscripción exacta.
             // Un VIP otorgado manualmente por un admin tiene stripe_subscription_id = NULL y nunca es tocado aquí.
@@ -147,7 +147,7 @@ serve(async (req) => {
                 .from('profiles')
                 .update({
                     plan_type: isActive ? 'unlimited' : 'free',
-                    sin_marca: sinMarca,
+                    plan_pro: isPro,
                     subscription_status: newStatus,
                 })
                 .eq('stripe_subscription_id', subscription.id)
@@ -167,7 +167,7 @@ serve(async (req) => {
                 if (metaUserId) {
                     const { error: fallbackError } = await supabase.from('profiles').update({
                         plan_type: 'unlimited',
-                        sin_marca: sinMarca,
+                        plan_pro: isPro,
                         stripe_customer_id: subscription.customer,
                         stripe_subscription_id: subscription.id,
                         subscription_status: newStatus,

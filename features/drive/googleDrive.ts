@@ -43,8 +43,11 @@ export const getOrCreateFolder = async (accessToken: string): Promise<string> =>
   return folder.id;
 };
 
-export const uploadFileToDrive = async (token: string, blob: Blob, name: string, folderId: string) => {
-  const metadata = { name, parents: [folderId] };
+export const uploadFileToDrive = async (
+  token: string, blob: Blob, name: string, folderId: string,
+  appProperties?: Record<string, string>,
+) => {
+  const metadata = { name, parents: [folderId], ...(appProperties ? { appProperties } : {}) };
   const boundary = 'vpo_digital_upload_boundary';
   const delimiter = `\r\n--${boundary}\r\n`;
   const closeDelimiter = `\r\n--${boundary}--`;
@@ -77,4 +80,44 @@ export const uploadFileToDrive = async (token: string, blob: Blob, name: string,
 
   const data = await res.json();
   return data;
+};
+
+// ─── Historial (plan Pro) ──────────────────────────────────────────────────
+// Cada valoración se guarda como PDF y, al lado, un JSON con los datos del
+// formulario para poder reabrirla. Todo vive en el Drive del médico; VPO
+// Digital no guarda datos de pacientes en sus servidores.
+
+export interface HistoryItem {
+  id: string;          // id del JSON
+  name: string;
+  createdTime: string;
+  pdfId?: string;
+  paciente?: string;
+}
+
+export const listHistory = async (token: string, folderId: string): Promise<HistoryItem[]> => {
+  const q = `'${folderId}' in parents and trashed=false and appProperties has { key='vpo_tipo' and value='valoracion' }`;
+  const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}`
+    + '&orderBy=createdTime desc&pageSize=100&fields=files(id,name,createdTime,appProperties)';
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`Error al leer el historial: ${err.error?.message || res.statusText}`);
+  }
+  const data = await res.json();
+  return (data.files || []).map((f: any) => ({
+    id: f.id,
+    name: f.name,
+    createdTime: f.createdTime,
+    pdfId: f.appProperties?.vpo_pdf || undefined,
+    paciente: f.appProperties?.vpo_paciente || undefined,
+  }));
+};
+
+export const downloadJson = async (token: string, fileId: string): Promise<any> => {
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(`No se pudo abrir la valoración (${res.status})`);
+  return res.json();
 };

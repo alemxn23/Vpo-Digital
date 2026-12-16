@@ -39,6 +39,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                 provider: 'google',
                 options: {
                     redirectTo: window.location.origin,
+                    // En el mismo permiso de Google se pide guardar en su Drive (sólo los
+                    // archivos que crea VPO Digital, no el resto de su Drive).
+                    scopes: 'https://www.googleapis.com/auth/drive.file',
                     queryParams: { access_type: 'offline', prompt: 'consent' }
                 }
             });

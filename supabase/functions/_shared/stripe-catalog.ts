@@ -10,7 +10,7 @@
 
 export type CatalogItem =
     | { mode: 'payment'; credits: number; label: string }
-    | { mode: 'subscription'; credits: 0; label: string; sinMarca?: boolean };
+    | { mode: 'subscription'; credits: 0; label: string; isPro?: boolean };
 
 export const STRIPE_CATALOG: Record<string, CatalogItem> = {
     'price_1T4HWkKtp6JiUcWzTNSg9D8h': { mode: 'payment', credits: 5, label: 'Starter: 5 VPOs $250 MXN' },
@@ -18,8 +18,8 @@ export const STRIPE_CATALOG: Record<string, CatalogItem> = {
     // v2: sustituir por los Price IDs reales y actualizar config/pricing.ts con los mismos.
     'price_REPLACE_WITH_SINGLE_99': { mode: 'payment', credits: 1, label: 'VPO suelta $99 MXN' },
     'price_REPLACE_WITH_MONTHLY_299': { mode: 'subscription', credits: 0, label: 'Suscripción mensual ilimitada $299 MXN' },
-    // Plan Sin marca: ilimitado y el PDF sale sin logo ni leyenda de VPO Digital.
-    'price_REPLACE_WITH_SIN_MARCA_1000': { mode: 'subscription', credits: 0, label: 'Plan Sin marca $1,000 MXN/mes', sinMarca: true },
+    // Plan Pro: ilimitado, PDF sin marca, Drive automático e historial.
+    'price_REPLACE_WITH_PRO_499': { mode: 'subscription', credits: 0, label: 'Plan Pro $499 MXN/mes', isPro: true },
 };
 
 export const getCatalogItem = (priceId: unknown): CatalogItem | null => {
@@ -34,9 +34,9 @@ export const getCatalogItem = (priceId: unknown): CatalogItem | null => {
 // `unpaid`/`canceled`) cuando se agota; hasta entonces no se degrada al usuario.
 export const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing', 'past_due']);
 
-// ¿La suscripción es del plan Sin marca? Se decide por el precio de la propia
+// ¿La suscripción es del plan Pro? Se decide por el precio de la propia
 // suscripción en Stripe, nunca por algo que mande el cliente.
-export const isSinMarcaPrice = (priceId: unknown): boolean => {
+export const isProPrice = (priceId: unknown): boolean => {
     const item = getCatalogItem(priceId);
-    return item?.mode === 'subscription' && item.sinMarca === true;
+    return item?.mode === 'subscription' && item.isPro === true;
 };

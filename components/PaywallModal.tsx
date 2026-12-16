@@ -8,7 +8,7 @@ import { supabase } from '../utils/supabase';
 
 import {
     MONTHLY_UNLIMITED_PRICE_ID, MONTHLY_UNLIMITED_PRICE_MXN,
-    SINGLE_VPO_PRICE_ID, SINGLE_VPO_PRICE_MXN, SIN_MARCA_PRICE_ID, SIN_MARCA_PRICE_MXN, isConfiguredPrice,
+    SINGLE_VPO_PRICE_ID, SINGLE_VPO_PRICE_MXN, PRO_PRICE_ID, PRO_PRICE_MXN, isConfiguredPrice,
 } from '../config/pricing';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -26,7 +26,7 @@ interface Profile {
     free_vpos_used_today: number;
     plan_type: string;
     unlimited_until?: string | null;
-    sin_marca?: boolean;
+    plan_pro?: boolean;
     last_vpo_date: string | null;
 }
 
@@ -196,7 +196,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
     const [loading, setLoading] = useState<string | null>(null);
     const [profile, setProfile] = useState<Profile | null>(null);
     const [isVIP, setIsVIP] = useState(false);
-    const [sinMarca, setSinMarca] = useState(false);
+    const [isPro, setIsPro] = useState(false);
     const [tab, setTab] = useState<'status' | 'buy'>('buy');
 
     useEffect(() => {
@@ -215,13 +215,13 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
             const { data } = await supabase
                 .from('profiles')
-                .select('id, paid_credits, free_vpos_used_today, plan_type, unlimited_until, sin_marca, last_vpo_date')
+                .select('id, paid_credits, free_vpos_used_today, plan_type, unlimited_until, plan_pro, last_vpo_date')
                 .eq('id', user.id)
                 .single();
 
             if (data) setProfile(data);
             setIsVIP(data?.plan_type === 'unlimited');
-            setSinMarca(data?.sin_marca === true);
+            setIsPro(data?.plan_pro === true);
         } catch (err) {
             console.error('Error fetching profile:', err);
         }
@@ -515,17 +515,17 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                 {!isVIP && (
                                     <SubscriptionCard loading={loading} onSubscribe={() => handleSubscribe()} />
                                 )}
-                                {!sinMarca && (
+                                {!isPro && (
                                     <SubscriptionCard
                                         loading={loading}
-                                        onSubscribe={() => handleSubscribe(SIN_MARCA_PRICE_ID, 'sin_marca')}
-                                        priceId={SIN_MARCA_PRICE_ID}
-                                        priceMxn={SIN_MARCA_PRICE_MXN}
-                                        title="Plan Sin marca"
-                                        subtitle="Ilimitado y PDF solo con tus logos"
+                                        onSubscribe={() => handleSubscribe(PRO_PRICE_ID, 'plan_pro')}
+                                        priceId={PRO_PRICE_ID}
+                                        priceMxn={PRO_PRICE_MXN}
+                                        title="Plan Pro"
+                                        subtitle="Ilimitado, PDF solo con tus logos"
                                         badge="Para tu expediente"
-                                        detail="Sin logo ni leyenda de VPO Digital"
-                                        loadingKey="sin_marca"
+                                        detail="Se guarda solo en tu Drive, con historial"
+                                        loadingKey="plan_pro"
                                         dark
                                     />
                                 )}
