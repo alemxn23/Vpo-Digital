@@ -12,14 +12,14 @@
 // cada Price ID nuevo debe agregarse también allí.
 // =============================================================================
 
-export const MONTHLY_UNLIMITED_PRICE_ID = 'price_REPLACE_WITH_MONTHLY_299';
+export const MONTHLY_UNLIMITED_PRICE_ID = 'price_1Un75jKtp6JiUcWz6XvfYoMM';
 export const MONTHLY_UNLIMITED_PRICE_MXN = 299;
 
-export const SINGLE_VPO_PRICE_ID = 'price_REPLACE_WITH_SINGLE_99';
+export const SINGLE_VPO_PRICE_ID = 'price_1Un76CKtp6JiUcWzUvypSvYB';
 export const SINGLE_VPO_PRICE_MXN = 99;
 
 // Plan Pro: ilimitado, PDF sin marca de VPO Digital, guardado automático en Drive e historial.
-export const PRO_PRICE_ID = 'price_REPLACE_WITH_PRO_499';
+export const PRO_PRICE_ID = 'price_1Un77dKtp6JiUcWzotyOhOug';
 export const PRO_PRICE_MXN = 499;
 
 export const isConfiguredPrice = (priceId: string) => !priceId.includes('REPLACE_WITH');
