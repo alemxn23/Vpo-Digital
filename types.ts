@@ -382,4 +382,13 @@ export interface VPOData {
   mallampati?: '' | 'I' | 'II' | 'III' | 'IV';
   apfel_nvpo_previa?: boolean; // NVPO previa o cinetosis
   apfel_opioides?: boolean; // opioides posoperatorios previstos
+  // Cardiología: ruta ESC 2022 / ACC/AHA 2024 (features/vpo/cardioPathway.ts)
+  esc_riesgo_cx?: '' | 'bajo' | 'intermedio' | 'alto'; // vacío = automático por sitio quirúrgico
+  eco_previo_12m?: boolean; // ecocardiograma en los últimos 12 meses
+  sintomas_cv_nuevos?: boolean; // disnea, angina, síncope o palpitaciones nuevos o que empeoran
+  soplo_nuevo?: boolean; // soplo no estudiado
+  cied_tipo?: '' | 'marcapasos' | 'dai' | 'trc_p' | 'trc_d';
+  // Derivados, guardados con la VPO para análisis
+  cardio_conducta?: 'proceder' | 'completar' | 'diferir';
+  esc_riesgo_cx_calc?: 'bajo' | 'intermedio' | 'alto';
 }

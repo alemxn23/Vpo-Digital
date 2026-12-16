@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { getSpecialty, APFEL_RISK } from '../../config/specialties';
 import { countApfel } from '../../features/vpo/generateClinicalNote';
+import { cardioPathway, CONDUCTA_LABEL } from '../../features/vpo/cardioPathway';
 import { VPOData } from '../../types';
 import { supabase } from '../../utils/supabase';
 import { useVpoValues } from '../../hooks/useVpoValues';
@@ -88,6 +89,7 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
   const cha2ds2vasc = watch('cha2ds2vasc');
   const mallampati = watch('mallampati');
   const apfel = countApfel(watch() as VPOData);
+  const ruta = cardioPathway(watch() as VPOData);
   const specialty = getSpecialty(watch('especialidad_live'));
 
   // Use profile data if available, fall back to form value
@@ -131,6 +133,9 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
             if (k === 'cha2ds2vasc') return <ScoreBadge key={k} label="CHA₂DS₂" value={cha2ds2vasc || undefined} colorClass={cha2ds2vasc >= 2 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
             if (k === 'mallampati') return <ScoreBadge key={k} label="Mallampati" value={mallampati || undefined} colorClass={mallampati === 'III' || mallampati === 'IV' ? 'bg-orange-500' : 'bg-clinical-navy'} />;
             if (k === 'apfel') return <ScoreBadge key={k} label="Apfel" value={`${apfel}/4`} colorClass={apfel >= 3 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
+            if (k === 'esc_cx') return <ScoreBadge key={k} label="Riesgo Cx" value={ruta.riesgoCx} colorClass={ruta.riesgoCx === 'alto' ? 'bg-clinical-red' : ruta.riesgoCx === 'intermedio' ? 'bg-orange-500' : 'bg-clinical-navy'} />;
+            if (k === 'np') return <ScoreBadge key={k} label="NT-proBNP" value={ruta.npElevado === null ? undefined : ruta.npElevado ? 'alto' : 'normal'} colorClass={ruta.npElevado ? 'bg-clinical-red' : 'bg-clinical-navy'} />;
+            if (k === 'conducta') return <ScoreBadge key={k} label="Conducta" value={CONDUCTA_LABEL[ruta.conducta]} colorClass={ruta.conducta === 'diferir' ? 'bg-clinical-red' : ruta.conducta === 'completar' ? 'bg-orange-500' : 'bg-emerald-600'} />;
             return null;
           })}
           {cancerActivo && (
@@ -188,6 +193,7 @@ export const RiskSummary = () => {
   const cha2ds2vasc = watch('cha2ds2vasc');
   const mallampati = watch('mallampati');
   const apfel = countApfel(watch() as VPOData);
+  const ruta = cardioPathway(watch() as VPOData);
 
   const tiles = specialty.headerScales.map((k) => {
     switch (k) {
@@ -201,6 +207,9 @@ export const RiskSummary = () => {
       case 'cha2ds2vasc': return { k, label: 'CHA₂DS₂-VASc', value: cha2ds2vasc ?? undefined, alert: cha2ds2vasc >= 2 };
       case 'mallampati': return { k, label: 'Mallampati', value: mallampati || undefined, alert: mallampati === 'III' || mallampati === 'IV' };
       case 'apfel': return { k, label: 'Apfel (NVPO)', value: `${apfel}/4 · ${APFEL_RISK[apfel]}%`, alert: apfel >= 3 };
+      case 'esc_cx': return { k, label: 'Riesgo quirúrgico (ESC)', value: ruta.riesgoCx === 'bajo' ? 'Bajo' : ruta.riesgoCx === 'alto' ? 'Alto' : 'Intermedio', alert: ruta.riesgoCx === 'alto' };
+      case 'np': return { k, label: 'NT-proBNP / BNP', value: ruta.npElevado === null ? 'No medido' : ruta.npElevado ? 'Elevado' : 'Normal', alert: ruta.npElevado === true };
+      case 'conducta': return { k, label: 'Conducta', value: CONDUCTA_LABEL[ruta.conducta], alert: ruta.conducta !== 'proceder' };
       default: return null;
     }
   }).filter(Boolean) as Array<{ k: string, label: string, value: string | number | undefined, alert: boolean }>;

@@ -3,6 +3,7 @@ import React from 'react';
 import { VPOData } from '../types';
 import { useVpoValues } from '../hooks/useVpoValues';
 import { planPre } from '../features/vpo/planText';
+import { cardioPathwayText } from '../features/vpo/cardioPathway';
 import { useUserLogos } from '../features/branding/userLogos';
 
 // PDF Version: 2026-01-25.10 (Signature & Alignment Fix)
@@ -534,6 +535,14 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                             <div style={{ fontWeight: 900, fontSize: '11px', letterSpacing: '0.05em' }}>CIRUGÍA DE URGENCIA / EMERGENCIA</div>
                             <div style={{ fontSize: '9px', opacity: 0.9 }}>Escalas impactadas: ASA-E +4 Goldman +10 Detsky +8 ARISCAT &bull; Valorar IRS (Inducción Secuencia Rápida)</div>
                         </div>
+                    </div>
+                )}
+
+                {/* Cardiología: ruta ESC 2022 / ACC-AHA 2024, mismo texto que la nota copiada */}
+                {data.especialidad_live === 'cardiologia' && (
+                    <div style={{ marginTop: '10px', pageBreakInside: 'avoid' }}>
+                        <div style={{ fontWeight: 'bold', fontSize: '10px', textAlign: 'center', backgroundColor: '#eee', padding: '8px', border: '1px solid black', marginBottom: '8px' }}>RUTA CARDIOVASCULAR (ESC 2022 / ACC-AHA 2024)</div>
+                        <div style={{ fontSize: '9px', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>{cardioPathwayText(data)}</div>
                     </div>
                 )}
 

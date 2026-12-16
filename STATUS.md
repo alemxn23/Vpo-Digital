@@ -46,7 +46,7 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - Escalas por especialidad (todas se calculan siempre; propuesta del Dr. Alemán, 16 dic):
   - Medicina interna: Lee (RCRI), Gupta, METs, ARISCAT, Caprini.
   - Anestesiología: ASA, Mallampati, STOP-Bang, Apfel. La tarjeta de Mallampati/Apfel va a la vista en Listo (ya no dentro de "Ajustar escalas").
-  - Cardiología: algoritmo ESC 2022 / ACC/AHA 2024 (eco, ECG, valvulopatías, stents y antiagregantes, dispositivos, vigilancia MINS). Por ahora las fichas siguen Lee, METs, Gupta, CHA₂DS₂-VASc: falta decidir qué fichas resumen el algoritmo.
+  - Cardiología: ruta ESC 2022 / ACC/AHA 2024 (`features/vpo/cardioPathway.ts`, tarjeta `CardioCard` en Listo). Fichas: riesgo quirúrgico ESC, Lee, METs, NT-proBNP/BNP, conducta. Evidencia y reglas en `docs/evidencia-ruta-cardiovascular.md`. CAMBIO CLÍNICO: pendiente de revisión.
 - Cobro solo del lado servidor: el catálogo de Stripe vive en la Edge Function; el cliente solo manda el plan.
 - Interior de la app en 5 pasos (maqueta aprobada el 16 dic): Paciente, Antecedentes, Signos y laboratorios, Medicamentos, Listo. Mismos campos y mismos cálculos; solo cambia la presentación.
   - Antecedentes como chips: lo no marcado se da por negado; el detalle aparece solo al marcar.
@@ -67,10 +67,11 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - Paso 4: buscador arriba; tarjetas compactas (nombre + Suspender/Ajustar/Continuar en una línea, dosis/vía/cuándo en otra, instrucciones y alertas plegadas). "Recalcular riesgos" al final.
 - Paso 5: el bloque se llama "Plan" y avisa que es el mismo texto de la nota y el PDF. `features/vpo/planText.ts` es la fuente única. Arreglo: la nota copiada leía `recomendacionesGenerales` (nadie la llenaba) y salía "Sin recomendaciones específicas"; ahora lleva pre, conciliación, equipo quirúrgico-anestésico y post, igual que el PDF. Pruebas en `planText.test.ts`.
 - Sin captura todavía de estas pantallas (requieren sesión).
+- Cardiología: ruta ESC/ACC-AHA con 4 datos nuevos (síntomas nuevos, soplo, eco <12 m, dispositivo) y riesgo quirúrgico ESC; guarda `esc_riesgo_cx_calc` y `cardio_conducta` con cada VPO; sale en la nota y el PDF. Snapshots de `computeRiskScores` actualizados sólo por esos 2 campos.
 
 ## Siguientes pasos exactos
 1. Revisar en la vista previa (necesita que él inicie sesión) y ajustar lo que no se vea como la maqueta.
-2. Cardiología: decidir las fichas del resumen (p. ej. paso del algoritmo ESC/AHA, necesidad de eco/BNP/troponina).
+2. Revisión clínica de la ruta cardiovascular (umbrales, mapeo sitio→riesgo ESC, criterios de eco y estrés).
 3. Al lanzar, con su sí: redeploy de Edge Functions con el catálogo nuevo, eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de cliente de Stripe.
 4. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
 

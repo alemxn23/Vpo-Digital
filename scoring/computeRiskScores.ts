@@ -1,4 +1,5 @@
 import { VPOData } from '../types';
+import { cardioPathway } from '../features/vpo/cardioPathway';
 
 /**
  * Motor de escalas de riesgo perioperatorio (Lee, Caprini, ASA, Goldman, Detsky,
@@ -422,6 +423,11 @@ export function computeRiskScores(data: VPOData): Partial<VPOData> {
     if (data.mets_method !== 'manual') {
         set('mets_estimated', suggestedMets);
     }
+
+    // --- 13. Ruta cardiovascular ESC 2022 / ACC/AHA 2024: se guarda con la VPO para análisis ---
+    const ruta = cardioPathway({ ...data, ...(out as Partial<VPOData>) });
+    set('esc_riesgo_cx_calc', ruta.riesgoCx);
+    set('cardio_conducta', ruta.conducta);
 
     return out as Partial<VPOData>;
 }

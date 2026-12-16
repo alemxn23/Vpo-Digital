@@ -1,6 +1,7 @@
 import { VPOData } from '../../types';
 import { APFEL_RISK, getSpecialty } from '../../config/specialties';
 import { planAsText } from './planText';
+import { cardioPathwayText } from './cardioPathway';
 
 /** Resumen de texto que se copia al portapapeles ("Copiar nota"). */
 export const generateClinicalNote = (data: VPOData): string => {
@@ -22,6 +23,10 @@ export const generateClinicalNote = (data: VPOData): string => {
   if (specialty.id === 'anestesiologia') {
     const apfel = countApfel(data);
     anestesia = `\nANESTESIA:\n• Mallampati: ${data.mallampati || '-'} | STOP-BANG: ${data.stopbang_total ?? '-'} (${data.stopbang_risk || '-'})\n• Apfel: ${apfel}/4 (riesgo NVPO ${APFEL_RISK[apfel]}%)\n`;
+  }
+
+  if (specialty.id === 'cardiologia') {
+    anestesia = `\nRUTA CARDIOVASCULAR (ESC 2022 / ACC-AHA 2024):\n${cardioPathwayText(data)}\n`;
   }
 
   return `${specialty.noteTitle}

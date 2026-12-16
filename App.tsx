@@ -14,6 +14,7 @@ import RiskFactors from './components/RiskFactors';
 import LabsAndVitals from './components/LabsAndVitals';
 import MedicationReconciliation from './components/MedicationReconciliation';
 import AnesthesiaCard from './components/AnesthesiaCard';
+import CardioCard from './components/CardioCard';
 import RiskScales from './components/RiskScales';
 import Recommendations from './components/Recommendations';
 import PrintView from './components/PrintView';
@@ -617,6 +618,7 @@ const App: React.FC = () => {
                 <RiskSummary />
                 {/* Anestesiología: Mallampati y Apfel se capturan aquí, a la vista (antes estaban dentro de "Ajustar escalas") */}
                 {methods.watch('especialidad_live') === 'anestesiologia' && <div className="no-print"><AnesthesiaCard /></div>}
+                {methods.watch('especialidad_live') === 'cardiologia' && <div className="no-print"><CardioCard /></div>}
                 <details className="mb-6 rounded-xl border border-slate-200 bg-white no-print">
                   <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-clinical-navy">Ajustar escalas</summary>
                   <div className="px-3 pb-3"><RiskScales /></div>

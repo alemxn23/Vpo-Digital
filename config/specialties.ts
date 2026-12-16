@@ -8,7 +8,7 @@
 
 export type Especialidad = 'anestesiologia' | 'medicina_interna' | 'cardiologia';
 
-export type ScaleKey = 'asa' | 'lee' | 'mets' | 'caprini' | 'stopbang' | 'ariscat' | 'gupta' | 'cha2ds2vasc' | 'mallampati' | 'apfel';
+export type ScaleKey = 'asa' | 'lee' | 'mets' | 'caprini' | 'stopbang' | 'ariscat' | 'gupta' | 'cha2ds2vasc' | 'mallampati' | 'apfel' | 'esc_cx' | 'np' | 'conducta';
 
 export interface SpecialtyInfo {
   id: Especialidad;
@@ -45,7 +45,7 @@ export const SPECIALTIES: SpecialtyInfo[] = [
     emoji: '❤️',
     landing: 'Algoritmo ESC 2022 y ACC/AHA 2024: eco y ECG, valvulopatías, stents y antiagregantes, dispositivos y vigilancia de lesión miocárdica. Sale como valoración cardiovascular.',
     noteTitle: 'VALORACIÓN CARDIOVASCULAR PREOPERATORIA',
-    headerScales: ['lee', 'mets', 'gupta', 'cha2ds2vasc'],
+    headerScales: ['esc_cx', 'lee', 'mets', 'np', 'conducta'],
   },
 ];
 

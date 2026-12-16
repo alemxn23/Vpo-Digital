@@ -4,8 +4,10 @@ exports[`computeRiskScores > adulto joven sano, cirugía menor 1`] = `
 {
   "asa": "I",
   "caprini": 1,
+  "cardio_conducta": "proceder",
   "cha2ds2vasc": 0,
   "detsky": "I",
+  "esc_riesgo_cx_calc": "intermedio",
   "flag_angina_inestable": undefined,
   "flag_eap_agudo": false,
   "flag_estenosis_aortica_severa": false,
@@ -33,8 +35,10 @@ exports[`computeRiskScores > adulto mayor con ICC, diabetes con insulina y ERC 1
 {
   "asa": "III",
   "caprini": 6,
+  "cardio_conducta": "completar",
   "cha2ds2vasc": 5,
   "detsky": "II",
+  "esc_riesgo_cx_calc": "intermedio",
   "flag_angina_inestable": undefined,
   "flag_eap_agudo": false,
   "flag_estenosis_aortica_severa": false,
@@ -62,8 +66,10 @@ exports[`computeRiskScores > cáncer activo con anticoagulación 1`] = `
 {
   "asa": "II",
   "caprini": 7,
+  "cardio_conducta": "completar",
   "cha2ds2vasc": 1,
   "detsky": "I",
+  "esc_riesgo_cx_calc": "intermedio",
   "flag_angina_inestable": undefined,
   "flag_eap_agudo": false,
   "flag_estenosis_aortica_severa": false,
@@ -91,8 +97,10 @@ exports[`computeRiskScores > infarto hace 2 meses, cirugía urgente 1`] = `
 {
   "asa": "IV-E",
   "caprini": 6,
+  "cardio_conducta": "proceder",
   "cha2ds2vasc": 2,
   "detsky": "II",
+  "esc_riesgo_cx_calc": "intermedio",
   "flag_angina_inestable": false,
   "flag_eap_agudo": false,
   "flag_estenosis_aortica_severa": false,
