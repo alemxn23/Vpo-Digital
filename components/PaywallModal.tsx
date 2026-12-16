@@ -28,6 +28,7 @@ interface Profile {
     paid_credits: number;
     free_vpos_used_today: number;
     plan_type: string;
+    unlimited_until?: string | null;
     last_vpo_date: string | null;
 }
 
@@ -195,7 +196,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
             const { data } = await supabase
                 .from('profiles')
-                .select('id, paid_credits, free_vpos_used_today, plan_type, last_vpo_date')
+                .select('id, paid_credits, free_vpos_used_today, plan_type, unlimited_until, last_vpo_date')
                 .eq('id', user.id)
                 .single();
 
@@ -384,7 +385,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                 <div>
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Plan Activo</p>
                                     <p className="text-lg font-black text-slate-800 leading-tight">
-                                        {isVIP ? 'Desarrollador VIP' : profile?.plan_type === 'unlimited' ? 'Ilimitado' : 'Estándar'}
+                                        {isVIP ? 'Desarrollador VIP' : profile?.unlimited_until && new Date(profile.unlimited_until) > new Date() ? `Ilimitado hasta el ${new Date(profile.unlimited_until).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}` : 'Estándar'}
                                     </p>
                                     <p className="text-[11px] text-slate-500 font-medium">
                                         {isVIP ? 'Acceso completo de desarrollador' : 'Créditos por VPO generado'}

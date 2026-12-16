@@ -606,6 +606,10 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                         </tbody>
                     </table>
                 </div>
+
+                <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '8px', color: '#9ca3af', letterSpacing: '0.04em' }}>
+                    Generado con VPO Digital · vpo.mx · Desarrollado por Novolution Labs · novolutionlabs.com
+                </div>
             </div>
         </div>
     );

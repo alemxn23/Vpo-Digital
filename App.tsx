@@ -20,6 +20,7 @@ import Gabinete from './components/Gabinete';
 import LogoUploader from './components/LogoUploader';
 import { supabase } from './utils/supabase';
 import { AuthGuard } from './components/AuthGuard';
+import { redeemPendingGift, giftMessage, isUnlimited } from './features/promo/giftLink';
 import { CompleteProfileModal } from './components/CompleteProfileModal';
 import { StickyHeader, Sidebar, BottomNav, DoctorProfile } from './components/layout/AppChrome';
 import { generateClinicalNote } from './features/vpo/generateClinicalNote';
@@ -119,9 +120,13 @@ const App: React.FC = () => {
         if (user) {
           setIsAdmin(user.email === 'mcfidel98@gmail.com');
 
+          // Enlace de regalo pendiente (?regalo=...): se canjea una vez con la sesión ya abierta.
+          const gift = await redeemPendingGift(supabase);
+          if (gift && !(gift.ok === false && (gift as any).reason === 'sin_sesion')) notify(giftMessage(gift));
+
           const { data: profile, error: profileFetchErr } = await supabase
             .from('profiles')
-            .select('paid_credits, free_vpos_used_today, plan_type, full_name, cedula_profesional, verification_status, verified, last_vpo_date')
+            .select('paid_credits, free_vpos_used_today, plan_type, unlimited_until, full_name, cedula_profesional, verification_status, verified, last_vpo_date')
             .eq('id', user.id)
             .maybeSingle();
 
@@ -172,7 +177,7 @@ const App: React.FC = () => {
 
             setValue('paid_credits_live', profile.paid_credits || 0);
             setValue('free_vpos_used_today_live', freeUsed);
-            setValue('is_vip_live', profile.plan_type === 'unlimited');
+            setValue('is_vip_live', isUnlimited(profile));
             // Set doctor profile state
             setDoctorProfile({
               full_name: finalFullName,

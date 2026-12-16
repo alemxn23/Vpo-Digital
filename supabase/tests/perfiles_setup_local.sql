@@ -1,3 +1,4 @@
+create schema if not exists extensions; create extension if not exists pgcrypto schema extensions;
 create role anon; create role authenticated; create role service_role bypassrls; create role supabase_admin;
 create schema auth;
 create table auth.users(id uuid primary key, email text, created_at timestamptz default now());

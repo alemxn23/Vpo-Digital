@@ -199,14 +199,17 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
         <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 flex flex-col items-center">
           <a
             href="mailto:mcfidel98@gmail.com"
-            className="flex flex-col items-center transition-opacity hover:opacity-80 relative"
+            className="text-[11px] font-bold text-clinical-navy hover:underline"
           >
-            <img
-              src="/medtech_logo.png?v=8"
-              alt="Med-Tech Labs"
-              className="h-32 w-auto object-contain mb-1"
-            />
-            <span className="text-[10px] font-bold text-clinical-navy hover:underline">Contactar Soporte</span>
+            Contactar soporte
+          </a>
+          <a
+            href="https://novolutionlabs.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 text-[10px] text-gray-500 hover:text-clinical-navy"
+          >
+            Desarrollado por <span className="font-bold">Novolution Labs</span>
           </a>
           <p className="text-[9px] text-gray-400 mt-2 font-medium">Act: {new Date().toLocaleDateString()}</p>
         </div>

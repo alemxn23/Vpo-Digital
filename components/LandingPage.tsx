@@ -285,24 +285,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onShowAuth }) => {
                     {/* Left: VPO Logo + copyright */}
                     <div className="flex items-center gap-3">
                         <img src="/logo.png?v=9" alt="VPO Digital" className="h-9 w-auto object-contain opacity-70" />
-                        <span className="text-slate-500 text-xs font-medium">© {new Date().getFullYear()} Todos los derechos reservados</span>
+                        <span className="text-slate-500 text-xs font-medium">© {new Date().getFullYear()} VPO Digital · Todos los derechos reservados</span>
                     </div>
                     {/* Center: Support link */}
                     <a href="mailto:mcfidel98@gmail.com" className="text-slate-500 hover:text-teal-400 text-sm font-medium transition-colors">
                         Soporte
                     </a>
-                    {/* Right: Med-Tech Labs logo */}
+                    {/* Right: empresa desarrolladora */}
                     <a
-                        href="mailto:mcfidel98@gmail.com"
-                        title="Desarrollado por Med-Tech Labs"
-                        className="flex items-center gap-2 opacity-60 hover:opacity-100 transition-opacity group"
+                        href="https://novolutionlabs.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 opacity-70 hover:opacity-100 transition-opacity group"
                     >
-                        <span className="text-slate-600 text-[10px] font-semibold uppercase tracking-widest group-hover:text-slate-400 transition-colors">Powered by</span>
-                        <img
-                            src="/medtech_logo.png?v=9"
-                            alt="Med-Tech Labs"
-                            className="h-10 w-auto object-contain"
-                        />
+                        <span className="text-slate-600 text-[10px] font-semibold uppercase tracking-widest group-hover:text-slate-400 transition-colors">Desarrollado por</span>
+                        <span className="text-slate-300 text-sm font-bold tracking-tight">Novolution Labs</span>
                     </a>
                 </div>
             </footer>
