@@ -297,6 +297,10 @@ assertTrue(/troponina de alta sensibilidad basal y a las 24 y 48 horas/.test(res
 const dataI2: VPOData = { ...defaultData(), edad: 30 } as VPOData;
 const resultI2 = generateRecommendations(dataI2);
 assertTrue(!/troponina/.test(resultI2.plan_post), 'Sin riesgo cardiaco no se pide troponina posoperatoria');
+const resultI3 = generateRecommendations({ ...defaultData(), edad: 50, ntprobnp: 450 } as VPOData);
+assertTrue(/troponina de alta sensibilidad basal/.test(resultI3.plan_post), 'NT-proBNP 450 pg/mL → vigilancia MINS');
+const resultI4 = generateRecommendations({ ...defaultData(), edad: 50, bnp: 60 } as VPOData);
+assertTrue(!/troponina/.test(resultI4.plan_post), 'BNP 60 pg/mL (normal) → sin vigilancia MINS');
 
 console.log("\n================================================");
 if (failures > 0) {

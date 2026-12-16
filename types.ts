@@ -207,6 +207,9 @@ export interface VPOData {
   k: number;
   cl: number;
   ddimer: number;
+  ntprobnp: number; // pg/mL
+  bnp: number; // pg/mL
+  troponina: number; // hs-cTn, ng/L (umbral según ensayo)
 
   // Calculados automáticamente
   tfg: number; // Tasa Filtración Glomerular
@@ -272,6 +275,8 @@ export interface VPOData {
 
   // Cardioembolic Scales
   cha2ds2vasc: number;
+  /** CHA₂DS₂-VA (ESC 2024): CHA₂DS₂-VASc sin el punto por sexo femenino. Base de la recomendación de anticoagulación y puente. */
+  cha2ds2va?: number;
   hasbled: number;
   hasbled_inr_labil: boolean; // Manual toggle
   hasbled_alcohol: boolean; // Manual toggle
@@ -373,4 +378,19 @@ export interface VPOData {
   paid_credits_live?: number;
   free_vpos_used_today_live?: number;
   is_vip_live?: boolean;
+  pro_live?: boolean; // plan Pro: PDF sin marca de VPO Digital, Drive automático e historial
+  especialidad_live?: import('./config/specialties').Especialidad; // perfil del médico (cuenta), no del paciente
+  // Anestesiología: vía aérea y náusea posoperatoria (Apfel)
+  mallampati?: '' | 'I' | 'II' | 'III' | 'IV';
+  apfel_nvpo_previa?: boolean; // NVPO previa o cinetosis
+  apfel_opioides?: boolean; // opioides posoperatorios previstos
+  // Cardiología: ruta ESC 2022 / ACC/AHA 2024 (features/vpo/cardioPathway.ts)
+  esc_riesgo_cx?: '' | 'bajo' | 'intermedio' | 'alto'; // vacío = automático por sitio quirúrgico
+  eco_previo_12m?: boolean; // ecocardiograma en los últimos 12 meses
+  sintomas_cv_nuevos?: boolean; // disnea, angina, síncope o palpitaciones nuevos o que empeoran
+  soplo_nuevo?: boolean; // soplo no estudiado
+  cied_tipo?: '' | 'marcapasos' | 'dai' | 'trc_p' | 'trc_d';
+  // Derivados, guardados con la VPO para análisis
+  cardio_conducta?: 'proceder' | 'completar' | 'diferir';
+  esc_riesgo_cx_calc?: 'bajo' | 'intermedio' | 'alto';
 }

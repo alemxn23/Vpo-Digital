@@ -1,3 +1,4 @@
+import { FREE_VPOS_PER_MONTH } from '../config/pricing';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../utils/supabase';
 import { Users, Search, ShieldCheck, Award, TrendingUp, Gift, DollarSign, Check, X } from 'lucide-react';
@@ -113,7 +114,7 @@ const AdminPanel: React.FC = () => {
   );
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-h-[600px] flex flex-col animate-fadeIn">
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-h-[600px] flex flex-col">
       {/* Header */}
       <div className="bg-clinical-navy p-5 text-white">
         <div className="flex items-center gap-3">
@@ -245,8 +246,8 @@ const AdminPanel: React.FC = () => {
                         </div>
                       </div>
                     ) : (
-                      <span className={`text-[11px] font-bold ${user.free_vpos_used_today >= 1 ? 'text-red-500' : 'text-emerald-500'}`}>
-                        {user.free_vpos_used_today >= 1 ? 'Agotado' : 'Disponible'}
+                      <span className={`text-[11px] font-bold ${user.free_vpos_used_today >= FREE_VPOS_PER_MONTH ? 'text-red-500' : 'text-emerald-500'}`}>
+                        {user.free_vpos_used_today >= FREE_VPOS_PER_MONTH ? 'Agotado' : 'Disponible'}
                       </span>
                     )}
                   </td>

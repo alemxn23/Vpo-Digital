@@ -1,12 +1,29 @@
+import { getSpecialty } from '../config/specialties';
 import React from 'react';
-import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
+import { useVpoValues } from '../hooks/useVpoValues';
+import { planPre } from '../features/vpo/planText';
+import { cardioPathwayText } from '../features/vpo/cardioPathway';
+import { useUserLogos } from '../features/branding/userLogos';
 
 // PDF Version: 2026-01-25.10 (Signature & Alignment Fix)
 
 const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
-    const { watch } = useFormContext<VPOData>();
+    const { watch } = useVpoValues({ deferred: true });
     const data = watch();
+    const userLogos = useUserLogos();
+    // Plan Pro: ni logo ni leyenda de VPO Digital en el PDF.
+    const isPro = data.pro_live === true;
+    const noteTitle = getSpecialty(data.especialidad_live).noteTitle;
+    // Logos del médico (hasta 2); si no subió ninguno, va el logo de siempre (salvo plan Pro).
+    const logoCellWidth = userLogos.length > 1 ? 190 : userLogos.length === 1 ? 110 : 90;
+    const headerLogos = userLogos.length > 0 ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {userLogos.map((src, i) => <img key={i} src={src} alt="Logo" style={{ maxWidth: '90px', maxHeight: '65px', objectFit: 'contain' }} />)}
+        </div>
+    ) : isPro ? null : (
+        <img src="/logo.png" alt="Logo" style={{ width: 'auto', height: '65px', opacity: 0.7 }} />
+    );
     const overrides = data.risk_overrides || {};
     const hasOverrides = Object.keys(overrides).length > 0;
 
@@ -135,10 +152,10 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                 <table border={0} cellPadding={0} cellSpacing={0} style={baseTable}>
                     <tbody>
                         <tr>
-                            <td width="90" valign="middle" style={{ width: '90px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
-                                <img src="/logo.png" alt="Logo" style={{ width: 'auto', height: '65px', opacity: 0.7 }} />
+                            <td width={logoCellWidth} valign="middle" style={{ width: `${logoCellWidth}px`, borderBottom: '2px solid black', paddingBottom: '12px' }}>
+                                {headerLogos}
                             </td>
-                            <td width="324" valign="bottom" style={{ paddingLeft: '24px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
+                            <td width={414 - logoCellWidth} valign="bottom" style={{ paddingLeft: '24px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
                                 <div style={{ fontSize: '15px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.01em', marginBottom: '2px', lineHeight: '1' }}>
                                     {(data.unidadMedica || '').toUpperCase()}
                                 </div>
@@ -148,7 +165,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                             </td>
                             <td width="300" align="right" valign="top" style={{ borderBottom: '2px solid black', paddingBottom: '12px' }}>
                                 <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#1e40af', letterSpacing: '0.1em' }}>DIRECCIÓN DE PRESTACIONES MÉDICAS</div>
-                                <div style={{ fontSize: '14px', fontWeight: 900, textDecoration: 'underline', marginTop: '12px', color: 'black', letterSpacing: '0.02em' }}>VALORACIÓN PREOPERATORIA</div>
+                                <div style={{ fontSize: '14px', fontWeight: 900, textDecoration: 'underline', marginTop: '12px', color: 'black', letterSpacing: '0.02em' }}>{noteTitle}</div>
                             </td>
                         </tr>
                     </tbody>
@@ -174,8 +191,8 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                                 <table width="100%" border={0} cellPadding={2} cellSpacing={0} style={{ tableLayout: 'fixed', marginTop: '8px' }}>
                                     <tbody>
                                         <tr>
-                                            <td style={{ ...labelStyle, width: '35px' }}>NSS:</td>
-                                            <td style={{ ...valueStyle, width: '150px' }}>{data.nss}</td>
+                                            <td style={{ ...labelStyle, width: '75px' }}>FICHA/NSS:</td>
+                                            <td style={{ ...valueStyle, width: '110px' }}>{data.nss}</td>
                                             <td style={{ ...labelStyle, width: '45px', paddingLeft: '10px' }}>EDAD:</td>
                                             <td style={{ ...valueStyle, width: '40px' }}>{data.edad}</td>
                                             <td style={{ ...labelStyle, width: '65px', paddingLeft: '10px' }}>GÉNERO:</td>
@@ -360,6 +377,11 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                                         <tr height="20">
                                             <td style={{ paddingLeft: '4px', fontSize: '9.5px' }}><span style={labelStyle}>Electrolitos:</span> Na {data.na} / K {data.k} / Cl {data.cl}</td>
                                         </tr>
+                                        {(data.ntprobnp > 0 || data.bnp > 0 || data.troponina > 0) && (
+                                            <tr height="20">
+                                                <td style={{ paddingLeft: '4px', fontSize: '9.5px' }}><span style={labelStyle}>Cardiacos:</span> {[data.ntprobnp > 0 && `NT-proBNP ${data.ntprobnp}`, data.bnp > 0 && `BNP ${data.bnp}`, data.troponina > 0 && `TnT/I hs ${data.troponina} ng/L`].filter(Boolean).join(' / ')}</td>
+                                            </tr>
+                                        )}
                                         <tr height="25">
                                             <td style={{ backgroundColor: '#f3f4f6', fontSize: '9.5px', fontWeight: 'bold', borderTop: '1px solid #ccc', paddingLeft: '4px' }}>TFG Calculada: {data.tfg} ml/min</td>
                                         </tr>
@@ -394,6 +416,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                             {(data.authorized_report_scales?.gupta !== false) && <th style={{ ...labelStyle, fontSize: '9px', width: '50px' }}>GUPTA</th>}
                             {(data.authorized_report_scales?.nsqip !== false) && <th style={{ ...labelStyle, fontSize: '9px', width: '55px', backgroundColor: '#f0fdf4' }}>NSQIP</th>}
                             {(data.authorized_report_scales?.mets !== false) && <th style={{ ...labelStyle, fontSize: '9px', width: '50px' }}>METs</th>}
+                            {(data.authorized_report_scales?.cha2ds2vasc !== false) && <th style={{ ...labelStyle, fontSize: '9px' }}>CHA2DS2-VA</th>}
                             {(data.authorized_report_scales?.cha2ds2vasc !== false) && <th style={{ ...labelStyle, fontSize: '9px' }}>CHADSVASC</th>}
                             {(data.authorized_report_scales?.hasbled !== false) && <th style={{ ...labelStyle, fontSize: '9px' }}>HASBLED</th>}
                             {(data.authorized_report_scales?.stopBang !== false) && <th style={{ ...labelStyle, fontSize: '9px' }}>STOP-BANG</th>}
@@ -420,6 +443,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                                 </td>
                             )}
                             {(data.authorized_report_scales?.mets !== false) && <td style={{ fontSize: '10px', fontWeight: 'bold' }}>{data.mets_estimated || 4}</td>}
+                            {(data.authorized_report_scales?.cha2ds2vasc !== false) && <td style={{ fontSize: '10px', fontWeight: 'bold' }}>{data.cha2ds2va ?? '-'}</td>}
                             {(data.authorized_report_scales?.cha2ds2vasc !== false) && <td style={{ fontSize: '10px', fontWeight: 'bold' }}>{data.cha2ds2vasc || 0}</td>}
                             {(data.authorized_report_scales?.hasbled !== false) && <td style={{ fontSize: '10px', fontWeight: 'bold' }}>{data.hasbled || 0}</td>}
                             {(data.authorized_report_scales?.stopBang !== false) && (
@@ -483,10 +507,10 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                 <table border={0} cellPadding={0} cellSpacing={0} style={baseTable}>
                     <tbody>
                         <tr>
-                            <td width="90" valign="middle" style={{ width: '90px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
-                                <img src="/logo.png" alt="Logo" style={{ width: 'auto', height: '65px', opacity: 0.7 }} />
+                            <td width={logoCellWidth} valign="middle" style={{ width: `${logoCellWidth}px`, borderBottom: '2px solid black', paddingBottom: '12px' }}>
+                                {headerLogos}
                             </td>
-                            <td width="324" valign="bottom" style={{ paddingLeft: '24px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
+                            <td width={414 - logoCellWidth} valign="bottom" style={{ paddingLeft: '24px', borderBottom: '2px solid black', paddingBottom: '12px' }}>
                                 <div style={{ fontSize: '15px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.01em', marginBottom: '2px', lineHeight: '1' }}>
                                     {(data.unidadMedica || 'CMN SIGLO XXI').toUpperCase()}
                                 </div>
@@ -496,8 +520,8 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                             </td>
                             <td width="300" align="right" valign="top" style={{ borderBottom: '2px solid black', paddingBottom: '12px' }}>
                                 <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#1e40af', letterSpacing: '0.1em' }}>DIRECCIÓN DE PRESTACIONES MÉDICAS</div>
-                                <div style={{ fontSize: '14px', fontWeight: 900, textDecoration: 'underline', marginTop: '12px', color: 'black', letterSpacing: '0.02em' }}>VALORACIÓN PREOPERATORIA</div>
-                                <div style={{ fontSize: '9px', color: '#334155', marginTop: '4px' }}>Paciente: {data.nombre} | NSS: {data.nss}</div>
+                                <div style={{ fontSize: '14px', fontWeight: 900, textDecoration: 'underline', marginTop: '12px', color: 'black', letterSpacing: '0.02em' }}>{noteTitle}</div>
+                                <div style={{ fontSize: '9px', color: '#334155', marginTop: '4px' }}>Paciente: {data.nombre} | Ficha/NSS: {data.nss}{data.cama ? ` | Cama: ${data.cama}` : ''}</div>
                             </td>
                         </tr>
                     </tbody>
@@ -516,11 +540,19 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                     </div>
                 )}
 
+                {/* Cardiología: ruta ESC 2022 / ACC-AHA 2024, mismo texto que la nota copiada */}
+                {data.especialidad_live === 'cardiologia' && (
+                    <div style={{ marginTop: '10px', pageBreakInside: 'avoid' }}>
+                        <div style={{ fontWeight: 'bold', fontSize: '10px', textAlign: 'center', backgroundColor: '#eee', padding: '8px', border: '1px solid black', marginBottom: '8px' }}>RUTA CARDIOVASCULAR (ESC 2022 / ACC-AHA 2024)</div>
+                        <div style={{ fontSize: '9px', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>{cardioPathwayText(data)}</div>
+                    </div>
+                )}
+
                 {/* RECOMMENDATIONS SECTION */}
                 <div style={{ marginTop: '10px' }}>
                     <div style={{ fontWeight: 'bold', fontSize: '10px', textAlign: 'center', backgroundColor: '#eee', padding: '8px', border: '1px solid black', marginBottom: '12px' }}>PRE-QUIRÚRGICO</div>
                     <div style={{ fontSize: '9px', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>
-                        {data.plan_pre?.split('--- CONCILIACIÓN DE FÁRMACOS ---')[0].trim()}
+                        {planPre(data)}
                     </div>
                     {data.selectedMeds && data.selectedMeds.length > 0 && (
                         <div style={{ marginTop: '10px', borderTop: '1px dashed #ccc', paddingTop: '5px', fontSize: '9px' }}>
@@ -590,6 +622,12 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                         </tbody>
                     </table>
                 </div>
+
+                {!isPro && (
+                    <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '8px', color: '#9ca3af', letterSpacing: '0.04em' }}>
+                        Generado con VPO Digital · vpo.mx · Desarrollado por Novolution Labs · novolutionlabs.com
+                    </div>
+                )}
             </div>
         </div>
     );

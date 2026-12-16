@@ -1,7 +1,8 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import Stripe from 'https://esm.sh/stripe@14.14.0'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { getCatalogItem } from '../_shared/stripe-catalog.ts'
+import { getCatalogItem, ACTIVE_SUBSCRIPTION_STATUSES } from '../_shared/stripe-catalog.ts'
+import { decidePurchase, type CurrentSubscription } from '../_shared/plan-switch.ts'
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
     apiVersion: '2023-10-16',
@@ -53,7 +54,25 @@ serve(async (req) => {
 
         // El cliente sólo elige QUÉ producto (priceId). Créditos y modo salen del catálogo.
         // `credits` y `mode` del body se ignoran deliberadamente (ver _shared/stripe-catalog.ts).
-        const { priceId, successUrl, cancelUrl } = await req.json()
+        const { priceId, successUrl, cancelUrl, action, returnUrl } = await req.json()
+
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('stripe_customer_id, stripe_subscription_id')
+            .eq('id', user.id)
+            .maybeSingle()
+        const existingCustomerId: string | null = profile?.stripe_customer_id ?? null
+
+        // "Administrar suscripción": portal de Stripe para tarjeta, facturas y cancelar.
+        if (action === 'portal') {
+            if (!existingCustomerId) return jsonResponse({ error: 'Aún no tienes pagos con tarjeta' }, 400)
+            if (!isAllowedRedirect(returnUrl)) return jsonResponse({ error: 'URL de retorno no permitida' }, 400)
+            const portal = await stripe.billingPortal.sessions.create({
+                customer: existingCustomerId,
+                return_url: returnUrl,
+            })
+            return jsonResponse({ url: portal.url }, 200)
+        }
 
         const item = getCatalogItem(priceId)
         if (!item) {
@@ -63,14 +82,45 @@ serve(async (req) => {
             return jsonResponse({ error: 'URL de retorno no permitida' }, 400)
         }
 
-        // Reutilizar el customer de Stripe si el perfil ya tiene uno (evita un customer
-        // nuevo por cada checkout y mantiene el historial de facturación unido).
-        const { data: profile } = await supabase
-            .from('profiles')
-            .select('stripe_customer_id')
-            .eq('id', user.id)
-            .maybeSingle()
-        const existingCustomerId: string | null = profile?.stripe_customer_id ?? null
+        // Suscripción actual leída de Stripe (no del perfil), para no abrir una segunda.
+        let current: CurrentSubscription = null
+        let subscriptionCustomerId: string | null = null
+        if (profile?.stripe_subscription_id) {
+            try {
+                const sub = await stripe.subscriptions.retrieve(profile.stripe_subscription_id)
+                const first = sub.items?.data?.[0]
+                subscriptionCustomerId = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id ?? null
+                current = { id: sub.id, status: sub.status, priceId: first?.price?.id ?? null, itemId: first?.id ?? null }
+            } catch (e: any) {
+                console.error('Could not retrieve current subscription:', e?.message)
+            }
+        }
+
+        const decision = decidePurchase(item, priceId, current, ACTIVE_SUBSCRIPTION_STATUSES)
+        if (decision.kind === 'same_plan') {
+            return jsonResponse({ error: 'Ya tienes este plan' }, 409)
+        }
+        if (decision.kind === 'already_unlimited') {
+            return jsonResponse({ error: 'Tu plan ya es ilimitado; no necesitas VPOs sueltas' }, 409)
+        }
+        if (decision.kind === 'switch') {
+            // Cambio Mensual <-> Pro sobre la MISMA suscripción. Stripe muestra el
+            // prorrateo y la persona confirma ahí; el webhook customer.subscription.updated
+            // actualiza plan_pro con el precio nuevo.
+            const portal = await stripe.billingPortal.sessions.create({
+                customer: (subscriptionCustomerId ?? existingCustomerId) as string,
+                return_url: successUrl,
+                flow_data: {
+                    type: 'subscription_update_confirm',
+                    subscription_update_confirm: {
+                        subscription: decision.subscriptionId,
+                        items: [{ id: decision.itemId, price: priceId, quantity: 1 }],
+                    },
+                    after_completion: { type: 'redirect', redirect: { return_url: successUrl } },
+                },
+            } as any)
+            return jsonResponse({ url: portal.url, switched: true }, 200)
+        }
 
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ['card'],

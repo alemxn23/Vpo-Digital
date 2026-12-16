@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
-import { ClipboardCheck, Calculator, AlertCircle, Bug, Search, CheckSquare, XSquare, Info, ShieldAlert, HeartPulse, User, Check } from 'lucide-react';
+import { Calculator, AlertCircle, Bug, Search, CheckSquare, XSquare, Info, ShieldAlert, HeartPulse, User, Check } from 'lucide-react';
+import { useVpoValues } from '../hooks/useVpoValues';
+import { computeRiskScores, getMonthsDiff, getWeeksDiff, parse } from '../scoring/computeRiskScores';
+import { anticoagulacionPorVA } from '../scoring/cha2ds2va';
 
 interface ScaleCardProps {
     label: string;
@@ -41,46 +44,23 @@ const ScaleCard = ({ label, desc, children, autoCalc = false, onClick, isAuthori
                 {autoCalc && <Calculator size={12} className="text-blue-500" />}
             </div>
             <div className="pr-1">
-                <span className="text-[9px] text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-full whitespace-nowrap">{desc}</span>
+                <span className="text-xs text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-full whitespace-nowrap">{desc}</span>
             </div>
         </div>
         {children}
         {/* Hint for interactivity - Only render if onClick is present */}
         {onClick && (
             <div className="absolute inset-0 flex items-center justify-center bg-white/80 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl pointer-events-none z-10">
-                <span className="text-[10px] font-bold text-clinical-navy flex items-center gap-1"><Search size={12} /> Ver Desglose</span>
+                <span className="text-xs font-bold text-clinical-navy flex items-center gap-1"><Search size={12} /> Ver Desglose</span>
             </div>
         )}
     </div>
 );
 
-// --- HELPER: Month Diff ---
-const getMonthsDiff = (dateString: string) => {
-    if (!dateString) return 999;
-    const now = new Date();
-    const event = new Date(dateString);
-    let months = (now.getFullYear() - event.getFullYear()) * 12;
-    months -= event.getMonth();
-    months += now.getMonth();
-    return months <= 0 ? 0 : months;
-};
-
-// --- HELPER: Week Diff ---
-const getWeeksDiff = (dateString: string) => {
-    if (!dateString) return 999;
-    const now = new Date().getTime();
-    const event = new Date(dateString).getTime();
-    const diffInDays = (now - event) / (1000 * 3600 * 24);
-    return diffInDays / 7;
-};
-
-const parse = (val: any) => {
-    const n = parseFloat(val);
-    return isNaN(n) ? 0 : n;
-};
 
 const RiskScales: React.FC = () => {
-    const { register, watch, setValue } = useFormContext<VPOData>();
+    const { register, setValue } = useFormContext<VPOData>();
+    const { watch } = useVpoValues();
     const [selectedScale, setSelectedScale] = useState<string | null>(null);
 
     // Watch fields for Automatic Logic
@@ -98,7 +78,6 @@ const RiskScales: React.FC = () => {
     };
 
     // --- MASTER SCORE FUNCTION LOGIC ---
-    // --- MASTER SCORE FUNCTION LOGIC ---
     useEffect(() => {
         // Helper to prevent infinite loops due to type mismatch (string vs number) or NaN
         const safeSet = (key: keyof VPOData, newVal: any) => {
@@ -111,390 +90,9 @@ const RiskScales: React.FC = () => {
                 setValue(key, newVal);
             }
         };
-
-        // --- 0. PRE-CALCULATE FLAGS ---
-        const monthsPostIAM = data.cardiopatiaIsquemica && data.cardio_tipo_evento === 'iam' ? getMonthsDiff(data.cardio_fecha_evento) : 999;
-        const isIAMReciente = monthsPostIAM < 6;
-        const isIAMAntiguo = monthsPostIAM >= 6 && monthsPostIAM < 999;
-
-        const isAnginaInestable = data.cardiopatiaIsquemica && data.cardio_tipo_evento === 'angina_inestable';
-        const isEstenosisSevera = (data.valvulopatia && data.valvula_afectada === 'aortica' && data.valvula_patologia === 'estenosis' && data.valvula_severidad === 'severa') || data.exploracion_estenosis_aortica || data.eco_valvulopatia === 'estenosis_aortica_severa';
-
-        const isSato2Critica = data.sato2 > 0 && data.sato2 < 90;
-        const isNaCritico = data.na > 0 && (data.na < 130 || data.na > 150);
-        const isTACritica = data.taSistolica > 0 && (data.taSistolica < 90 || data.taSistolica > 170);
-        const isFCCritica = data.fc > 0 && (data.fc < 50 || data.fc > 110);
-
-        const weeksPostEAP = data.icc && data.icc_historia_eap ? getWeeksDiff(data.icc_fecha_eap) : 999;
-        const isEAPAgudo = weeksPostEAP < 1;
-        const monthsPostEVC = data.evc ? getMonthsDiff(data.evc_fecha) : 999;
-        const isEVCAgudo = monthsPostEVC < 1;
-
-        const malEstadoGeneral = (data.k && data.k < 3) || (parse(data.creatinina) > 3) || (data.urea > 50) || isSato2Critica || isNaCritico || isTACritica || isFCCritica || data.hepatopatia || data.capA_reposo;
-
-        safeSet('flag_iam_reciente', isIAMReciente);
-        safeSet('flag_angina_inestable', isAnginaInestable);
-        safeSet('flag_estenosis_aortica_severa', isEstenosisSevera);
-        safeSet('flag_eap_agudo', isEAPAgudo);
-        safeSet('flag_evc_agudo', isEVCAgudo);
-
-        const getVal = (key: string, auto: boolean) => {
-            if (overrides && overrides[key] !== undefined) return overrides[key];
-            return auto;
-        };
-
-        // --- 1. Lee (RCRI) ---
-        let leePoints = 0;
-        // High-risk surgery criterion — from Gabinete incision site
-        if (getVal('lee_cx_high', data.capB_cxMayor || data.ariscat_incision === 'abdominal_sup' || data.ariscat_incision === 'intratoracica')) leePoints++;
-        // Ischemic heart disease: history OR ECG evidence (LBBB, ischemia pattern)
-        if (getVal('lee_ischem', data.cardiopatiaIsquemica || data.capA_iam || data.ecg_isquemia || data.ecg_brihh_completo)) leePoints++;
-        // Heart failure: history OR physical OR echo FEVI
-        if (getVal('lee_icc', data.icc || data.exploracion_s3 || data.exploracion_ingurgitacion || data.exploracion_estertores || (data.eco_fevi && data.eco_fevi < 40))) leePoints++;
-        // Stroke/TIA/peripheral vascular: history OR focal deficit OR EVC flag
-        if (getVal('lee_evc', data.evc || data.capD_evc || data.exploracion_soplo_carotideo)) leePoints++;
-        if (getVal('lee_insulin', data.diabetes && data.usaInsulina)) leePoints++;
-        if (getVal('lee_renal', data.creatinina > 2.0 || (data.tfg && data.tfg < 60))) leePoints++;
-
-        let leeClass: "I" | "II" | "III" | "IV" = "I";
-        if (leePoints === 0) leeClass = "I";
-        else if (leePoints === 1) leeClass = "II";
-        else if (leePoints === 2) leeClass = "III";
-        else if (leePoints >= 3) leeClass = "IV";
-
-        safeSet('lee', leeClass);
-
-        // --- 2. Caprini ---
-        let capPoints = 0;
-        const age = parse(data.edad);
-        if (age >= 75) capPoints += 3;
-        else if (age >= 61) capPoints += 2;
-        else if (age >= 41) capPoints += 1;
-        if (parse(data.imc) > 25) capPoints += 1;
-
-        if (data.capA_cxMenor) capPoints += 1;
-        if (data.capA_cxMayorAnt) capPoints += 1;
-        if (data.capA_varices) capPoints += 1;
-        if (data.capA_eii) capPoints += 1;
-        if (isIAMReciente || isIAMAntiguo || data.ecg_isquemia) capPoints += 1; // ECG ischemia also counts
-        if (data.neumopatia || data.capA_epoc) capPoints += 1;
-        if (data.capA_reposo) capPoints += 1;
-        if (data.exploracion_edema) capPoints += 1;
-        if (data.capB_cxMayor) capPoints += 2;
-        if (data.capB_laparoscopia) capPoints += 2;
-        if (data.capB_confinado) capPoints += 2;
-        if (data.capB_ferula) capPoints += 2;
-        if (data.capB_cancer) capPoints += 2;
-        if (data.capB_cateter) capPoints += 2;
-        if (data.capC_historiaTVP) capPoints += 3;
-        if (data.capC_historiaFam) capPoints += 3;
-        if (data.capC_leiden) capPoints += 3;
-        if (data.capC_lupico) capPoints += 3;
-        if (data.capC_hit) capPoints += 3;
-        if (isEVCAgudo) capPoints += 5;
-        else if (data.evc) capPoints += 1;
-        if (data.capD_artroplastia) capPoints += 5;
-        if (data.capD_fxCadera) capPoints += 5;
-        if (data.capD_trauma) capPoints += 5;
-
-        safeSet('caprini', capPoints);
-
-        // --- 3. ASA Autopuntaje ---
-        let asaBase: "I" | "II" | "III" | "IV" = "I";
-        if (data.tabaquismo || (parse(data.imc) > 30 && parse(data.imc) < 40) || (data.hta && data.hta_control === 'controlada') || (data.diabetes && !data.usaInsulina)) asaBase = "II";
-        if (parse(data.imc) >= 40 || data.enfRenalCronica || data.neumopatia || (data.icc && data.icc_nyha !== 'IV') || isIAMAntiguo || (data.hta && data.hta_control === 'descontrolada') || data.erc_dialisis) asaBase = "III";
-        if (isIAMReciente || (data.icc && data.icc_nyha === 'IV') || isAnginaInestable || isEstenosisSevera || monthsPostEVC < 3 || data.hepato_child === 'C' || data.erc_estadio === 'G5') asaBase = "IV";
-
-        // Override Logic
-        let finalASA = data.asa_manual_class ? (data.asa_manual_class as any) : asaBase;
-        if (data.esUrgencia && !finalASA.includes('-E')) finalASA = `${finalASA}-E`;
-
-        safeSet('asa', finalASA);
-
-        // --- 4. GOLDMAN ---
-        let goldmanPoints = 0;
-        // S3/JVD/Rales — any sign of cardiac decompensation
-        if (getVal('gold_s3', data.exploracion_s3 || data.exploracion_ingurgitacion || data.exploracion_estertores || (data.icc && (data.icc_nyha === 'IV' || data.icc_evolucion === 'aguda')) || (data.eco_fevi && data.eco_fevi < 40))) goldmanPoints += 11;
-        if (getVal('gold_iam', isIAMReciente)) goldmanPoints += 10;
-        // Non-sinus rhythm: from history or ECG
-        if (getVal('gold_ritmo', (data.arritmias && data.arritmia_tipo !== 'otra') || (data.ecg_ritmo_especifico && data.ecg_ritmo_especifico !== 'Sinusal'))) goldmanPoints += 7;
-        // >5 PVCs/min: from history or ECG
-        if (getVal('gold_pvc', (data.arritmias && data.arritmia_tipo === 'extrasistoles') || data.ecg_extrasistoles)) goldmanPoints += 7;
-        if (getVal('gold_age', parse(data.edad) > 70)) goldmanPoints += 5;
-        if (getVal('gold_urg', data.esUrgencia)) goldmanPoints += 4;
-        // Severe aortic stenosis: from valve history, physical exam, or echo
-        if (getVal('gold_ao', isEstenosisSevera)) goldmanPoints += 3;
-        // Poor general condition: labs, vitals, hepatic, bed rest
-        if (getVal('gold_gen', malEstadoGeneral)) goldmanPoints += 3;
-        // Intraperitoneal/intrathoracic: from Gabinete incision site OR Gupta site
-        if (getVal('gold_cx', data.ariscat_incision === 'abdominal_sup' || data.ariscat_incision === 'intratoracica' || ['aortic', 'cardiac', 'thoracic', 'intracranial'].includes(data.gupta_surgical_site || ''))) goldmanPoints += 3;
-
-        let goldmanClass: "I" | "II" | "III" | "IV" = "I";
-        if (goldmanPoints >= 26) goldmanClass = "IV";
-        else if (goldmanPoints >= 13) goldmanClass = "III";
-        else if (goldmanPoints >= 6) goldmanClass = "II";
-
-        safeSet('goldman', goldmanClass);
-
-        // --- 5. DETSKY ---
-        let detskyPoints = 0;
-        if (getVal('det_iam_rec', isIAMReciente)) detskyPoints += 10;
-        else if (getVal('det_iam_ant', isIAMAntiguo)) detskyPoints += 5;
-        if (getVal('det_ang_inest', isAnginaInestable)) detskyPoints += 20;
-        else if (getVal('det_ang_est', data.cardiopatiaIsquemica && data.cardio_tipo_evento === 'angina_estable')) detskyPoints += 10;
-        if (getVal('det_eap', isEAPAgudo)) detskyPoints += 10;
-        else if (getVal('det_eap_hist', data.icc_historia_eap)) detskyPoints += 5;
-        if (getVal('det_ao', isEstenosisSevera)) detskyPoints += 20;
-        // Non-sinus rhythm: from history or ECG (includes high-degree blocks)
-        if (getVal('det_ritmo', (data.arritmias && data.arritmia_tipo !== 'otra') || (data.ecg_ritmo_especifico && data.ecg_ritmo_especifico !== 'Sinusal') || (data.ecg_bloqueo as string) === 'Mobitz_II' || (data.ecg_bloqueo as string) === '3er_Grado')) detskyPoints += 5;
-        if (getVal('det_gen', malEstadoGeneral)) detskyPoints += 5;
-        if (getVal('det_age', parse(data.edad) > 70)) detskyPoints += 5;
-        if (getVal('det_urg', data.esUrgencia)) detskyPoints += 10;
-
-        let detskyClass: "I" | "II" | "III" = "I";
-        if (detskyPoints >= 31) detskyClass = "III";
-        else if (detskyPoints >= 15) detskyClass = "II";
-
-        safeSet('detsky', detskyClass);
-
-        // --- 6. GUPTA ---
-        const intercept = -5.31;
-        const coeffAge = 0.003 * parse(data.edad);
-        const coeffCr = parse(data.creatinina) > 1.5 ? 0.6 : 0;
-        let coeffAsa = 0;
-        // We use calculated ASA base for Gupta to avoid circular logic
-        const asaVal = finalASA ? finalASA.replace('-E', '') : 'I';
-        if (asaVal === "II") coeffAsa = 0.11;
-        if (asaVal === "III") coeffAsa = 0.69;
-        if (asaVal === "IV" || asaVal === "V") coeffAsa = 1.99;
-
-        let coeffFunc = 0;
-        if (data.functional_status === 'partial') coeffFunc = 0.65;
-        if (data.functional_status === 'total') coeffFunc = 0.88;
-
-        let coeffSite = 0;
-        const site = data.gupta_surgical_site || 'other';
-        switch (site) {
-            case 'anorectal': coeffSite = -1.5; break;
-            case 'orthopedic': coeffSite = 0.2; break;
-            case 'bariatric': coeffSite = 0.3; break;
-            case 'thoracic': coeffSite = 0.9; break;
-            case 'cardiac': coeffSite = 1.4; break;
-            case 'vascular': coeffSite = 0.9; break;
-            case 'aortic': coeffSite = 1.2; break;
-            case 'intracranial': coeffSite = 0.9; break;
-            case 'other': coeffSite = 0; break;
-            default: coeffSite = 0;
-        }
-
-        const logit = intercept + coeffAge + coeffCr + coeffAsa + coeffFunc + coeffSite;
-        const risk = Math.exp(logit) / (1 + Math.exp(logit));
-        const riskPercent = parseFloat((risk * 100).toFixed(1));
-
-        if (!isNaN(riskPercent)) {
-            safeSet('gupta', riskPercent);
-        }
-
-        // --- 6.5 NSQIP SURGICAL RISK CALCULATOR ---
-        // Based on ACS-NSQIP validated logistic regression predictors
-        const nsqipIntercept = -5.80;
-        const nsqipCoeffAge = 0.010 * parse(data.edad);
-        let nsqipCoeffAsa = 0;
-        if (asaVal === "III") nsqipCoeffAsa = 0.60;
-        if (asaVal === "IV" || asaVal === "V") nsqipCoeffAsa = 1.50;
-        let nsqipCoeffFunc = 0;
-        if (data.functional_status === 'partial') nsqipCoeffFunc = 0.45;
-        if (data.functional_status === 'total') nsqipCoeffFunc = 0.70;
-        const nsqipCoeffCr = parse(data.creatinina) > 1.5 ? 0.40 : 0;
-        const nsqipCoeffDm = data.diabetes ? 0.25 : 0;
-        const nsqipCoeffCopd = data.neumopatia ? 0.55 : 0;
-        const nsqipCoeffEmerg = data.esUrgencia ? 0.90 : 0;
-        const nsqipCoeffObesity = parse(data.imc) >= 40 ? 0.30 : 0;
-        const nsqipCoeffCardiac = (data.icc || isIAMReciente || isIAMAntiguo) ? 0.35 : 0;
-        let nsqipCoeffSite = 0;
-        switch (site) {
-            case 'bariatric': nsqipCoeffSite = -0.15; break;
-            case 'thoracic': nsqipCoeffSite = 0.80; break;
-            case 'aortic': nsqipCoeffSite = 0.80; break;
-            case 'vascular': nsqipCoeffSite = 0.65; break;
-            case 'cardiac': nsqipCoeffSite = 1.10; break;
-            case 'intracranial': nsqipCoeffSite = 0.70; break;
-            case 'amputation': nsqipCoeffSite = 0.50; break;
-            default: nsqipCoeffSite = 0;
-        }
-        const nsqipLogit = nsqipIntercept + nsqipCoeffAge + nsqipCoeffAsa + nsqipCoeffFunc +
-            nsqipCoeffCr + nsqipCoeffDm + nsqipCoeffCopd + nsqipCoeffEmerg +
-            nsqipCoeffObesity + nsqipCoeffCardiac + nsqipCoeffSite;
-        const nsqipRisk = Math.exp(nsqipLogit) / (1 + Math.exp(nsqipLogit));
-        const nsqipPercent = parseFloat((nsqipRisk * 100).toFixed(1));
-        let nsqipRiesgo = "Bajo";
-        if (nsqipPercent >= 10) nsqipRiesgo = "Alto";
-        else if (nsqipPercent >= 3) nsqipRiesgo = "Moderado";
-        if (!isNaN(nsqipPercent)) {
-            safeSet('nsqip_total', nsqipPercent);
-            safeSet('nsqip_riesgo', nsqipRiesgo);
-        }
-
-        // --- 6.1 VRC SCORE (Vascular Only) ---
-        if (['vascular', 'aortic', 'amputation'].includes(site)) {
-            let vrcPoints = 0;
-            if (parse(data.edad) >= 70) vrcPoints += 2;
-            if (data.neumopatia || data.vrc_epoc) vrcPoints += 2; // COPD
-            if (parse(data.creatinina) > 1.8) vrcPoints += 2;
-            if (data.cardiopatiaIsquemica || isIAMAntiguo || isIAMReciente) vrcPoints += 2; // CAD
-            if (data.icc) vrcPoints += 3; // CHF
-            if (data.diabetes && data.usaInsulina) vrcPoints += 1; // DM Insulin
-            if (data.vrc_beta_blocker) vrcPoints += 1; // Preop BB
-
-            safeSet('vrc_total', vrcPoints);
-
-            // Set Risk Interpretation
-            let vrcRisk = "Bajo";
-            if (vrcPoints >= 7) vrcRisk = "Alto (>8% Mortalidad)";
-            else if (vrcPoints >= 4) vrcRisk = "Moderado (4-8% Mortalidad)";
-            else vrcRisk = "Bajo (<4% Mortalidad)";
-
-            safeSet('vrc_riesgo', vrcRisk);
-
-        } else {
-            safeSet('vrc_total', -1);
-            safeSet('vrc_riesgo', '');
-        }
-
-        // --- 7. CHA2DS2-VASc ---
-        let chaPoints = 0;
-        // C - Congestive HF (IC, S3, Engorgement, Rales, LVEF < 40%)
-        const hasCongestion = data.icc || data.exploracion_s3 || data.exploracion_ingurgitacion || data.exploracion_estertores || (data.eco_fevi && data.eco_fevi < 40);
-        if (hasCongestion) chaPoints += 1;
-
-        if (data.hta) chaPoints += 1; // H
-        if (parse(data.edad) >= 75) chaPoints += 2; // A2
-        if (data.diabetes) chaPoints += 1; // D
-
-        // S2 - Stroke/TIA/Thromboembolism (EVC, Focal deficit, Carotid bruits)
-        const hasStrokeHistory = data.evc || isEVCAgudo || data.exploracion_soplo_carotideo || data.evc_secuelas;
-        if (hasStrokeHistory) chaPoints += 2;
-
-        // V - Vascular Disease (Prior MI, PAD, Aortic plaque/stenosis)
-        const hasVascularDisease = data.cardiopatiaIsquemica || isIAMReciente || isIAMAntiguo || isEstenosisSevera || data.exploracion_estenosis_aortica;
-        if (hasVascularDisease) chaPoints += 1;
-
-        if (parse(data.edad) >= 65 && parse(data.edad) < 75) chaPoints += 1; // A
-        if (data.genero === 'Fem') chaPoints += 1; // Sc
-
-        safeSet('cha2ds2vasc', chaPoints);
-
-        // --- 8. HAS-BLED ---
-        let hasbledPoints = 0;
-        if (data.hta && data.hta_control === 'descontrolada') hasbledPoints += 1;
-        if (parse(data.creatinina) > 2.26 || data.erc_dialisis || data.erc_estadio === 'G4' || data.erc_estadio === 'G5' || (data.tfg && data.tfg < 60)) hasbledPoints += 1;
-        if (data.hepatopatia || data.hepato_child === 'B' || data.hepato_child === 'C') hasbledPoints += 1;
-        if (data.evc) hasbledPoints += 1;
-        if (data.coagulopatia || data.inr > 1.2 || data.hasbled_inr_labil) hasbledPoints += 1;
-        if (parse(data.edad) > 65) hasbledPoints += 1;
-        if (data.tabaquismo || data.hasbled_alcohol) hasbledPoints += 1;
-
-        safeSet('hasbled', hasbledPoints);
-
-        // --- 9. STOP-BANG ---
-        let sbPoints = 0;
-        if (data.stopBang_snoring) sbPoints += 1;
-        if (data.stopBang_tired) sbPoints += 1;
-        if (data.stopBang_observed) sbPoints += 1;
-        if (data.stopBang_neck) sbPoints += 1;
-        if (data.hta) sbPoints += 1;
-        if (parse(data.imc) > 35) sbPoints += 1;
-        if (parse(data.edad) > 50) sbPoints += 1;
-        if (data.genero === 'Masc') sbPoints += 1;
-
-        safeSet('stopbang_total', sbPoints);
-
-        // --- Risk Interpretation for STOP-BANG logic update directly
-        let sbRisk = sbPoints >= 5 ? "Alto" : sbPoints >= 3 ? "Intermedio" : "Bajo";
-        // Override if OSA is already diagnosed
-        if (data.diagnosed_osa || data.neumo_tipo === 'saohs') {
-            sbRisk = "Alto (Dx Previo)";
-        }
-
-        safeSet('stopbang_risk', sbRisk);
-
-        // --- 10. KHORANA SCALE (VTE in Cancer) ---
-        let khoranaPoints = 0;
-        const siteSitio = data.cancer_tipo_sitio;
-
-        // Site of Cancer
-        if (["estomago", "pancreas"].includes(siteSitio)) khoranaPoints += 2;
-        else if (["pulmon", "linfoma", "ginecologico", "vejiga", "testicular"].includes(siteSitio)) khoranaPoints += 1;
-
-        // Labs
-        if (parse(data.plaquetas) >= 350000) khoranaPoints += 1;
-        if (parse(data.hb) < 10) khoranaPoints += 1; // Assuming anemia or EPO use
-        if (parse(data.leucocitos) > 11000) khoranaPoints += 1;
-        if (parse(data.imc) >= 35) khoranaPoints += 1;
-
-        safeSet('khorana_total', khoranaPoints);
-
-        let khoranaRisk: "Bajo" | "Intermedio" | "Alto" | "" = "";
-        if (data.cancer_activo) {
-            if (khoranaPoints >= 3) khoranaRisk = "Alto";
-            else if (khoranaPoints >= 1) khoranaRisk = "Intermedio";
-            else khoranaRisk = "Bajo";
-        }
-        safeSet('khorana_riesgo', khoranaRisk);
-
-        // --- 11. VIENNA CATS SCORE (ESMO 2024) ---
-        let viennaPoints = -1;
-        let viennaRisk = "";
-
-        if (data.cancer_activo) {
-            let siteScore = 0;
-            const site = data.cancer_tipo_sitio;
-
-            // Level 2: Very High
-            if (['estomago', 'pancreas', 'snc'].includes(site)) siteScore = 2;
-            // Level 1: High
-            else if (['pulmon', 'linfoma', 'ginecologico', 'vejiga', 'testicular', 'colorectal', 'esofago', 'rinon', 'sarcoma', 'cabeza_cuello'].includes(site)) siteScore = 1;
-            // Level 0: Low/Reference (Breast, Prostate, Other)
-
-            // D-dimer conversion: ng/mL -> ug/mL
-            const ddimerUg = data.ddimer / 1000;
-            const logDdimer = Math.log2(ddimerUg + 1);
-
-            // Formula
-            const preIndex = (0.6709 * siteScore) + (0.2793 * logDdimer);
-            const hazard = Math.exp(preIndex);
-
-            // Baseline Survival at 6 months (0.97863) -> 1 - S0^hazard
-            const riskDecimal = 1 - Math.pow(0.97863, hazard);
-            const riskPercent = riskDecimal * 100;
-
-            viennaPoints = parseFloat(riskPercent.toFixed(1));
-
-            if (viennaPoints >= 8) viennaRisk = "Alto (Considerar Tromboprofilaxis)";
-            else viennaRisk = "Bajo / Intermedio";
-
-            safeSet('vienna_cats_total', viennaPoints);
-            safeSet('vienna_cats_risk', viennaRisk);
-        } else {
-            safeSet('vienna_cats_total', 0);
-            safeSet('vienna_cats_risk', "");
-        }
-
-        // --- 12. METs (Functional Capacity) ---
-        let suggestedMets = 4; // Default: can climb stairs (independent)
-        if (data.functional_status === 'partial') suggestedMets = 3;
-        if (data.functional_status === 'total') suggestedMets = 1;
-
-        // Penalties based on comorbidities
-        if (data.icc && (data.icc_nyha === 'III' || data.icc_nyha === 'IV')) suggestedMets = Math.min(suggestedMets, 3);
-        if (data.neumo_o2) suggestedMets = Math.min(suggestedMets, 2);
-        if (isIAMReciente || isEVCAgudo) suggestedMets = Math.min(suggestedMets, 2);
-        if (data.capA_reposo) suggestedMets = 1; // Bedridden/Prolonged rest
-
-        // Only update if not explicitly manual
-        if (data.mets_method !== 'manual') {
-            safeSet('mets_estimated', suggestedMets);
-        }
+        // El cálculo vive en scoring/computeRiskScores.ts (función pura con pruebas)
+        const computed = computeRiskScores(data);
+        (Object.keys(computed) as (keyof VPOData)[]).forEach(key => safeSet(key, computed[key]));
 
     }, [
         data.edad, data.imc, data.genero, data.hta, data.hta_control, data.diabetes, data.usaInsulina,
@@ -551,7 +149,7 @@ const RiskScales: React.FC = () => {
                 <div className="flex-1">
                     <span className={`text-xs leading-tight ${isChecked || detected ? 'text-clinical-navy font-medium' : 'text-gray-700'}`}>{label}</span>
                     {detected && (
-                        <div className="flex items-center gap-1 mt-0.5 text-[9px] text-blue-600 font-bold">
+                        <div className="flex items-center gap-1 mt-0.5 text-xs text-blue-600 font-bold">
                             <Check size={10} /> Detectado en Historia Clínica
                         </div>
                     )}
@@ -575,7 +173,7 @@ const RiskScales: React.FC = () => {
                     <div className="bg-blue-50 p-3 rounded text-xs text-blue-900">
                         <p>Clasificación subjetiva del estado físico. Puede forzar la clase si considera que el algoritmo subestima la severidad.</p>
                     </div>
-                    <table className="w-full text-[10px] border-collapse">
+                    <table className="w-full text-xs border-collapse">
                         <thead>
                             <tr className="bg-gray-100 text-left"><th className="p-1">Clase</th><th className="p-1">Definición</th></tr>
                         </thead>
@@ -630,8 +228,8 @@ const RiskScales: React.FC = () => {
                 <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
 
                     {/* BASAL FACTORS */}
-                    <div className="bg-gray-100 p-2 rounded text-[10px] space-y-1 mb-2">
-                        <p className="font-bold text-gray-500 uppercase">Factores Basales Detectados:</p>
+                    <div className="bg-gray-100 p-2 rounded text-xs space-y-1 mb-2">
+                        <p className="font-bold text-gray-500">Factores Basales Detectados:</p>
                         <div className="grid grid-cols-2 gap-2">
                             <div className="flex justify-between"><span>Edad ({data.edad}a):</span> <b>+{data.edad >= 75 ? '3' : data.edad >= 61 ? '2' : data.edad >= 41 ? '1' : '0'}</b></div>
                             <div className="flex justify-between"><span>IMC ({data.imc}):</span> <b>+{data.imc > 25 ? '1' : '0'}</b></div>
@@ -640,7 +238,7 @@ const RiskScales: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
-                            <h4 className="text-[10px] font-bold text-gray-500 uppercase bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo A (1 Punto)</h4>
+                            <h4 className="text-xs font-bold text-gray-500 bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo A (1 Punto)</h4>
                             <CapriniCheckbox name="capA_cxMenor" label="Cirugía menor (<45 min)" />
                             <CapriniCheckbox name="capA_cxMayorAnt" label="Antecedente Cx Mayor (<1 mes)" />
                             <CapriniCheckbox name="capA_varices" label="Venas varicosas / Edema" />
@@ -650,7 +248,7 @@ const RiskScales: React.FC = () => {
                             <CapriniCheckbox name="capA_reposo" label="Paciente en cama (>72h)" />
                         </div>
                         <div className="space-y-1">
-                            <h4 className="text-[10px] font-bold text-gray-500 uppercase bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo B (2 Puntos)</h4>
+                            <h4 className="text-xs font-bold text-gray-500 bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo B (2 Puntos)</h4>
                             <CapriniCheckbox name="capB_cxMayor" label="Cirugía Mayor (>45 min)" />
                             <CapriniCheckbox name="capB_laparoscopia" label="Laparoscopía (>45 min)" />
                             <CapriniCheckbox name="capB_confinado" label="Confinado a cama (>72h)" />
@@ -659,7 +257,7 @@ const RiskScales: React.FC = () => {
                             <CapriniCheckbox name="capB_cateter" label="Acceso Venoso Central" />
                         </div>
                         <div className="space-y-1">
-                            <h4 className="text-[10px] font-bold text-gray-500 uppercase bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo C (3 Puntos)</h4>
+                            <h4 className="text-xs font-bold text-gray-500 bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo C (3 Puntos)</h4>
                             <CapriniCheckbox name="capC_historiaTVP" label="Historia TVP / TEP" />
                             <CapriniCheckbox name="capC_historiaFam" label="Historia Fam. Trombosis" />
                             <CapriniCheckbox name="capC_leiden" label="Factor V Leiden" />
@@ -667,7 +265,7 @@ const RiskScales: React.FC = () => {
                             <CapriniCheckbox name="capC_hit" label="Trombocitopenia Inducida Heparina (HIT)" />
                         </div>
                         <div className="space-y-1">
-                            <h4 className="text-[10px] font-bold text-gray-500 uppercase bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo D (5 Puntos)</h4>
+                            <h4 className="text-xs font-bold text-gray-500 bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo D (5 Puntos)</h4>
                             <CapriniCheckbox name="capD_evc" label="EVC (< 1 mes)" detected={data.evc && getMonthsDiff(data.evc_fecha) < 1} />
                             <CapriniCheckbox name="capD_artroplastia" label="Artroplastía (Cadera/Rodilla)" />
                             <CapriniCheckbox name="capD_fxCadera" label="Fractura de Cadera/Pelvis/Pierna" />
@@ -749,7 +347,7 @@ const RiskScales: React.FC = () => {
                     <div className="space-y-3">
                         <div className="p-3 bg-blue-50 rounded text-center">
                             <span className="text-3xl font-bold text-clinical-navy">{data.gupta}%</span>
-                            <p className="text-[10px] uppercase text-gray-500">Riesgo IAM/Paro Cardíaco 30 días</p>
+                            <p className="text-xs text-gray-500">Riesgo IAM/Paro Cardíaco 30 días</p>
                         </div>
                         <div className="space-y-2 text-xs">
                             <div className="flex justify-between border-b pb-1"><span>Edad:</span> <b>{data.edad} años (+{(0.003 * (data.edad || 0)).toFixed(3)})</b></div>
@@ -773,7 +371,7 @@ const RiskScales: React.FC = () => {
                                 ))}
                             </select>
                         </div>
-                        <div className="p-2 bg-slate-50 rounded text-[10px] text-slate-500 italic border">
+                        <div className="p-2 bg-slate-50 rounded text-xs text-slate-500 italic border">
                             Modelo logístico validado en 211,410 pacientes (NSQIP/MICA). Predice infarto o paro cardíaco a 30 días.
                         </div>
                     </div>
@@ -793,12 +391,12 @@ const RiskScales: React.FC = () => {
                             <span className={`text-3xl font-bold ${(data.nsqip_total || 0) >= 10 ? 'text-red-700' :
                                 (data.nsqip_total || 0) >= 3 ? 'text-amber-700' : 'text-green-700'
                                 }`}>{data.nsqip_total}%</span>
-                            <p className="text-[10px] uppercase text-gray-500 mt-1">Riesgo Complicación Mayor</p>
-                            <p className={`text-xs font-black uppercase ${(data.nsqip_total || 0) >= 10 ? 'text-red-600' :
+                            <p className="text-xs text-gray-500 mt-1">Riesgo Complicación Mayor</p>
+                            <p className={`text-xs font-semibold ${(data.nsqip_total || 0) >= 10 ? 'text-red-600' :
                                 (data.nsqip_total || 0) >= 3 ? 'text-amber-600' : 'text-green-600'
                                 }`}>{data.nsqip_riesgo}</p>
                         </div>
-                        <p className="text-[10px] font-bold text-gray-500 uppercase border-b pb-1">Factores Detectados</p>
+                        <p className="text-xs font-bold text-gray-500 border-b pb-1">Factores Detectados</p>
                         <div className="space-y-1">
                             {[
                                 { label: `Edad (${data.edad}a)`, val: `+${(0.010 * (data.edad || 0)).toFixed(2)}`, active: true },
@@ -819,7 +417,7 @@ const RiskScales: React.FC = () => {
                                 </div>
                             ))}
                         </div>
-                        <div className="p-2 bg-slate-50 rounded text-[10px] text-slate-500 italic border">
+                        <div className="p-2 bg-slate-50 rounded text-xs text-slate-500 italic border">
                             Modelo predictivo derivado de ACS-NSQIP. Calcula riesgo de cualquier complicación mayor a 30 días:
                             &lt;3% Bajo · 3–10% Moderado · &gt;10% Alto
                         </div>
@@ -851,8 +449,8 @@ const RiskScales: React.FC = () => {
                 );
             }
             else if (selectedScale === 'cha2ds2vasc') {
-                title = "CHA₂DS₂-VASc (Riesgo Ictus)";
-                riskStr = `Riesgo Anual Ictus: ${data.cha2ds2vasc === 0 ? '0%' : data.cha2ds2vasc === 1 ? '1.3%' : data.cha2ds2vasc === 2 ? '2.2%' : data.cha2ds2vasc === 3 ? '3.2%' : data.cha2ds2vasc === 4 ? '4.0%' : data.cha2ds2vasc === 5 ? '6.7%' : data.cha2ds2vasc === 6 ? '9.8%' : '9.6 - 15.2%'}`;
+                title = "CHA₂DS₂-VA (ESC 2024) y CHA₂DS₂-VASc (ACC/AHA 2023)";
+                riskStr = `CHA₂DS₂-VA ${data.cha2ds2va ?? '-'}: ${anticoagulacionPorVA(data.cha2ds2va)}. CHA₂DS₂-VASc ${data.cha2ds2vasc}, riesgo anual de ictus: ${data.cha2ds2vasc === 0 ? '0%' : data.cha2ds2vasc === 1 ? '1.3%' : data.cha2ds2vasc === 2 ? '2.2%' : data.cha2ds2vasc === 3 ? '3.2%' : data.cha2ds2vasc === 4 ? '4.0%' : data.cha2ds2vasc === 5 ? '6.7%' : data.cha2ds2vasc === 6 ? '9.8%' : '9.6 - 15.2%'}`;
                 criteria = [
                     { id: 'cha_c', label: "Insuficiencia Cardíaca (C)", points: 1, auto: !!data.icc, source: "Historia" },
                     { id: 'cha_h', label: "Hipertensión (H)", points: 1, auto: !!data.hta, source: "Historia" },
@@ -884,7 +482,7 @@ const RiskScales: React.FC = () => {
                             <div className={`flex justify-between p-2 rounded border ${data.creatinina > 2.26 || data.erc_dialisis || (data.tfg && data.tfg < 60) || data.hepatopatia ? 'bg-red-50 border-red-200' : 'bg-gray-50'}`}>
                                 <div className="flex flex-col">
                                     <span className="text-xs font-bold">A: Fx Renal o Hepática Anormal (1 pto c/u)</span>
-                                    <span className="text-[9px] text-gray-500">Cr &gt; 2.26, TFG &lt; 60, Diálisis, Cirrosis</span>
+                                    <span className="text-xs text-gray-500">Cr &gt; 2.26, TFG &lt; 60, Diálisis, Cirrosis</span>
                                 </div>
                                 <span className="text-xs font-bold inline-flex items-center">
                                     {((data.creatinina > 2.26 || data.erc_dialisis || (data.tfg && data.tfg < 60)) ? 1 : 0) + (data.hepatopatia ? 1 : 0)} pts
@@ -940,8 +538,8 @@ const RiskScales: React.FC = () => {
                         </div>
 
                         <div className="space-y-2">
-                            <div className="bg-gray-100 p-2 rounded text-[10px] space-y-1 mb-2">
-                                <p className="font-bold text-gray-500 uppercase">Factores Automáticos:</p>
+                            <div className="bg-gray-100 p-2 rounded text-xs space-y-1 mb-2">
+                                <p className="font-bold text-gray-500">Factores Automáticos:</p>
                                 <div className="grid grid-cols-2 gap-2">
                                     <div className="flex justify-between"><span>Pressure (HTA):</span> <b>{data.hta ? '+1' : '0'}</b></div>
                                     <div className="flex justify-between"><span>BMI ({'>'}35):</span> <b>{data.imc > 35 ? '+1' : '0'}</b></div>
@@ -1023,7 +621,7 @@ const RiskScales: React.FC = () => {
                                 <span className="text-xs font-bold">{data.imc >= 35 ? '+1' : '0'}</span>
                             </div>
                         </div>
-                        <div className="mt-4 p-3 rounded-lg border bg-slate-50 text-[10px]">
+                        <div className="mt-4 p-3 rounded-lg border bg-slate-50 text-xs">
                             <p className="font-bold border-b mb-1 pb-1">Interpretación (Riesgo ETV a 6 meses):</p>
                             <p>• 0 pts: Bajo (0.3 - 0.8%)</p>
                             <p>• 1-2 pts: Intermedio (1.8 - 2.0%)</p>
@@ -1076,10 +674,10 @@ const RiskScales: React.FC = () => {
                                 >
                                     <div className="flex justify-between items-center">
                                         <div>
-                                            <h5 className="text-xs font-bold uppercase tracking-tight">{item.t}</h5>
-                                            <p className={`text-[10px] mt-0.5 ${currentMets === item.v ? 'text-blue-100' : 'text-gray-500'}`}>{item.d}</p>
+                                            <h5 className="text-xs font-bold">{item.t}</h5>
+                                            <p className={`text-xs mt-0.5 ${currentMets === item.v ? 'text-blue-100' : 'text-gray-500'}`}>{item.d}</p>
                                         </div>
-                                        <span className={`text-lg font-black ml-4 ${currentMets === item.v ? 'text-white' : 'text-clinical-navy'}`}>{item.v}</span>
+                                        <span className={`text-lg font-semibold ml-4 ${currentMets === item.v ? 'text-white' : 'text-clinical-navy'}`}>{item.v}</span>
                                     </div>
                                 </div>
                             ))}
@@ -1087,20 +685,20 @@ const RiskScales: React.FC = () => {
 
                         {data.mets_method !== 'manual' && (
                             <div className="p-3 bg-slate-50 rounded-lg border border-dashed border-slate-300">
-                                <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Fuentes detectadas:</p>
+                                <p className="text-xs font-bold text-slate-500 mb-1">Fuentes detectadas:</p>
                                 <div className="space-y-1">
-                                    <div className="flex justify-between text-[10px]">
+                                    <div className="flex justify-between text-xs">
                                         <span>Estado Funcional ({data.functional_status}):</span>
                                         <span className="font-bold">{data.functional_status === 'independent' ? '4 METs' : data.functional_status === 'partial' ? '3 METs' : '1 MET'}</span>
                                     </div>
                                     {data.icc && (
-                                        <div className="flex justify-between text-[10px] text-red-600">
+                                        <div className="flex justify-between text-xs text-red-600">
                                             <span>NYHA {data.icc_nyha}:</span>
                                             <span className="font-bold">Penalización</span>
                                         </div>
                                     )}
                                     {data.neumo_o2 && (
-                                        <div className="flex justify-between text-[10px] text-red-600">
+                                        <div className="flex justify-between text-xs text-red-600">
                                             <span>Uso de O2:</span>
                                             <span className="font-bold">Penalización</span>
                                         </div>
@@ -1137,10 +735,10 @@ const RiskScales: React.FC = () => {
                                 className={`p-2 rounded-lg border cursor-pointer transition-all ${score === item.v ? 'bg-clinical-navy border-clinical-navy text-white' : 'bg-white hover:bg-slate-50'}`}
                             >
                                 <div className="flex items-center justify-between gap-3">
-                                    <span className={`text-lg font-black ${score === item.v ? 'text-white' : 'text-clinical-navy'}`}>{item.v}</span>
+                                    <span className={`text-lg font-semibold ${score === item.v ? 'text-white' : 'text-clinical-navy'}`}>{item.v}</span>
                                     <div className="flex-1">
-                                        <h5 className="text-xs font-bold leading-tight uppercase tracking-tight">{item.t}</h5>
-                                        <p className={`text-[10px] leading-tight mt-0.5 ${score === item.v ? 'text-blue-100' : 'text-gray-500'}`}>{item.d}</p>
+                                        <h5 className="text-xs font-bold leading-tight">{item.t}</h5>
+                                        <p className={`text-xs leading-tight mt-0.5 ${score === item.v ? 'text-blue-100' : 'text-gray-500'}`}>{item.d}</p>
                                     </div>
                                     {score === item.v && <Check size={16} />}
                                 </div>
@@ -1196,9 +794,9 @@ const RiskScales: React.FC = () => {
                                 <span className={`text-3xl font-bold ${data.vienna_cats_total >= 8 ? 'text-red-600' : 'text-clinical-navy'}`}>
                                     {data.vienna_cats_total}%
                                 </span>
-                                <p className="text-[10px] uppercase text-gray-400 mt-1">Probabilidad ETV acumulada a 6 meses</p>
+                                <p className="text-xs text-gray-400 mt-1">Probabilidad ETV acumulada a 6 meses</p>
                                 {data.vienna_cats_total >= 8 && (
-                                    <div className="mt-2 p-2 bg-red-50 text-red-800 text-[10px] font-bold rounded">
+                                    <div className="mt-2 p-2 bg-red-50 text-red-800 text-xs font-bold rounded">
                                         Considere Tromboprofilaxis Primaria
                                     </div>
                                 )}
@@ -1238,7 +836,7 @@ const RiskScales: React.FC = () => {
                                             <span className="text-xs font-bold text-gray-400">+{c.points}</span>
                                         </div>
                                         <div className="flex items-center gap-2 mt-1">
-                                            <span className="text-[9px] uppercase tracking-wide text-gray-400 bg-white px-1 rounded border">{c.source}</span>
+                                            <span className="text-xs tracking-wide text-gray-400 bg-white px-1 rounded border">{c.source}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1251,7 +849,7 @@ const RiskScales: React.FC = () => {
 
         return (
             <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
-                <div className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl animate-scaleIn">
+                <div className="bg-white rounded-xl w-full max-w-lg max-h-[90dvh] flex flex-col shadow-2xl">
                     <div className="bg-clinical-navy p-4 flex justify-between items-center text-white shrink-0 rounded-t-xl">
                         <div>
                             <h3 className="font-bold flex items-center gap-2 text-lg"><Search size={20} /> {title}</h3>
@@ -1278,14 +876,10 @@ const RiskScales: React.FC = () => {
         <div className="space-y-4">
             {selectedScale && <AuditModal />}
 
-            <div className="flex items-center gap-2 mb-2 px-1">
-                <ClipboardCheck className="text-clinical-navy" size={20} />
-                <h2 className="text-lg font-bold text-slate-800">Escalas y Riesgo</h2>
-            </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-8">
 
                 {/* SECTION: GENERAL & SPECIALTY */}
-                <div className="col-span-full text-[10px] font-black text-slate-400 mb-1 tracking-widest uppercase px-1">Escalas Generales</div>
+                <div className="col-span-full text-xs font-semibold text-slate-400 mb-1 px-1">Escalas Generales</div>
 
                 {/* ASA - Full Width */}
                 <ScaleCard
@@ -1298,7 +892,7 @@ const RiskScales: React.FC = () => {
                 >
                     <div className="relative">
                         <div className="w-full p-2.5 bg-blue-50/50 border border-blue-100 rounded-xl text-center shadow-inner">
-                            <span className="text-2xl font-black text-blue-900 leading-none">{watch('asa')}</span>
+                            <span className="text-2xl font-semibold text-blue-900 leading-none">{watch('asa')}</span>
                         </div>
                     </div>
                 </ScaleCard>
@@ -1314,12 +908,12 @@ const RiskScales: React.FC = () => {
                 >
                     <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-3">
-                            <div className="w-14 p-2 bg-blue-50 border border-blue-200 rounded-xl text-center font-black text-lg text-blue-900">
+                            <div className="w-14 p-2 bg-blue-50 border border-blue-200 rounded-xl text-center font-semibold text-lg text-blue-900">
                                 {watch('caprini')}
                             </div>
                             <div>
-                                <span className="text-[10px] text-gray-500 block uppercase font-bold tracking-tighter">Puntos Totales</span>
-                                <span className={`text-[11px] font-black ${watch('caprini') >= 5 ? 'text-red-600' : 'text-slate-700'}`}>
+                                <span className="text-xs text-gray-500 block font-bold">Puntos Totales</span>
+                                <span className={`text-xs font-semibold ${watch('caprini') >= 5 ? 'text-red-600' : 'text-slate-700'}`}>
                                     {watch('caprini') >= 5 ? 'ALTO RIESGO' : watch('caprini') >= 3 ? 'MODERADO' : 'BAJO'}
                                 </span>
                             </div>
@@ -1328,7 +922,7 @@ const RiskScales: React.FC = () => {
                     <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setSelectedScale('caprini'); }}
-                        className="relative z-20 w-full py-1.5 bg-white border border-clinical-navy/20 text-clinical-navy hover:bg-blue-50 text-[10px] font-black rounded-lg flex items-center justify-center gap-2 transition-colors"
+                        className="relative z-20 w-full py-1.5 bg-white border border-clinical-navy/20 text-clinical-navy hover:bg-blue-50 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors"
                     >
                         <AlertCircle size={12} />
                         Abrir Checklist Completo
@@ -1352,8 +946,8 @@ const RiskScales: React.FC = () => {
                             className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-clinical-navy"
                         />
                         <div className="flex justify-between items-center mt-2">
-                            <span className="text-lg font-black text-clinical-navy">{watch('fragilidad_score') || 1}</span>
-                            <span className={`text-[8px] font-black px-1.5 py-0.5 rounded leading-none
+                            <span className="text-lg font-semibold text-clinical-navy">{watch('fragilidad_score') || 1}</span>
+                            <span className={`text-xs font-semibold px-1.5 py-0.5 rounded leading-none
                                              ${(watch('fragilidad_score') || 1) <= 3 ? 'bg-green-100 text-green-800' :
                                     (watch('fragilidad_score') || 1) <= 6 ? 'bg-amber-100 text-amber-800' :
                                         'bg-red-100 text-red-800'}`}>
@@ -1375,10 +969,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('mets', e)}
                 >
                     <div className="text-center">
-                        <div className="bg-white border text-xl font-black rounded-lg py-1 px-2 text-clinical-navy mb-1.5 border-gray-100">
+                        <div className="bg-white border text-xl font-semibold rounded-lg py-1 px-2 text-clinical-navy mb-1.5 border-gray-100">
                             {watch('mets_estimated') || 4}
                         </div>
-                        <span className={`text-[8px] font-black px-1.5 py-0.5 rounded
+                        <span className={`text-xs font-semibold px-1.5 py-0.5 rounded
                                          ${(watch('mets_estimated') || 4) >= 10 ? 'bg-green-100 text-green-800' :
                                 (watch('mets_estimated') || 4) >= 4 ? 'bg-amber-100 text-amber-800' :
                                     'bg-red-100 text-red-800'}`}>
@@ -1390,7 +984,7 @@ const RiskScales: React.FC = () => {
                 </ScaleCard>
 
                 {/* SECTION: CARDIOVASCULAR */}
-                <div className="col-span-full text-[10px] font-black text-slate-400 mb-1 mt-4 tracking-widest uppercase px-1">Riesgo Cardiovascular</div>
+                <div className="col-span-full text-xs font-semibold text-slate-400 mb-1 mt-4 px-1">Riesgo Cardiovascular</div>
 
                 {/* LEE (RCRI) */}
                 <ScaleCard
@@ -1402,8 +996,8 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('lee', e)}
                 >
                     <div className="text-center">
-                        <span className="text-2xl font-black text-clinical-navy">{watch('lee')}</span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">Clase I-IV</p>
+                        <span className="text-2xl font-semibold text-clinical-navy">{watch('lee')}</span>
+                        <p className="text-xs text-gray-400 font-bold">Clase I-IV</p>
                     </div>
                 </ScaleCard>
 
@@ -1417,8 +1011,8 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('goldman', e)}
                 >
                     <div className="text-center">
-                        <span className="text-2xl font-black text-clinical-navy">{watch('goldman')}</span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">Clase I-IV</p>
+                        <span className="text-2xl font-semibold text-clinical-navy">{watch('goldman')}</span>
+                        <p className="text-xs text-gray-400 font-bold">Clase I-IV</p>
                     </div>
                 </ScaleCard>
 
@@ -1432,8 +1026,8 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('detsky', e)}
                 >
                     <div className="text-center">
-                        <span className="text-2xl font-black text-clinical-navy">{watch('detsky')}</span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">Clase I-III</p>
+                        <span className="text-2xl font-semibold text-clinical-navy">{watch('detsky')}</span>
+                        <p className="text-xs text-gray-400 font-bold">Clase I-III</p>
                     </div>
                 </ScaleCard>
 
@@ -1447,10 +1041,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('gupta', e)}
                 >
                     <div className="text-center flex flex-col items-center justify-center">
-                        <span className={`text-xl font-black ${(watch('gupta') || 0) > 1 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                        <span className={`text-xl font-semibold ${(watch('gupta') || 0) > 1 ? 'text-red-600' : 'text-clinical-navy'}`}>
                             {watch('gupta') || 0}%
                         </span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">IAM/Paro 30d</p>
+                        <p className="text-xs text-gray-400 font-bold">IAM/Paro 30d</p>
                     </div>
                 </ScaleCard>
 
@@ -1464,12 +1058,12 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('nsqip', e)}
                 >
                     <div className="text-center flex flex-col items-center justify-center">
-                        <span className={`text-xl font-black ${(watch('nsqip_total') || 0) >= 10 ? 'text-red-600' :
+                        <span className={`text-xl font-semibold ${(watch('nsqip_total') || 0) >= 10 ? 'text-red-600' :
                             (watch('nsqip_total') || 0) >= 3 ? 'text-amber-600' : 'text-clinical-navy'
                             }`}>
                             {watch('nsqip_total') || 0}%
                         </span>
-                        <p className={`text-[9px] font-black uppercase ${(watch('nsqip_total') || 0) >= 10 ? 'text-red-600' :
+                        <p className={`text-xs font-semibold ${(watch('nsqip_total') || 0) >= 10 ? 'text-red-600' :
                             (watch('nsqip_total') || 0) >= 3 ? 'text-amber-600' : 'text-gray-400'
                             }`}>
                             {watch('nsqip_riesgo') || 'Bajo'}
@@ -1487,18 +1081,18 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('duke', e)}
                 >
                     <div className="text-center flex flex-col items-center justify-center">
-                        <span className={`text-[11px] font-black tracking-tight ${watch('duke_resultado') === 'Definitivo' ? 'text-red-600 animate-pulse' :
+                        <span className={`text-xs font-semibold ${watch('duke_resultado') === 'Definitivo' ? 'text-red-600' :
                             watch('duke_resultado') === 'Posible' ? 'text-amber-600' : 'text-clinical-navy'
                             }`}>
                             {watch('duke_resultado') || 'Rechazado'}
                         </span>
-                        <p className="text-[8px] text-gray-400 font-bold uppercase">Criterios</p>
+                        <p className="text-xs text-gray-400 font-bold">Criterios</p>
                     </div>
                 </ScaleCard>
 
                 {/* CHA2DS2-VASc */}
                 <ScaleCard
-                    label="CHA₂DS₂-VASc"
+                    label="CHA₂DS₂-VA · VASc"
                     desc="ECV FA"
                     autoCalc={true}
                     onClick={() => setSelectedScale('cha2ds2vasc')}
@@ -1506,10 +1100,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('cha2ds2vasc', e)}
                 >
                     <div className="text-center">
-                        <span className={`text-xl font-black ${(watch('cha2ds2vasc') || 0) >= 2 ? 'text-red-600' : 'text-clinical-navy'}`}>
-                            {watch('cha2ds2vasc') || 0}
+                        <span className={`text-xl font-semibold ${(watch('cha2ds2va') ?? 0) >= 2 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                            {watch('cha2ds2va') ?? 0} · {watch('cha2ds2vasc') || 0}
                         </span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase">Puntos</p>
+                        <p className="text-xs text-gray-400 font-bold">VA · VASc</p>
                     </div>
                 </ScaleCard>
 
@@ -1525,13 +1119,13 @@ const RiskScales: React.FC = () => {
                     >
                         <div className="text-center flex items-center justify-center gap-4">
                             <div>
-                                <span className={`text-xl font-black ${(watch('vrc_total') || 0) >= 4 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                                <span className={`text-xl font-semibold ${(watch('vrc_total') || 0) >= 4 ? 'text-red-600' : 'text-clinical-navy'}`}>
                                     {watch('vrc_total') !== -1 ? watch('vrc_total') : '-'}
                                 </span>
-                                <p className="text-[9px] text-gray-400 uppercase font-bold">Puntos</p>
+                                <p className="text-xs text-gray-400 font-bold">Puntos</p>
                             </div>
                             <div className="h-8 w-px bg-gray-100" />
-                            <p className={`text-[11px] font-black uppercase ${(watch('vrc_total') || 0) >= 4 ? 'text-red-600' : 'text-green-600'}`}>
+                            <p className={`text-xs font-semibold ${(watch('vrc_total') || 0) >= 4 ? 'text-red-600' : 'text-green-600'}`}>
                                 {watch('vrc_riesgo') || 'Bajo'}
                             </p>
                         </div>
@@ -1539,7 +1133,7 @@ const RiskScales: React.FC = () => {
                 )}
 
                 {/* SECTION: MULTISYSTEM & ONCO */}
-                <div className="col-span-full text-[10px] font-black text-slate-400 mb-1 mt-4 tracking-widest uppercase px-1">Otras Escalas</div>
+                <div className="col-span-full text-xs font-semibold text-slate-400 mb-1 mt-4 px-1">Otras Escalas</div>
 
                 {/* STOP-BANG */}
                 <ScaleCard
@@ -1551,10 +1145,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('stopBang', e)}
                 >
                     <div className="text-center">
-                        <span className={`text-xl font-black ${(watch('stopbang_total') || 0) >= 5 ? 'text-red-600' : (watch('stopbang_total') || 0) >= 3 ? 'text-amber-600' : 'text-clinical-navy'}`}>
+                        <span className={`text-xl font-semibold ${(watch('stopbang_total') || 0) >= 5 ? 'text-red-600' : (watch('stopbang_total') || 0) >= 3 ? 'text-amber-600' : 'text-clinical-navy'}`}>
                             {watch('stopbang_total') || 0}
                         </span>
-                        <p className={`text-[9px] font-black uppercase ${(watch('stopbang_total') || 0) >= 5 ? 'text-red-600' : (watch('stopbang_total') || 0) >= 3 ? 'text-amber-600' : 'text-gray-400'}`}>
+                        <p className={`text-xs font-semibold ${(watch('stopbang_total') || 0) >= 5 ? 'text-red-600' : (watch('stopbang_total') || 0) >= 3 ? 'text-amber-600' : 'text-gray-400'}`}>
                             {(watch('stopbang_total') || 0) >= 5 ? 'Alto' : (watch('stopbang_total') || 0) >= 3 ? 'Inter' : 'Bajo'}
                         </p>
                     </div>
@@ -1570,10 +1164,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('hasbled', e)}
                 >
                     <div className="text-center">
-                        <span className={`text-xl font-black ${(watch('hasbled') || 0) >= 3 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                        <span className={`text-xl font-semibold ${(watch('hasbled') || 0) >= 3 ? 'text-red-600' : 'text-clinical-navy'}`}>
                             {watch('hasbled') || 0}
                         </span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase">Puntos</p>
+                        <p className="text-xs text-gray-400 font-bold">Puntos</p>
                     </div>
                 </ScaleCard>
 
@@ -1588,10 +1182,10 @@ const RiskScales: React.FC = () => {
                         onToggleAuth={(e) => toggleAuth('khorana', e)}
                     >
                         <div className="text-center">
-                            <span className={`text-xl font-black ${data.khorana_total >= 3 ? 'text-red-600' : data.khorana_total >= 1 ? 'text-amber-600' : 'text-clinical-navy'}`}>
+                            <span className={`text-xl font-semibold ${data.khorana_total >= 3 ? 'text-red-600' : data.khorana_total >= 1 ? 'text-amber-600' : 'text-clinical-navy'}`}>
                                 {data.khorana_total || 0}
                             </span>
-                            <p className={`text-[9px] font-black uppercase ${data.khorana_total >= 3 ? 'text-red-600' : data.khorana_total >= 1 ? 'text-amber-600' : 'text-gray-400'}`}>
+                            <p className={`text-xs font-semibold ${data.khorana_total >= 3 ? 'text-red-600' : data.khorana_total >= 1 ? 'text-amber-600' : 'text-gray-400'}`}>
                                 {data.khorana_riesgo || 'Bajo'}
                             </p>
                         </div>
@@ -1609,10 +1203,10 @@ const RiskScales: React.FC = () => {
                         onToggleAuth={(e) => toggleAuth('vienna_cats', e)}
                     >
                         <div className="text-center">
-                            <span className={`text-xl font-black ${(data.vienna_cats_total || 0) >= 8 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                            <span className={`text-xl font-semibold ${(data.vienna_cats_total || 0) >= 8 ? 'text-red-600' : 'text-clinical-navy'}`}>
                                 {data.vienna_cats_total || 0}%
                             </span>
-                            <p className={`text-[9px] font-black uppercase ${(data.vienna_cats_total || 0) >= 8 ? 'text-red-600' : 'text-gray-400'}`}>
+                            <p className={`text-xs font-semibold ${(data.vienna_cats_total || 0) >= 8 ? 'text-red-600' : 'text-gray-400'}`}>
                                 {data.vienna_cats_risk || 'Sin Riesgo'}
                             </p>
                         </div>

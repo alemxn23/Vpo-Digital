@@ -6,13 +6,9 @@ import {
 } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 
-// ─── Suscripción mensual ilimitada ─────────────────────────────────────────
-// TODO: reemplazar con el Price ID real (modo "recurring") creado en el Dashboard
-// de Stripe. Ver README / instrucciones de despliegue para el paso a paso.
-// Mientras diga "REPLACE_WITH", la tarjeta de suscripción se muestra deshabilitada
-// para no ofrecer un cobro que en realidad no puede procesarse.
-const MONTHLY_UNLIMITED_PRICE_ID = 'price_REPLACE_WITH_YOUR_MONTHLY_PRICE_ID';
-const MONTHLY_UNLIMITED_PRICE_MXN = 699; // Solo para mostrar en la UI — debe coincidir con el precio configurado en Stripe.
+import {
+    MONTHLY_UNLIMITED_PRICE_ID, MONTHLY_UNLIMITED_PRICE_MXN,
+    SINGLE_VPO_PRICE_ID, SINGLE_VPO_PRICE_MXN, PRO_PRICE_ID, PRO_PRICE_MXN, isConfiguredPrice, FREE_VPOS_PER_MONTH, freeUsedThisMonth } from '../config/pricing';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -28,6 +24,9 @@ interface Profile {
     paid_credits: number;
     free_vpos_used_today: number;
     plan_type: string;
+    unlimited_until?: string | null;
+    plan_pro?: boolean;
+    stripe_subscription_id?: string | null;
     last_vpo_date: string | null;
 }
 
@@ -121,9 +120,29 @@ const PackageCard: React.FC<{
 const SubscriptionCard: React.FC<{
     loading: string | null;
     onSubscribe: () => void;
-}> = ({ loading, onSubscribe }) => {
-    const isLoading = loading === 'subscription';
-    const isConfigured = !MONTHLY_UNLIMITED_PRICE_ID.includes('REPLACE_WITH');
+    priceId?: string;
+    priceMxn?: number;
+    title?: string;
+    subtitle?: string;
+    badge?: string;
+    detail?: string;
+    loadingKey?: string;
+    dark?: boolean;
+    cta?: string;
+}> = ({
+    loading, onSubscribe,
+    priceId = MONTHLY_UNLIMITED_PRICE_ID,
+    priceMxn = MONTHLY_UNLIMITED_PRICE_MXN,
+    title = 'Suscripción Mensual',
+    subtitle = 'VPOs ilimitados todo el mes',
+    badge = 'Ideal para uso frecuente',
+    detail = 'Reportes ilimitados, sin contar créditos',
+    loadingKey = 'subscription',
+    dark = false,
+    cta = 'Suscribirme',
+}) => {
+    const isLoading = loading === loadingKey;
+    const isConfigured = isConfiguredPrice(priceId);
 
     return (
         <button
@@ -131,24 +150,26 @@ const SubscriptionCard: React.FC<{
             disabled={loading !== null || !isConfigured}
             className={`
                 relative w-full text-left rounded-2xl border-2 p-5 transition-all duration-300 group
-                border-emerald-500 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-xl shadow-emerald-600/25
+                ${dark
+                    ? 'border-slate-700 bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-xl shadow-slate-900/25'
+                    : 'border-emerald-500 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-xl shadow-emerald-600/25'}
                 ${!isConfigured ? 'opacity-60 cursor-not-allowed' : loading !== null ? 'opacity-70 cursor-not-allowed' : 'hover:brightness-110 cursor-pointer active:scale-[0.98]'}
             `}
         >
             <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border bg-amber-400 text-amber-900 border-amber-300">
-                Ideal para uso frecuente
+                {badge}
             </span>
 
             <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                     <InfinityIcon size={22} />
                     <div>
-                        <p className="font-black text-base leading-tight text-white">Suscripción Mensual</p>
-                        <p className="text-[11px] font-bold text-emerald-100">VPOs ilimitados todo el mes</p>
+                        <p className="font-black text-base leading-tight text-white">{title}</p>
+                        <p className="text-[11px] font-bold text-emerald-100">{subtitle}</p>
                     </div>
                 </div>
                 <div className="text-right">
-                    <p className="text-2xl font-black leading-none text-white">${MONTHLY_UNLIMITED_PRICE_MXN}</p>
+                    <p className="text-2xl font-black leading-none text-white">${priceMxn.toLocaleString('es-MX')}</p>
                     <p className="text-[10px] font-bold uppercase text-emerald-100">MXN / mes</p>
                 </div>
             </div>
@@ -157,18 +178,33 @@ const SubscriptionCard: React.FC<{
                 <div className="flex items-center gap-1.5">
                     <FileText size={14} className="text-emerald-100" />
                     <span className="text-xs font-bold text-emerald-50">
-                        {isConfigured ? 'Reportes ilimitados, sin contar créditos' : 'Próximamente'}
+                        {isConfigured ? detail : 'Próximamente'}
                     </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] font-black px-3 py-1.5 rounded-lg bg-white/20 text-white group-hover:bg-white/30">
                     {isLoading
                         ? <><Loader2 size={14} className="animate-spin" /> Cargando...</>
-                        : <><CreditCard size={14} /> Suscribirme</>
+                        : <><CreditCard size={14} /> {cta}</>
                     }
                 </div>
             </div>
         </button>
     );
+};
+
+// ─── Checkout helper ─────────────────────────────────────────────────────────
+// Devuelve la URL a la que hay que ir (checkout, o el portal de Stripe cuando se
+// cambia entre Mensual y Pro) o el mensaje del servidor (p. ej. "Ya tienes este plan").
+type CheckoutResult = { url?: string; message?: string; switched?: boolean };
+const requestCheckout = async (body: Record<string, unknown>): Promise<CheckoutResult> => {
+    if (!supabase) return {};
+    const { data, error } = await supabase.functions.invoke('create-checkout-session', { body });
+    if (!error && data?.url) return { url: data.url, switched: data.switched === true };
+    try {
+        const payload = await (error as any)?.context?.json?.();
+        if (payload?.error) return { message: payload.error };
+    } catch { /* respuesta sin JSON */ }
+    return {};
 };
 
 // ─── Main Modal ──────────────────────────────────────────────────────────────
@@ -177,6 +213,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
     const [loading, setLoading] = useState<string | null>(null);
     const [profile, setProfile] = useState<Profile | null>(null);
     const [isVIP, setIsVIP] = useState(false);
+    const [isPro, setIsPro] = useState(false);
     const [tab, setTab] = useState<'status' | 'buy'>('buy');
 
     useEffect(() => {
@@ -195,12 +232,13 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
             const { data } = await supabase
                 .from('profiles')
-                .select('id, paid_credits, free_vpos_used_today, plan_type, last_vpo_date')
+                .select('id, paid_credits, free_vpos_used_today, plan_type, unlimited_until, plan_pro, last_vpo_date, stripe_subscription_id')
                 .eq('id', user.id)
                 .single();
 
             if (data) setProfile(data);
             setIsVIP(data?.plan_type === 'unlimited');
+            setIsPro(data?.plan_pro === true);
         } catch (err) {
             console.error('Error fetching profile:', err);
         }
@@ -217,22 +255,15 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
         try {
             // Intentar Edge Function primero (si está desplegada y supabase existe)
-            if (supabase) {
-                const { data, error } = await supabase.functions.invoke('create-checkout-session', {
-                    // Sólo se manda el priceId: créditos y modo los resuelve el servidor
-                    // contra supabase/functions/_shared/stripe-catalog.ts (nunca confiar en el cliente).
-                    body: {
-                        priceId,
-                        successUrl: `${window.location.origin}/?success=true`,
-                        cancelUrl: `${window.location.origin}/?canceled=true`,
-                    }
-                });
-
-                if (!error && data?.url) {
-                    window.location.href = data.url;
-                    return;
-                }
-            }
+            // Sólo se manda el priceId: créditos y modo los resuelve el servidor
+            // contra supabase/functions/_shared/stripe-catalog.ts (nunca confiar en el cliente).
+            const result = await requestCheckout({
+                priceId,
+                successUrl: `${window.location.origin}/?success=true`,
+                cancelUrl: `${window.location.origin}/?canceled=true`,
+            });
+            if (result.url) { window.location.href = result.url; return; }
+            if (result.message) { alert(result.message); return; }
 
             // Fallback: abrir Payment Link directo de Stripe con identity
             const link = paymentLinks[priceId];
@@ -248,39 +279,43 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                 const clientRef = profile?.id ? `?client_reference_id=${profile.id}` : '';
                 window.open(`${link}${clientRef}`, '_blank');
             } else {
-                alert('Ocurrió un error. Contacta soporte: mcfidel98@gmail.com');
+                alert('Ocurrió un error. Contacta soporte: novolutionlabs@gmail.com');
             }
         } finally {
             setLoading(null);
         }
     };
 
-    const handleSubscribe = async () => {
-        if (MONTHLY_UNLIMITED_PRICE_ID.includes('REPLACE_WITH')) {
-            alert('La suscripción mensual aún no está configurada. Contacta soporte: mcfidel98@gmail.com');
+    const handleSubscribe = async (priceId: string = MONTHLY_UNLIMITED_PRICE_ID, loadingKey: string = 'subscription') => {
+        if (!isConfiguredPrice(priceId)) {
+            alert('Este plan aún no está configurado. Contacta soporte: novolutionlabs@gmail.com');
             return;
         }
 
-        setLoading('subscription');
+        setLoading(loadingKey);
         try {
-            if (supabase) {
-                const { data, error } = await supabase.functions.invoke('create-checkout-session', {
-                    body: {
-                        priceId: MONTHLY_UNLIMITED_PRICE_ID,
-                        successUrl: `${window.location.origin}/?success=true`,
-                        cancelUrl: `${window.location.origin}/?canceled=true`,
-                    }
-                });
-
-                if (!error && data?.url) {
-                    window.location.href = data.url;
-                    return;
-                }
-            }
-            alert('No se pudo iniciar la suscripción. Contacta soporte: mcfidel98@gmail.com');
+            const result = await requestCheckout({
+                priceId,
+                successUrl: `${window.location.origin}/?success=true`,
+                cancelUrl: `${window.location.origin}/?canceled=true`,
+            });
+            if (result.url) { window.location.href = result.url; return; }
+            if (result.message) { alert(result.message); return; }
+            alert('No se pudo iniciar la suscripción. Contacta soporte: novolutionlabs@gmail.com');
         } catch (error) {
             console.error('Error creating subscription checkout:', error);
-            alert('No se pudo iniciar la suscripción. Contacta soporte: mcfidel98@gmail.com');
+            alert('No se pudo iniciar la suscripción. Contacta soporte: novolutionlabs@gmail.com');
+        } finally {
+            setLoading(null);
+        }
+    };
+
+    const handleManage = async () => {
+        setLoading('manage');
+        try {
+            const result = await requestCheckout({ action: 'portal', returnUrl: `${window.location.origin}/` });
+            if (result.url) { window.location.href = result.url; return; }
+            alert(result.message ?? 'No se pudo abrir tu suscripción. Escríbenos: novolutionlabs@gmail.com');
         } finally {
             setLoading(null);
         }
@@ -288,10 +323,13 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
     if (!isOpen) return null;
 
-    const freeUsed = profile?.free_vpos_used_today ?? 0;
+    const todayMx = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+    const freeUsed = freeUsedThisMonth(profile?.last_vpo_date, profile?.free_vpos_used_today, todayMx);
     const paidCredits = profile?.paid_credits ?? 0;
-    const hasFreeToday = freeUsed < 2;
-    const freeRemaining = Math.max(0, 2 - freeUsed);
+    const hasFreeToday = freeUsed < FREE_VPOS_PER_MONTH;
+    const freeRemaining = Math.max(0, FREE_VPOS_PER_MONTH - freeUsed);
+    // Suscripción pagada con Stripe (un VIP otorgado por admin no tiene una).
+    const hasStripeSub = isVIP && !!profile?.stripe_subscription_id;
 
     return (
         <div
@@ -384,13 +422,23 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                 <div>
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Plan Activo</p>
                                     <p className="text-lg font-black text-slate-800 leading-tight">
-                                        {isVIP ? 'Desarrollador VIP' : profile?.plan_type === 'unlimited' ? 'Ilimitado' : 'Estándar'}
+                                        {isVIP ? 'Plan ilimitado' : profile?.unlimited_until && new Date(profile.unlimited_until) > new Date() ? `Ilimitado hasta el ${new Date(profile.unlimited_until).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}` : 'Estándar'}
                                     </p>
                                     <p className="text-[11px] text-slate-500 font-medium">
-                                        {isVIP ? 'Acceso completo de desarrollador' : 'Créditos por VPO generado'}
+                                        {isVIP ? 'VPOs ilimitadas, sin contar créditos' : 'Créditos por VPO generado'}
                                     </p>
                                 </div>
                             </div>
+
+                            {hasStripeSub && (
+                                <button
+                                    onClick={handleManage}
+                                    disabled={loading !== null}
+                                    className="w-full rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-clinical-navy hover:bg-slate-50 disabled:opacity-60"
+                                >
+                                    {loading === 'manage' ? 'Abriendo…' : 'Administrar suscripción: tarjeta, recibos o cancelar'}
+                                </button>
+                            )}
 
                             {/* Stats grid */}
                             <div className="grid grid-cols-2 gap-3">
@@ -423,10 +471,10 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                         <Gift size={18} className="text-white" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-black text-emerald-800">2 VPOs gratuitos cada día</p>
+                                        <p className="text-sm font-black text-emerald-800">{FREE_VPOS_PER_MONTH} VPOs gratis cada mes</p>
                                         <p className="text-[11px] text-emerald-700 mt-0.5 leading-relaxed">
-                                            Cada día recibes <strong>2 VPOs de cortesía</strong> para generar un reporte clínico sin costo.
-                                            Esta cortesía <strong>no es acumulable</strong> — se reinicia diariamente y no se guarda si no se usa.
+                                            Cada mes tienes <strong>{FREE_VPOS_PER_MONTH} VPOs de cortesía</strong> sin costo.
+                                            No se acumulan: el contador se reinicia el día 1 de cada mes.
                                         </p>
                                     </div>
                                 </div>
@@ -463,9 +511,9 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                             <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4">
                                 <span className="text-2xl shrink-0">🎁</span>
                                 <div>
-                                    <p className="text-[12px] font-black text-amber-800">2 VPOs gratis al día — sin acumular</p>
+                                    <p className="text-[12px] font-black text-amber-800">{FREE_VPOS_PER_MONTH} VPOs gratis al mes, sin acumular</p>
                                     <p className="text-[11px] text-amber-700 leading-relaxed">
-                                        Cada día tienes <strong>2 cortesías</strong> para generar un reporte sin costo.
+                                        Cada mes tienes <strong>{FREE_VPOS_PER_MONTH} cortesías</strong> sin costo.
                                         Adquiere créditos para generar múltiples VPOs sin restricciones.
                                     </p>
                                 </div>
@@ -492,33 +540,63 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                             {/* Package cards */}
                             <div className="space-y-3 mt-1">
                                 {!isVIP && (
-                                    <SubscriptionCard loading={loading} onSubscribe={handleSubscribe} />
+                                    <SubscriptionCard loading={loading} onSubscribe={() => handleSubscribe()} />
                                 )}
-                                <PackageCard
-                                    emoji="⚡"
-                                    title="Paquete Starter"
-                                    credits={5}
-                                    price={250}
-                                    priceId="price_1T4HWkKtp6JiUcWzTNSg9D8h"
-                                    loading={loading}
-                                    onBuy={handleBuy}
-                                />
-                                <PackageCard
-                                    emoji="🚀"
-                                    title="Paquete Pro"
-                                    credits={10}
-                                    price={400}
-                                    priceId="price_1T4HX1Ktp6JiUcWzb6Jm2Utk"
-                                    badge="Mejor Valor"
-                                    highlight={true}
-                                    loading={loading}
-                                    onBuy={handleBuy}
-                                />
+                                {!isPro && (
+                                    <SubscriptionCard
+                                        loading={loading}
+                                        onSubscribe={() => handleSubscribe(PRO_PRICE_ID, 'plan_pro')}
+                                        priceId={PRO_PRICE_ID}
+                                        priceMxn={PRO_PRICE_MXN}
+                                        title="Plan Pro"
+                                        subtitle="Ilimitado, PDF solo con tus logos"
+                                        badge={hasStripeSub ? 'Cambia tu plan' : 'Para tu expediente'}
+                                        detail={hasStripeSub ? 'Pagas solo la diferencia de este mes' : 'Se guarda solo en tu Drive, con historial'}
+                                        cta={hasStripeSub ? 'Cambiar a Pro' : 'Suscribirme'}
+                                        loadingKey="plan_pro"
+                                        dark
+                                    />
+                                )}
+                                {isConfiguredPrice(SINGLE_VPO_PRICE_ID) ? (
+                                    <PackageCard
+                                        emoji="📄"
+                                        title="VPO suelta"
+                                        credits={1}
+                                        price={SINGLE_VPO_PRICE_MXN}
+                                        priceId={SINGLE_VPO_PRICE_ID}
+                                        loading={loading}
+                                        onBuy={handleBuy}
+                                    />
+                                ) : (
+                                    <>
+                                        {/* Paquetes vigentes en Stripe hasta que exista el precio de VPO suelta */}
+                                        <PackageCard
+                                            emoji="⚡"
+                                            title="Paquete Starter"
+                                            credits={5}
+                                            price={250}
+                                            priceId="price_1T4HWkKtp6JiUcWzTNSg9D8h"
+                                            loading={loading}
+                                            onBuy={handleBuy}
+                                        />
+                                        <PackageCard
+                                            emoji="🚀"
+                                            title="Paquete Pro"
+                                            credits={10}
+                                            price={400}
+                                            priceId="price_1T4HX1Ktp6JiUcWzb6Jm2Utk"
+                                            badge="Mejor Valor"
+                                            highlight={true}
+                                            loading={loading}
+                                            onBuy={handleBuy}
+                                        />
+                                    </>
+                                )}
                             </div>
 
                             {!isVIP && (
                                 <p className="text-center text-[10px] text-slate-400 font-medium">
-                                    ¿Generas muchos VPOs al mes? La suscripción sale más a cuenta que comprar paquetes sueltos.
+                                    ¿Haces más de 3 VPOs al mes? La suscripción sale más a cuenta que comprarlas sueltas.
                                 </p>
                             )}
 

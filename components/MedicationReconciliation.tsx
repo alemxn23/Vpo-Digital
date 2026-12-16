@@ -6,13 +6,34 @@ import { MEDICATIONS_DB } from '../data/medications';
 import { fetchDrugSafetyInfo, FDASafetyInfo } from '../custom_services/OpenFDAClient';
 import { getMedicationRecommendation, MedicationRecommendation, calculateStressDose, formatStopWindow } from '../custom_services/PharmacologyEngine';
 import { searchOpenFDAMeds } from '../custom_services/UniversalSearchService';
-import { Shield, CloudOff, FileText, Database, Zap } from 'lucide-react';
-import { checkMedicationInteractions, InteractionResult } from '../custom_services/DDIClient';
-import { simulateAdminNotification } from '../custom_services/AdminNotificationService';
-import { searchEMAMeds } from '../custom_services/EMAClient';
+import { Shield, CloudOff, FileText, Database } from 'lucide-react';
+import { EMA_DATABASE } from '../data/ema_medications';
+import { matchScore, normalize } from '../utils/medSearch';
+import { MARCAS_MX } from '../data/marcasMx';
+
+// Nombres extra que encuentran un fármaco curado: sus keywords y sus marcas en México.
+const aliasesOf = (m: SelectedMed) => [...(m.keywords || []), ...(MARCAS_MX[m.id] || [])];
+
+// Genéricos en español (Cuadro Básico IMSS + complemento). Se cargan la primera vez
+// que se busca, para no pesar en la carga inicial. Ninguno trae protocolo perioperatorio.
+let genericosMx: Promise<SelectedMed[]> | null = null;
+const loadGenericosMx = () => genericosMx ??= import('../data/genericosMx').then(({ GENERICOS_MX }) =>
+    GENERICOS_MX.map(g => ({
+        id: `mx-${normalize(g.name).replace(/[^a-z0-9]+/g, '-')}`,
+        name: g.name,
+        category: 'No Clasificado',
+        keywords: [g.group],
+        source: g.origin === 'imss' ? 'Cuadro Básico IMSS' : 'Genérico',
+        action: 'adjust' as const,
+        alertLevel: 'yellow' as const,
+        daysPrior: 0,
+        instructions: `Fármaco no protocolizado en VPO (${g.group}). Defina la indicación perioperatoria.`,
+    })));
+import { useVpoValues } from '../hooks/useVpoValues';
 
 const MedicationReconciliation: React.FC = () => {
-    const { setValue, watch } = useFormContext<VPOData>();
+    const { setValue } = useFormContext<VPOData>();
+    const { watch } = useVpoValues();
     const selectedMeds = watch('selectedMeds') || [];
     const formData = watch();
 
@@ -22,9 +43,8 @@ const MedicationReconciliation: React.FC = () => {
 
     // API Search State
     const [apiResults, setApiResults] = useState<any[]>([]);
+    const [mxResults, setMxResults] = useState<SelectedMed[]>([]);
     const [isSearchingApi, setIsSearchingApi] = useState(false);
-    const [interactions, setInteractions] = useState<InteractionResult[]>([]);
-    const [isLoadingInteractions, setIsLoadingInteractions] = useState(false);
 
     const [activeModalMed, setActiveModalMed] = useState<{ med: SelectedMed, rec: MedicationRecommendation, fda?: FDASafetyInfo | null, loadingFda?: boolean, isChronic?: boolean, glp1EscalationPhase?: boolean, glp1GiSymptoms?: boolean, fdaWarning?: string, dose?: number } | null>(null);
     const [isBlackBoxOpen, setIsBlackBoxOpen] = useState(false);
@@ -153,99 +173,73 @@ const MedicationReconciliation: React.FC = () => {
 
     // ... (rest of component logic)
 
-    // Debounce for API
+    // Búsqueda única: la base curada local (incluye los fármacos europeos) responde
+    // al instante y tolera errores de dedo; la FDA se consulta siempre en paralelo
+    // y sus resultados aparecen debajo, sin clasificar.
     useEffect(() => {
+        if (searchTerm.length < 2) {
+            setFilteredMeds([]);
+            setApiResults([]);
+            setMxResults([]);
+            setIsSearchingApi(false);
+            return;
+        }
+        let cancelled = false;
         const delayDebounceFn = setTimeout(async () => {
-            if (searchTerm.length >= 2) {
-                // 1. Filter Local
-                const normalizeText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-                const searchNormalized = normalizeText(searchTerm);
+            const score = (m: SelectedMed) => Math.max(
+                matchScore(m.name, searchTerm),
+                ...aliasesOf(m).map(k => matchScore(k, searchTerm)),
+                matchScore(m.category || '', searchTerm) >= 2 ? 1 : 0,
+            );
+            const notSelected = (m: SelectedMed) => !selectedMeds.some(s => s.id === m.id);
+            const rank = (list: SelectedMed[]) => list
+                .map(m => ({ m, s: score(m) }))
+                .filter(x => x.s > 0 && notSelected(x.m))
+                .sort((x, y) => y.s - x.s || x.m.name.localeCompare(y.m.name))
+                .map(x => x.m);
 
-                const local = MEDICATIONS_DB.filter(m => {
-                    const nameNormalized = normalizeText(m.name);
-                    const matchesName = nameNormalized.includes(searchNormalized);
-                    const matchesCategory = normalizeText(m.category).includes(searchNormalized);
-                    const matchesKeyword = m.keywords?.some(k => normalizeText(k).includes(searchNormalized));
-                    return (matchesName || matchesCategory || matchesKeyword) && !selectedMeds.some(s => s.id === m.id);
-                });
-                setFilteredMeds(local);
+            const local = rank(MEDICATIONS_DB);
+            const european = rank(EMA_DATABASE)
+                .filter(m => !local.some(l => l.name === m.name))
+                .map(m => ({ ...m, source: 'EMA' as const }));
+            const curated = [...local, ...european];
+            setFilteredMeds(curated);
 
-                // 2. Search EMA & API (Universal Search)
-                if (searchTerm.length >= 3) {
-                    setIsSearchingApi(true);
-                    try {
-                        const [emaResults, fdaResults] = await Promise.all([
-                            searchEMAMeds(searchTerm),
-                            searchOpenFDAMeds(searchTerm)
-                        ]);
+            loadGenericosMx().then(all => {
+                if (cancelled) return;
+                const taken = new Set(curated.flatMap(m => [m.name, ...aliasesOf(m)]).map(normalize));
+                setMxResults(rank(all).filter(m => !taken.has(normalize(m.name))).slice(0, 15));
+            }).catch(console.error);
 
-                        // Merge & Filter Duplicates
-                        const uniqueEma = emaResults.filter(e => !local.some(l => l.name === e.name));
-
-                        const uniqueFda = fdaResults.filter(r =>
-                            !local.some(l => l.name.toLowerCase() === r.openfda.brand_name?.[0]?.toLowerCase()) &&
-                            !uniqueEma.some(e => e.name.toLowerCase() === r.openfda.brand_name?.[0]?.toLowerCase())
-                        );
-
-                        // Hack: Store EMA results in specific state or merge? 
-                        // For simplicity, we'll merge them into filteredMeds but mark them as source='EMA'
-                        // Actually, better to keep separate or use a flag.
-                        // Let's treat EMA matches as "High Confidence" and put them top of API list, or append to filteredMeds?
-                        // Appending to filteredMeds is safer for UI consistency.
-
-                        const emaSelectedMeds = uniqueEma.map(e => ({ ...e, source: 'EMA' }));
-                        setFilteredMeds(prev => [...prev, ...emaSelectedMeds]);
-
-                        setApiResults(uniqueFda);
-
-                    } catch (e) {
-                        console.error(e);
-                    } finally {
-                        setIsSearchingApi(false);
-                    }
-                } else {
-                    setApiResults([]);
-                }
-            } else {
-                setFilteredMeds([]);
+            if (searchTerm.length < 3) {
                 setApiResults([]);
-            }
-        }, 500);
-
-        return () => clearTimeout(delayDebounceFn);
-    }, [searchTerm, selectedMeds]);
-
-    // DDI Checker Effect
-    useEffect(() => {
-        const checkInteractions = async () => {
-            if (selectedMeds.length < 2) {
-                setInteractions([]);
                 return;
             }
-            setIsLoadingInteractions(true);
+            setIsSearchingApi(true);
             try {
-                const names = selectedMeds.map(m => m.englishName || m.name);
-                const results = await checkMedicationInteractions(names);
-                setInteractions(results);
-            } catch (error) {
-                console.error("DDI Check failed", error);
+                const fdaResults = await searchOpenFDAMeds(searchTerm);
+                if (!cancelled) setApiResults(fdaResults);
+            } catch (e) {
+                console.error(e);
             } finally {
-                setIsLoadingInteractions(false);
+                if (!cancelled) setIsSearchingApi(false);
             }
-        };
+        }, 300);
 
-        const timeout = setTimeout(checkInteractions, 1500);
-        return () => clearTimeout(timeout);
-    }, [selectedMeds.length]);
+        return () => { cancelled = true; clearTimeout(delayDebounceFn); };
+    }, [searchTerm, selectedMeds]);
+
 
     const handleAddApiMed = (apiResult: any) => {
-        const brandName = apiResult.openfda.brand_name?.[0] || "Desconocido";
+        const toTitle = (t: string) => t.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+        const brandName = apiResult.openfda.brand_name?.[0];
         const genericName = apiResult.openfda.generic_name?.[0] || "Fármaco Extendido";
+        const sameName = brandName && normalize(brandName) === normalize(genericName);
 
         const newUnclassifiedMed: SelectedMed = {
             id: apiResult.id,
-            name: brandName,
-            englishName: brandName,
+            name: brandName && !sameName ? `${toTitle(genericName)} (${brandName})` : toTitle(genericName),
+            englishName: brandName || genericName,
             category: 'No Clasificado',
             action: 'adjust',
             alertLevel: 'yellow',
@@ -260,6 +254,7 @@ const MedicationReconciliation: React.FC = () => {
         setSearchTerm('');
         setFilteredMeds([]);
         setApiResults([]);
+        setMxResults([]);
 
         // 1. Run Engine Logic
         const rec = getMedicationRecommendation(medDbItem, formData);
@@ -325,7 +320,7 @@ const MedicationReconciliation: React.FC = () => {
     // Careful with infinite loops. Let's provide a visual indicator or just do it on Mount.
 
     // --- BRIDGE THERAPY LOGIC ---
-    const isHighRiskThrombotic = (formData.cha2ds2vasc || 0) > 5 || (formData.caprini || 0) >= 5 || formData.evc || formData.valvula_protesis;
+    const isHighRiskThrombotic = (formData.cha2ds2va ?? formData.cha2ds2vasc ?? 0) > 5 || (formData.caprini || 0) >= 5 || formData.evc || formData.valvula_protesis;
     const hasEnoxaparin = selectedMeds.some(m => m.name.toLowerCase().includes('enoxaparina'));
 
     const addEnoxaparinBridge = () => {
@@ -365,9 +360,6 @@ const MedicationReconciliation: React.FC = () => {
         };
         setValue('selectedMeds', [...selectedMeds, newCustomMed]);
 
-        // Notify Admin (Simulated)
-        await simulateAdminNotification(newCustomMed.name, newCustomMed.category, newCustomMed.instructions);
-
         setShowCustomMedModal(false);
         setCustomMedData({ name: '', category: 'Otro', action: 'continue', daysPrior: 0, instructions: '' });
         setSearchTerm('');
@@ -375,13 +367,13 @@ const MedicationReconciliation: React.FC = () => {
     };
 
     const renderSearchResults = () => {
-        if (filteredMeds.length === 0 && apiResults.length === 0 && !isSearchingApi && searchTerm.length > 3) {
+        if (filteredMeds.length === 0 && mxResults.length === 0 && apiResults.length === 0 && !isSearchingApi && searchTerm.length > 3) {
             return (
-                <div className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 p-4 text-center animate-fadeIn">
+                <div className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 p-4 text-center">
                     <p className="text-xs text-gray-500 italic mb-3">
-                        No se encontraron resultados. ¿Deseas solicitar su inclusión?
+                        No se encontraron resultados. ¿Quieres agregarlo a mano?
                         <br />
-                        <span className="text-[10px] text-gray-400">Se agregará temporalmente a tu lista y se notificará al Administrador.</span>
+                        <span className="text-xs text-gray-400">Se agregará a la lista de este paciente con las indicaciones que escribas.</span>
                     </p>
 
                     <button
@@ -391,17 +383,17 @@ const MedicationReconciliation: React.FC = () => {
                         }}
                         className="w-full bg-clinical-navy text-white px-4 py-3 rounded-lg text-xs font-bold hover:bg-blue-900 flex items-center justify-center gap-2 transition-all shadow-md transform hover:scale-[1.02]"
                     >
-                        <Pill size={16} /> Solicitar y Agregar "{searchTerm}"
+                        <Pill size={16} /> Agregar "{searchTerm}"
                     </button>
                 </div>
             );
         }
 
         return (
-            <ul className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 max-h-80 overflow-y-auto animate-fadeIn divide-y divide-gray-100">
+            <ul className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 max-h-80 overflow-y-auto divide-y divide-gray-100">
                 {/* Local Matches */}
                 {filteredMeds.length > 0 && (
-                    <li className="bg-gray-50 px-3 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    <li className="bg-gray-50 px-3 py-1 text-xs font-bold text-gray-400">
                         Base de Datos Curada
                     </li>
                 )}
@@ -410,20 +402,47 @@ const MedicationReconciliation: React.FC = () => {
                         <div className="flex flex-col">
                             <span className="font-bold text-slate-700 group-hover:text-clinical-navy flex items-center gap-1">
                                 {med.name}
-                                {med.source === 'EMA' && <span className="bg-blue-100 text-blue-700 text-[9px] px-1 rounded border border-blue-200">🇪🇺 EMA</span>}
+                                {med.source === 'EMA' && <span className="bg-blue-100 text-blue-700 text-xs px-1 rounded border border-blue-200">🇪🇺 EMA</span>}
                             </span>
-                            {med.category && <span className="text-[10px] text-gray-400">{med.category}</span>}
+                            {(() => {
+                                const marca = matchScore(med.name, searchTerm) === 0
+                                    ? (MARCAS_MX[med.id] || []).find(b => matchScore(b, searchTerm) > 0)
+                                    : undefined;
+                                return (marca || med.category) && (
+                                    <span className="text-xs text-gray-400">
+                                        {marca ? `Marca: ${marca}` : ''}{marca && med.category ? ' · ' : ''}{med.category}
+                                    </span>
+                                );
+                            })()}
                         </div>
-                        <span className={`text-[10px] px-2 py-1 rounded-full uppercase font-bold text-white ${med.alertLevel === 'red' ? 'bg-red-500' : med.alertLevel === 'yellow' ? 'bg-amber-500' : 'bg-green-500'}`}>
+                        <span className={`text-xs px-2 py-1 rounded-full font-bold text-white ${med.alertLevel === 'red' ? 'bg-red-500' : med.alertLevel === 'yellow' ? 'bg-amber-500' : 'bg-green-500'}`}>
                             {med.action === 'stop' ? 'Suspender' : med.action === 'adjust' ? 'Ajustar' : 'Continuar'}
+                        </span>
+                    </li>
+                ))}
+
+                {/* Genéricos en español sin protocolo */}
+                {mxResults.length > 0 && (
+                    <li className="bg-gray-50 px-3 py-1 text-xs font-bold text-gray-400 border-t">
+                        Genéricos · sin clasificar
+                    </li>
+                )}
+                {mxResults.map(med => (
+                    <li key={med.id} onClick={() => handleAddMed(med)} className="p-3 hover:bg-yellow-50 cursor-pointer flex justify-between items-center group transition-colors">
+                        <div className="flex flex-col">
+                            <span className="font-bold text-slate-700 group-hover:text-clinical-navy">{med.name}</span>
+                            <span className="text-xs text-gray-400">{med.keywords?.[0]}{med.source === 'Cuadro Básico IMSS' ? ' · Cuadro Básico IMSS' : ''}</span>
+                        </div>
+                        <span className="text-xs px-2 py-1 rounded border border-gray-200 text-gray-500 font-medium">
+                            No Clasificado
                         </span>
                     </li>
                 ))}
 
                 {/* API Matches */}
                 {(apiResults.length > 0 || isSearchingApi) && (
-                    <li className="bg-gray-50 px-3 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider border-t flex justify-between items-center">
-                        <span>Búsqueda Universal (FDA)</span>
+                    <li className="bg-gray-50 px-3 py-1 text-xs font-bold text-gray-400 border-t flex justify-between items-center">
+                        <span>FDA · sin clasificar</span>
                         {isSearchingApi && <span className="animate-pulse text-clinical-navy">Buscando...</span>}
                     </li>
                 )}
@@ -432,12 +451,12 @@ const MedicationReconciliation: React.FC = () => {
                     <li key={res.id} onClick={() => handleAddApiMed(res)} className="p-3 hover:bg-yellow-50 cursor-pointer flex justify-between items-center group transition-colors">
                         <div className="flex flex-col">
                             <span className="font-bold text-slate-700 group-hover:text-clinical-navy flex items-center gap-1">
-                                {res.openfda.brand_name?.[0]}
+                                {res.openfda.generic_name?.[0] || res.openfda.brand_name?.[0]}
                                 <Shield size={10} className="text-gray-300" />
                             </span>
-                            <span className="text-[10px] text-gray-400 italic">{res.openfda.generic_name?.[0]?.substring(0, 30)}...</span>
+                            {res.openfda.brand_name?.[0] && <span className="text-xs text-gray-400 italic">Marca: {res.openfda.brand_name[0]}</span>}
                         </div>
-                        <span className="text-[9px] px-2 py-1 rounded border border-gray-200 text-gray-500 font-medium">
+                        <span className="text-xs px-2 py-1 rounded border border-gray-200 text-gray-500 font-medium">
                             No Clasificado
                         </span>
                     </li>
@@ -449,17 +468,33 @@ const MedicationReconciliation: React.FC = () => {
     return (
         <div className="space-y-6">
 
+            {/* Buscador arriba, como en la maqueta */}
+            <div className="relative">
+                <div className="flex items-center bg-white border border-slate-300 rounded-xl px-3 h-12 shadow-sm focus-within:ring-2 focus-within:ring-clinical-navy">
+                    <Search className="text-gray-400 mr-2" size={20} />
+                    <input
+                        type="text"
+                        className="w-full outline-none text-base"
+                        placeholder="Buscar medicamento (genérico o comercial)"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    {isSearchingApi && <RefreshCcw size={14} className="animate-spin text-clinical-navy ml-2" />}
+                </div>
+                {renderSearchResults()}
+            </div>
+
             {/* BRIDGE THERAPY ALERT */}
             {isHighRiskThrombotic && !hasEnoxaparin && (
-                <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm flex justify-between items-center animate-pulse-gentle">
+                <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm flex justify-between items-center">
                     <div className="flex items-start gap-3">
                         <div className="bg-red-100 p-2 rounded-full">
                             <ShieldAlert className="text-red-600" size={24} />
                         </div>
                         <div>
-                            <h4 className="text-red-900 font-bold text-sm uppercase">ALTO RIESGO TROMBÓTICO DETECTADO</h4>
+                            <h4 className="text-red-900 font-bold text-sm">ALTO RIESGO TROMBÓTICO DETECTADO</h4>
                             <p className="text-red-700 text-xs mt-1 max-w-lg">
-                                Paciente con CHA₂DS₂-VASc {'>'} 5, Antecedente de EVC o Prótesis Valvular.
+                                Paciente con CHA₂DS₂-VA {'>'} 5, Antecedente de EVC o Prótesis Valvular.
                                 Se recomienda considerar <b>Esquema de Puente (Bridge Therapy)</b>.
                             </p>
                         </div>
@@ -476,7 +511,7 @@ const MedicationReconciliation: React.FC = () => {
 
             {/* --- MODAL FOR CONFIRMATION / WARNINGS --- */}
             {activeModalMed && (
-                <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
+                <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">
                     <div className="bg-white rounded-xl w-full max-w-md shadow-2xl flex flex-col max-h-[80vh] sm:max-h-[90vh]">
                         <div className={`p-4 text-white flex justify-between items-center shrink-0 ${activeModalMed.rec.alertLevel === 'red' ? 'bg-red-600' : 'bg-clinical-navy'}`}>
                             <h3 className="font-bold flex items-center gap-2">
@@ -488,7 +523,7 @@ const MedicationReconciliation: React.FC = () => {
 
                         <div className="p-5 space-y-4 overflow-y-auto flex-1">
                             <div className={`p-4 rounded-lg border ${activeModalMed.rec.alertLevel === 'red' ? 'bg-red-50 border-red-200 text-red-900' : 'bg-blue-50 border-blue-200 text-blue-900'}`}>
-                                <h4 className="font-bold text-sm uppercase mb-2">Recomendación del Motor (Basada en Evidencia)</h4>
+                                <h4 className="font-bold text-sm mb-2">Recomendación del Motor (Basada en Evidencia)</h4>
                                 <p className="text-sm font-medium leading-relaxed">
                                     {activeModalMed.rec.instructions}
                                 </p>
@@ -496,7 +531,7 @@ const MedicationReconciliation: React.FC = () => {
                                     <p className="text-xs mt-2 opacity-80 italic">Razonamiento: {activeModalMed.rec.rationale}</p>
                                 )}
                                 <div className="mt-3 flex items-center justify-end">
-                                    <span className="text-[10px] bg-white/50 px-2 py-1 rounded text-blue-900 flex items-center gap-1 font-bold">
+                                    <span className="text-xs bg-white/50 px-2 py-1 rounded text-blue-900 flex items-center gap-1 font-bold">
                                         {activeModalMed.med.category === 'No Clasificado' ? (
                                             <>
                                                 <CloudOff size={10} /> Fuente: OpenFDA Label Data (FDA.gov)
@@ -513,9 +548,10 @@ const MedicationReconciliation: React.FC = () => {
                             {/* Special Inputs based on Type */}
                             {activeModalMed.med.isSteroid && (
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase">Dosis Habitual (mg)</label>
+                                    <label className="text-xs font-bold text-gray-500">Dosis Habitual (mg)</label>
                                     <input
                                         type="number"
+                                        inputMode="decimal"
                                         className="w-full border rounded p-2 text-lg font-bold"
                                         placeholder="0"
                                         autoFocus
@@ -524,7 +560,7 @@ const MedicationReconciliation: React.FC = () => {
                                             med: { ...activeModalMed.med, dose: parseFloat(e.target.value) }
                                         })}
                                     />
-                                    <p className="text-[10px] text-gray-400 mt-1">Ingrese dosis diaria para cálculo de equivalencia.</p>
+                                    <p className="text-xs text-gray-400 mt-1">Ingrese dosis diaria para cálculo de equivalencia.</p>
                                 </div>
                             )}
 
@@ -537,7 +573,7 @@ const MedicationReconciliation: React.FC = () => {
                             {/* GLP-1 SPECIFIC LOGIC (guía multisociedad 2024) */}
                             {activeModalMed.med.isGLP1 && (
                                 <div className="bg-teal-50 p-3 rounded-lg border border-teal-100 space-y-2">
-                                    <p className="text-[10px] font-bold text-teal-800 uppercase">Riesgo de retraso en vaciamiento gástrico</p>
+                                    <p className="text-xs font-bold text-teal-800">Riesgo de retraso en vaciamiento gástrico</p>
                                     <div className="flex items-center gap-2">
                                         <input
                                             type="checkbox"
@@ -562,7 +598,7 @@ const MedicationReconciliation: React.FC = () => {
                                             ¿Náusea, vómito, distensión o estreñimiento activos?
                                         </label>
                                     </div>
-                                    <p className="text-[11px] text-teal-900 leading-snug">
+                                    <p className="text-xs text-teal-900 leading-snug">
                                         {(activeModalMed.glp1EscalationPhase || activeModalMed.glp1GiSymptoms)
                                             ? 'Continuar el fármaco; dieta líquida clara 24h previas y aviso a anestesiología (estómago lleno).'
                                             : 'Sin factores de riesgo: continuar el fármaco con ayuno estándar.'}
@@ -587,18 +623,18 @@ const MedicationReconciliation: React.FC = () => {
                                     </div>
 
                                     {activeModalMed.isChronic && (
-                                        <div className="mt-2 pl-6 animate-fadeIn">
+                                        <div className="mt-2 pl-6">
                                             <div className="bg-white/80 p-2 rounded border border-indigo-100 shadow-sm">
                                                 <div className="flex justify-between items-center mb-1">
-                                                    <span className="font-bold text-[10px] text-indigo-700 uppercase">Pauta Sugerida (Estrés Qx)</span>
-                                                    <span className="text-[9px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded-full font-medium truncate max-w-[100px]">
+                                                    <span className="font-bold text-xs text-indigo-700">Pauta Sugerida (Estrés Qx)</span>
+                                                    <span className="text-xs bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded-full font-medium truncate max-w-[100px]">
                                                         {formData.gupta_surgical_site || 'General'}
                                                     </span>
                                                 </div>
                                                 {(() => {
                                                     const previewText = calculateStressDose(formData, activeModalMed.med);
                                                     return (
-                                                        <p className="text-[11px] text-indigo-900 font-medium leading-snug">
+                                                        <p className="text-xs text-indigo-900 font-medium leading-snug">
                                                             {previewText}
                                                         </p>
                                                     );
@@ -612,13 +648,13 @@ const MedicationReconciliation: React.FC = () => {
                             {/* FDA VERIFICATION SECTION */}
                             <div className="border-t pt-3 mt-2">
                                 <div className="flex justify-between items-center mb-2">
-                                    <h4 className="font-bold text-xs uppercase text-gray-400 flex items-center gap-1">
+                                    <h4 className="font-bold text-xs text-gray-400 flex items-center gap-1">
                                         <ShieldAlert size={12} /> Verificación Externa (OpenFDA)
                                     </h4>
                                     {!activeModalMed.fda && !activeModalMed.loadingFda && (
                                         <button
                                             onClick={handleVerifyFDA}
-                                            className="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-1 rounded transition-colors"
+                                            className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-1 rounded transition-colors"
                                         >
                                             Consultar Advertencias
                                         </button>
@@ -632,7 +668,7 @@ const MedicationReconciliation: React.FC = () => {
                                 )}
 
                                 {activeModalMed.fda && (
-                                    <div className="space-y-2 animate-fadeIn">
+                                    <div className="space-y-2">
                                         {activeModalMed.fda.hasBoxedWarning ? (
                                             <div className="mt-2 text-center">
                                                 <button
@@ -640,13 +676,13 @@ const MedicationReconciliation: React.FC = () => {
                                                     className="w-full py-2 px-3 bg-black text-white rounded flex items-center justify-center gap-2 hover:bg-gray-800 transition-colors shadow-md"
                                                 >
                                                     <AlertTriangle size={16} className="text-red-500" />
-                                                    <span className="font-bold text-xs uppercase">
+                                                    <span className="font-bold text-xs">
                                                         {isBlackBoxOpen ? 'Ocultar Black Box Warning' : '⚠️ Ver Black Box Warning'}
                                                     </span>
                                                 </button>
 
                                                 {isBlackBoxOpen && (
-                                                    <div className="mt-2 p-3 bg-gray-900 border border-red-900/30 text-gray-300 text-[10px] leading-relaxed rounded animate-slideDown text-left">
+                                                    <div className="mt-2 p-3 bg-gray-900 border border-red-900/30 text-gray-300 text-xs leading-relaxed rounded animate-slideDown text-left">
                                                         <p className="opacity-90">{activeModalMed.fda.boxedWarning[0]}</p>
                                                         <p className="mt-2 text-xs italic text-gray-500">
                                                             *Texto original de la FDA (Inglés).
@@ -661,20 +697,20 @@ const MedicationReconciliation: React.FC = () => {
                                         )}
 
                                         {activeModalMed.fda.contraindications.length > 0 && (
-                                            <div className="text-[10px] text-gray-600 bg-gray-50 p-2 rounded max-h-24 overflow-y-auto">
+                                            <div className="text-xs text-gray-600 bg-gray-50 p-2 rounded max-h-24 overflow-y-auto">
                                                 <span className="font-bold text-gray-700 block mb-1">Contraindicaciones (FDA):</span>
                                                 {activeModalMed.fda.contraindications[0]}
                                             </div>
                                         )}
 
-                                        <div className="text-[9px] text-right text-gray-300">
+                                        <div className="text-xs text-right text-gray-300">
                                             Fuente: OpenFDA | {activeModalMed.fda.lastUpdated || 'Reciente'}
                                         </div>
                                     </div>
                                 )}
 
                                 {activeModalMed.fda === null && !activeModalMed.loadingFda && activeModalMed.loadingFda !== undefined && (
-                                    <div className="p-2 bg-gray-50 text-gray-400 rounded text-center text-[10px] italic">
+                                    <div className="p-2 bg-gray-50 text-gray-400 rounded text-center text-xs italic">
                                         No se encontró información oficial para "{activeModalMed.med.englishName || activeModalMed.med.name}".
                                         {(activeModalMed.med.englishName) ? ' (Búsqueda realizada en Inglés)' : ' Intente agregar el nombre en inglés.'}
                                     </div>
@@ -703,135 +739,88 @@ const MedicationReconciliation: React.FC = () => {
             )}
 
 
-            <div className="flex items-center gap-2 mb-2 px-1 justify-between">
-                <div className="flex items-center gap-2">
-                    <Pill className="text-clinical-navy" size={20} />
-                    <h2 className="text-lg font-bold text-slate-800">Conciliación de Fármacos</h2>
+            <div className="space-y-3">
+                <div className="space-y-2 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
+                    {selectedMeds.length === 0 && <div className="col-span-2 text-center p-5 rounded-xl border border-dashed border-slate-300 text-slate-400 text-sm">Sin medicamentos. Búscalos arriba; si no toma ninguno, sigue al siguiente paso.</div>}
+
+                    {selectedMeds.map(med => {
+                        const actionLabel = med.action === 'stop' ? 'Suspender' : med.action === 'adjust' ? 'Ajustar' : 'Continuar';
+                        const tone = med.alertLevel === 'red' ? 'bg-red-50 text-red-700 border-red-200' : med.alertLevel === 'yellow' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                        return (
+                        <div key={med.id} className={`px-3 py-2.5 rounded-xl border border-slate-200 border-l-4 text-sm bg-white ${med.alertLevel === 'red' ? 'border-l-red-500' : med.alertLevel === 'yellow' ? 'border-l-amber-500' : 'border-l-emerald-500'}`}>
+                            {/* Fila 1: nombre, acción y quitar */}
+                            <div className="flex items-center gap-2">
+                                <span className="flex-1 min-w-0 font-semibold text-slate-900 truncate">{med.name}{med.isChronic && <span className="ml-1 text-[11px] font-medium text-indigo-700">· crónico</span>}</span>
+                                <span className={`shrink-0 px-2 py-0.5 rounded-full border text-xs font-semibold ${tone}`}>{actionLabel}</span>
+                                <button onClick={() => removeMed(med.id)} aria-label="Quitar medicamento" className="-m-1.5 p-1.5 text-slate-300 hover:text-red-500"><X size={16} /></button>
+                            </div>
+                            {/* Fila 2: dosis, vía y cuándo suspender */}
+                            <div className="flex items-center gap-2 mt-1.5">
+                                <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1">
+                                    <input type="number" inputMode="decimal" placeholder="Dosis" value={med.dose || ''} onChange={(e) => updateDose(med.id, e.target.value)} className="w-14 bg-transparent text-xs p-1 outline-none text-right font-semibold" />
+                                    <span className="text-xs text-slate-500 mr-1">mg</span>
+                                </div>
+                                <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-0.5">
+                                    {med.route === 'IV' || med.route === 'SC' ? <Syringe size={12} className="mr-1 text-slate-500" /> : <Tablets size={12} className="mr-1 text-slate-500" />}
+                                    <select
+                                        value={med.route}
+                                        onChange={(e) => changeRoute(med.id, e.target.value)}
+                                        className="bg-transparent text-xs font-semibold text-slate-600 outline-none cursor-pointer"
+                                        aria-label="Vía"
+                                    >
+                                        <option value="VO">VO</option><option value="IV">IV</option><option value="SC">SC</option><option value="Topica">Top</option>
+                                    </select>
+                                </div>
+                                <span className="flex-1 min-w-0 text-xs font-medium truncate" style={{ color: med.alertLevel === 'red' ? '#dc2626' : med.alertLevel === 'yellow' ? '#d97706' : '#16a34a' }}>
+                                    {formatStopWindow({ action: med.action, daysPrior: med.daysPrior, hoursPrior: med.stopTimeHours })}
+                                </span>
+                            </div>
+                            {/* Detalle: instrucciones, alerta FDA y dosis de estrés, plegados */}
+                            {(med.instructions || med.fdaWarning || med.stressDoseRecommendation) && (
+                                <details className="mt-1.5 group">
+                                    <summary className="cursor-pointer list-none text-xs text-slate-500 leading-snug">
+                                        <span className="group-open:hidden line-clamp-1">{med.fdaWarning ? '⚠ ' : ''}{med.instructions || med.fdaWarning || med.stressDoseRecommendation}</span>
+                                        <span className="hidden group-open:inline text-clinical-navy">Ocultar detalle</span>
+                                    </summary>
+                                    <div className="mt-1.5 space-y-1.5">
+                                        {med.instructions && <p className="text-xs text-slate-600 leading-snug">{med.instructions}</p>}
+                                        {med.fdaWarning && (
+                                            <div className="p-2 bg-red-50 border border-red-100 rounded-lg text-xs text-red-800 flex items-start gap-2">
+                                                <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+                                                <span className="leading-tight">{med.fdaWarning}</span>
+                                            </div>
+                                        )}
+                                        {med.stressDoseRecommendation && (
+                                            <div className="p-2 bg-indigo-50 border border-indigo-100 rounded-lg text-xs text-indigo-800 flex items-start gap-2">
+                                                <Activity size={12} className="shrink-0 mt-0.5" />
+                                                <span className="leading-tight"><span className="font-semibold">Dosis de estrés quirúrgico: </span>{med.stressDoseRecommendation}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </details>
+                            )}
+                        </div>
+                        );
+                    })}
                 </div>
+            </div>
+            <div className="flex items-center gap-2 px-1 justify-end">
                 <button onClick={refreshRecommendations} className="text-xs flex items-center gap-1 text-clinical-navy hover:underline">
                     <RefreshCcw size={12} /> Recalcular Riesgos
                 </button>
             </div>
 
-            <div className="relative">
-                <div className="flex items-center bg-white border border-gray-300 rounded-lg p-3 shadow-sm focus-within:ring-2 focus-within:ring-clinical-navy">
-                    <Search className="text-gray-400 mr-2" size={20} />
-                    <input
-                        type="text"
-                        className="w-full outline-none text-sm"
-                        placeholder={`Buscar entre ${MEDICATIONS_DB.length} locales + Base Mundial FDA (Miles)...`}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    {isSearchingApi && <RefreshCcw size={14} className="animate-spin text-clinical-navy ml-2" />}
-                </div>
-                {renderSearchResults()}
-            </div>
-
-            <div className="space-y-3">
-                {isLoadingInteractions && (
-                    <div className="flex items-center gap-2 p-3 bg-blue-50 text-blue-700 rounded-lg text-xs animate-pulse border border-blue-100">
-                        <Zap size={14} className="animate-bounce" />
-                        <span>Analizando interacciones medicamentosas en tiempo real...</span>
-                    </div>
-                )}
-
-                {interactions.length > 0 && (
-                    <div className="space-y-2 mb-4">
-                        {interactions.map((inter, idx) => (
-                            <div key={idx} className={`p-3 rounded-lg border flex items-start gap-3 animate-slideIn ${inter.severity === 'high' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-orange-50 border-orange-200 text-orange-800'
-                                }`}>
-                                <AlertTriangle size={18} className={inter.severity === 'high' ? 'text-red-600 shrink-0 mt-0.5' : 'text-orange-600 shrink-0 mt-0.5'} />
-                                <div>
-                                    <div className="font-bold text-xs uppercase tracking-tight flex items-center gap-2">
-                                        Interacción {inter.severity === 'high' ? 'CRÍTICA' : 'Importante'} Detectada
-                                        <span className="bg-white/50 px-1.5 py-0.5 rounded text-[9px] border border-current/20 font-mono">
-                                            {inter.pair[0]} + {inter.pair[1]}
-                                        </span>
-                                    </div>
-                                    <p className="text-[11px] leading-tight mt-1 opacity-90">{inter.description}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                <div className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
-                    {selectedMeds.length === 0 && <div className="col-span-2 text-center p-6 bg-gray-50 rounded-xl border border-dashed border-gray-300 text-gray-400 text-sm">No hay fármacos agregados.</div>}
-
-                    {selectedMeds.map(med => (
-                        <div key={med.id} className={`p-3 rounded-lg border-l-4 shadow-sm text-sm bg-white transition-all ${med.alertLevel === 'red' ? 'border-l-red-500' : med.alertLevel === 'yellow' ? 'border-l-amber-500' : 'border-l-green-500'}`}>
-                            <div className="flex justify-between items-start mb-2">
-                                <div className="flex flex-col gap-1 w-full">
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-bold text-slate-800 text-base">{med.name} {med.isChronic && <span className="ml-1 text-[10px] bg-indigo-100 text-indigo-800 px-1 py-0.5 rounded border border-indigo-200">Crónico</span>}</span>
-                                        <button onClick={() => removeMed(med.id)} className="text-gray-300 hover:text-red-500"><X size={16} /></button>
-                                    </div>
-                                    <div className="flex items-center gap-2 mt-1">
-                                        <div className="flex items-center gap-1 bg-gray-50 border rounded px-1">
-                                            <input type="number" placeholder="Dosis" value={med.dose || ''} onChange={(e) => updateDose(med.id, e.target.value)} className="w-12 bg-transparent text-xs p-1 outline-none text-right font-bold" />
-                                            <span className="text-[10px] text-gray-500 mr-1">mg</span>
-                                        </div>
-                                        <div className="flex items-center bg-gray-100 rounded px-2 py-0.5">
-                                            {med.route === 'IV' || med.route === 'SC' ? <Syringe size={12} className="mr-1 text-slate-500" /> : <Tablets size={12} className="mr-1 text-slate-500" />}
-                                            <select
-                                                value={med.route}
-                                                onChange={(e) => changeRoute(med.id, e.target.value)}
-                                                className="bg-transparent text-[10px] font-bold text-slate-600 outline-none uppercase cursor-pointer"
-                                            >
-                                                <option value="VO">VO</option><option value="IV">IV</option><option value="SC">SC</option><option value="Topica">Top</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Persistent FDA Warning */}
-                            {med.fdaWarning && (
-                                <div className="mb-2 p-2 bg-red-50 border border-red-100 rounded text-[10px] text-red-800 flex items-start gap-2">
-                                    <AlertTriangle size={12} className="shrink-0 mt-0.5" />
-                                    <span className="leading-tight font-medium">{med.fdaWarning}</span>
-                                </div>
-                            )}
-
-                            {/* Persistent Stress Dose */}
-                            {med.stressDoseRecommendation && (
-                                <div className="mb-2 p-2 bg-indigo-50 border border-indigo-100 rounded text-[10px] text-indigo-800 flex items-start gap-2">
-                                    <Activity size={12} className="shrink-0 mt-0.5" />
-                                    <div className="flex flex-col">
-                                        <span className="font-bold uppercase text-[9px] mb-0.5">Pauta Estrés Quirúrgico</span>
-                                        <span className="leading-tight font-medium">{med.stressDoseRecommendation}</span>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="flex items-start gap-2 mt-2 border-t pt-2 border-dashed border-gray-100">
-                                {med.action === 'stop' && <Ban className="text-red-500 mt-0.5 shrink-0" size={14} />}
-                                {med.action === 'adjust' && <RefreshCcw className="text-amber-500 mt-0.5 shrink-0" size={14} />}
-                                {med.action === 'continue' && <CheckCircle className="text-green-500 mt-0.5 shrink-0" size={14} />}
-
-                                <div className="w-full">
-                                    <p className="font-bold text-xs uppercase mb-0.5" style={{ color: med.alertLevel === 'red' ? '#dc2626' : med.alertLevel === 'yellow' ? '#d97706' : '#16a34a' }}>
-                                        {formatStopWindow({ action: med.action, daysPrior: med.daysPrior, hoursPrior: med.stopTimeHours })}
-                                    </p>
-                                    <p className="text-xs text-slate-600 font-medium leading-tight">{med.instructions}</p>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </div>
             {/* CUSTOM MED MODAL */}
             {showCustomMedModal && (
-                <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-                    <div className="bg-white rounded-xl w-full max-w-md shadow-2xl overflow-hidden">
+                <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">
+                    <div className="bg-white rounded-xl w-full max-w-md shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
                         <div className="bg-clinical-navy p-4 text-white flex justify-between items-center">
                             <h3 className="font-bold flex items-center gap-2"><Pill size={18} /> Agregar Medicamento Personalizado</h3>
                             <button onClick={() => setShowCustomMedModal(false)}><X size={20} /></button>
                         </div>
                         <div className="p-5 space-y-4">
                             <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase">Nombre del Fármaco</label>
+                                <label className="text-xs font-bold text-gray-500">Nombre del Fármaco</label>
                                 <input
                                     type="text"
                                     className="w-full border rounded p-2 font-bold"
@@ -843,7 +832,7 @@ const MedicationReconciliation: React.FC = () => {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase">Acción</label>
+                                    <label className="text-xs font-bold text-gray-500">Acción</label>
                                     <select
                                         className="w-full border rounded p-2 text-sm"
                                         value={customMedData.action}
@@ -855,9 +844,10 @@ const MedicationReconciliation: React.FC = () => {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase">Días Previos (Suspensión)</label>
+                                    <label className="text-xs font-bold text-gray-500">Días Previos (Suspensión)</label>
                                     <input
                                         type="number"
+                                        inputMode="numeric"
                                         className="w-full border rounded p-2 text-sm"
                                         value={customMedData.daysPrior}
                                         onChange={(e) => setCustomMedData({ ...customMedData, daysPrior: parseInt(e.target.value) || 0 })}
@@ -867,7 +857,7 @@ const MedicationReconciliation: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase">Instrucciones / Notas</label>
+                                <label className="text-xs font-bold text-gray-500">Instrucciones / Notas</label>
                                 <textarea
                                     className="w-full border rounded p-2 text-sm h-24"
                                     value={customMedData.instructions}

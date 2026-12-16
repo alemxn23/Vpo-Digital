@@ -4,6 +4,10 @@ import { LandingPage } from './LandingPage';
 import { AuthModal } from './AuthModal';
 import { UpdatePasswordModal } from './UpdatePasswordModal';
 import { Loader2 } from 'lucide-react';
+import { captureGiftToken, hasPendingGift } from '../features/promo/giftLink';
+
+// Guardar el token antes de que el inicio de sesión cambie la dirección.
+if (typeof window !== 'undefined') captureGiftToken();
 
 type AuthTab = 'login' | 'register';
 
@@ -76,6 +80,11 @@ export const AuthGuard = ({ children }: { children: React.ReactNode }) => {
     if (!session) {
         return (
             <>
+                {hasPendingGift() && (
+                    <div className="fixed top-0 inset-x-0 z-50 bg-amber-400 text-slate-900 text-center text-sm font-bold px-4 py-2">
+                        Tienes un mes ilimitado de regalo. Entra con tu cuenta para activarlo.
+                    </div>
+                )}
                 <LandingPage onShowAuth={handleShowAuth} />
                 {showAuth && (
                     <AuthModal onClose={() => setShowAuth(false)} />

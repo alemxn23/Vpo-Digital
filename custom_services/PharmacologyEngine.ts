@@ -128,7 +128,7 @@ export const getMedicationRecommendation = (med: SelectedMed, patient: VPOData):
             if (isHighThromboticRisk(patient)) {
                 recommendation.bridgeRequired = true;
                 recommendation.instructions = "Suspender 5 días antes. REQUIERE PUENTE con Heparina (Enoxaparina).";
-                recommendation.rationale = "Alto Riesgo Trombótico (Válvula Mecánica, FA CHA₂DS₂-VASc ≥ 6, o EVC reciente).";
+                recommendation.rationale = "Alto Riesgo Trombótico (Válvula Mecánica, FA CHA₂DS₂-VA ≥ 6, o EVC reciente).";
             } else {
                 recommendation.instructions = "Suspender 5 días antes. NO requiere puente.";
                 recommendation.rationale = "Bajo riesgo trombótico. Puenteo aumenta sangrado sin beneficio.";
@@ -404,7 +404,8 @@ const isHighThromboticRisk = (patient: VPOData): boolean => {
 
     // 2. Atrial Fibrillation High Risk
     if ((patient.arritmias && patient.arritmia_tipo === 'fa') || patient.ecg_ritmo_especifico === 'FA') {
-        if (patient.cha2ds2vasc >= 6) return true;
+        // Desde el 16 dic 2026 (decisión del Dr. Alemán): se basa en CHA₂DS₂-VA (ESC 2024), mismo umbral.
+        if ((patient.cha2ds2va ?? patient.cha2ds2vasc) >= 6) return true;
         if (patient.evc && getMonthsDiff(patient.evc_fecha) < 3) return true; // Recent stroke
     }
 

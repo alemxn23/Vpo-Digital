@@ -3,6 +3,7 @@ import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
 import { ClipboardList, CheckCircle2, AlertTriangle, ArrowRight, Syringe, HeartPulse, BedDouble, Stethoscope, Activity, Droplets, Info, Check, X, Lock } from 'lucide-react';
 import { generateRecommendations } from '../utils/RecommendationEngine';
+import { useVpoValues } from '../hooks/useVpoValues';
 
 interface RecommendationsProps {
     isUnlocked?: boolean;
@@ -10,7 +11,8 @@ interface RecommendationsProps {
 }
 
 const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, onRequestUnlock }) => {
-    const { register, watch, setValue } = useFormContext<VPOData>();
+    const { register, setValue } = useFormContext<VPOData>();
+    const { watch } = useVpoValues();
     const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
 
     const metasChecked = watch('metasTerapeuticas');
@@ -110,8 +112,8 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                 <div className="flex items-center gap-2">
                     <ClipboardList className="text-clinical-navy" size={24} />
                     <div>
-                        <h2 className="text-lg font-bold text-slate-800">Plan de Manejo Integral</h2>
-                        <p className="text-xs text-slate-500">Pre-quirúrgico, equipo quirúrgico-anestésico y post-quirúrgico</p>
+                        <h2 className="text-lg font-semibold text-slate-800">Plan</h2>
+                        <p className="text-xs text-slate-500">Este mismo texto sale en la nota copiada y en el PDF. Puedes editarlo.</p>
                     </div>
                 </div>
 
@@ -132,19 +134,19 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
             {/* PHYSICIAN SECTION - Moved to top */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 p-5 border-b border-gray-200 bg-slate-50/30">
                 <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-tight">Médico que realizó</label>
+                    <label className="block text-xs font-bold text-slate-500 mb-1">Médico que realizó</label>
                     <input {...register('elaboro')} className="w-full bg-white border-gray-200 rounded-lg shadow-sm text-xs p-2 border focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Nombre completo..." />
                 </div>
                 <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-tight">Matrícula / Cédula</label>
+                    <label className="block text-xs font-bold text-slate-500 mb-1">Matrícula / Cédula</label>
                     <input {...register('matricula')} className="w-full bg-white border-gray-200 rounded-lg shadow-sm text-xs p-2 border focus:ring-blue-500 focus:border-blue-500 transition-all" />
                 </div>
                 <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-tight">Médico Residente</label>
+                    <label className="block text-xs font-bold text-slate-500 mb-1">Médico Residente</label>
                     <input {...register('residente')} className="w-full bg-white border-gray-200 rounded-lg shadow-sm text-xs p-2 border focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Nombre completo..." />
                 </div>
                 <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-tight">Matrícula (Residente)</label>
+                    <label className="block text-xs font-bold text-slate-500 mb-1">Matrícula (Residente)</label>
                     <input {...register('residente_matricula')} className="w-full bg-white border-gray-200 rounded-lg shadow-sm text-xs p-2 border focus:ring-blue-500 focus:border-blue-500 transition-all" />
                 </div>
             </div>
@@ -163,7 +165,7 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                                 {selectedGoal === 'uresis' && <Droplets className="text-cyan-400" size={24} />}
                             </div>
                             <div>
-                                <h4 className="text-sm font-black text-white uppercase tracking-wider mb-1">
+                                <h4 className="text-sm font-semibold text-white mb-1">
                                     Justificación Clínica: {selectedGoal === 'bp' ? 'Tensión Arterial' : selectedGoal === 'glu' ? 'Glucosa' : selectedGoal === 'hb' ? 'Hemoglobina' : 'Gasto Urinario'}
                                 </h4>
                                 <p className="text-xs text-blue-100/80 leading-relaxed max-w-2xl italic">
@@ -188,8 +190,8 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                     return (
                         <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-8 gap-y-3">
                             <div className="flex flex-col">
-                                <span className="text-[8px] font-black text-blue-200 uppercase tracking-[0.2em] mb-1">Indicadores</span>
-                                <h4 className="text-xs font-black text-white">METAS GLOBALES</h4>
+                                <span className="text-xs font-semibold text-blue-200 tracking-[0.2em] mb-1">Indicadores</span>
+                                <h4 className="text-xs font-semibold text-white">METAS GLOBALES</h4>
                             </div>
 
                             <div className="h-8 w-px bg-white/10 hidden lg:block" />
@@ -204,13 +206,13 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                                 </div>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-1.5 mb-1">
-                                        <span className="text-[9px] font-bold text-gray-400 uppercase leading-none">Tensión Arterial</span>
+                                        <span className="text-xs font-bold text-gray-400 leading-none">Tensión Arterial</span>
                                         <Info size={8} className="text-white/20 group-hover:text-white/50 transition-colors" />
                                     </div>
                                     <div className="flex items-baseline gap-1.5">
-                                        <span className="text-sm font-black text-white leading-none">{targets.bp.label}</span>
+                                        <span className="text-sm font-semibold text-white leading-none">{targets.bp.label}</span>
                                         {targets.bp.current.sys > 0 && (
-                                            <span className={`text-[10px] font-bold ${targets.bp.isOk ? 'text-green-400' : 'text-red-400'}`}>
+                                            <span className={`text-xs font-bold ${targets.bp.isOk ? 'text-green-400' : 'text-red-400'}`}>
                                                 (Real: {targets.bp.current.sys}/{targets.bp.current.dia})
                                             </span>
                                         )}
@@ -228,13 +230,13 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                                 </div>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-1.5 mb-1">
-                                        <span className="text-[9px] font-bold text-gray-400 uppercase leading-none">Glucosa Central</span>
+                                        <span className="text-xs font-bold text-gray-400 leading-none">Glucosa Central</span>
                                         <Info size={8} className="text-white/20 group-hover:text-white/50 transition-colors" />
                                     </div>
                                     <div className="flex items-baseline gap-1.5">
-                                        <span className="text-sm font-black text-white leading-none">{targets.glu.label}</span>
+                                        <span className="text-sm font-semibold text-white leading-none">{targets.glu.label}</span>
                                         {targets.glu.current > 0 && (
-                                            <span className={`text-[10px] font-bold ${targets.glu.isOk ? 'text-blue-400' : 'text-red-400'}`}>
+                                            <span className={`text-xs font-bold ${targets.glu.isOk ? 'text-blue-400' : 'text-red-400'}`}>
                                                 (Real: {targets.glu.current})
                                             </span>
                                         )}
@@ -252,13 +254,13 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                                 </div>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-1.5 mb-1">
-                                        <span className="text-[9px] font-bold text-gray-400 uppercase leading-none">Hemoglobina (Target)</span>
+                                        <span className="text-xs font-bold text-gray-400 leading-none">Hemoglobina (Target)</span>
                                         <Info size={8} className="text-white/20 group-hover:text-white/50 transition-colors" />
                                     </div>
                                     <div className="flex items-baseline gap-1.5">
-                                        <span className="text-sm font-black text-white leading-none">{targets.hb.label}</span>
+                                        <span className="text-sm font-semibold text-white leading-none">{targets.hb.label}</span>
                                         {targets.hb.current > 0 && (
-                                            <span className={`text-[10px] font-bold ${targets.hb.isOk ? 'text-white' : 'text-red-400 animate-pulse'}`}>
+                                            <span className={`text-xs font-bold ${targets.hb.isOk ? 'text-white' : 'text-red-400'}`}>
                                                 (Real: {targets.hb.current})
                                             </span>
                                         )}
@@ -276,10 +278,10 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                                 </div>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-1.5 mb-1">
-                                        <span className="text-[9px] font-bold text-gray-400 uppercase leading-none">Uresis (Gasto)</span>
+                                        <span className="text-xs font-bold text-gray-400 leading-none">Uresis (Gasto)</span>
                                         <Info size={8} className="text-white/20 group-hover:text-white/50 transition-colors" />
                                     </div>
-                                    <span className="text-sm font-black text-white leading-none">≥ 0.5 <span className="text-[10px] text-gray-400 font-medium ml-1">ml/kg/h</span></span>
+                                    <span className="text-sm font-semibold text-white leading-none">≥ 0.5 <span className="text-xs text-gray-400 font-medium ml-1">ml/kg/h</span></span>
                                 </div>
                             </div>
                         </div>
@@ -295,7 +297,7 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                     <div className="bg-blue-600/10 p-3 border-b border-blue-100 flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                             <div className="bg-blue-600 text-white p-1.5 rounded-lg shadow-sm"><Stethoscope size={16} /></div>
-                            <h3 className="font-black text-xs text-blue-900 uppercase tracking-wider">Pre-Quirúrgico</h3>
+                            <h3 className="font-semibold text-xs text-blue-900">Pre-Quirúrgico</h3>
                         </div>
                         {!isUnlocked && <Lock size={14} className="text-amber-500" />}
                         {isUnlocked && <ArrowRight size={14} className="text-blue-300 group-hover:translate-x-1 transition-transform" />}
@@ -318,7 +320,7 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                             placeholder="Ayuno, Soluciones, Antibóticos..."
                         />
                         <div className="mt-2 p-2 bg-blue-50/50 rounded-lg border border-blue-100/50">
-                            <p className="text-[10px] text-blue-600 font-bold flex items-center gap-1"><Info size={12} /> Sugerencia: ASHP/IDSA 2024</p>
+                            <p className="text-xs text-blue-600 font-bold flex items-center gap-1"><Info size={12} /> Sugerencia: ASHP/IDSA 2024</p>
                         </div>
                     </div>
                 </div>
@@ -328,7 +330,7 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                     <div className="bg-amber-600/10 p-3 border-b border-amber-100 flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                             <div className="bg-amber-600 text-white p-1.5 rounded-lg shadow-sm"><HeartPulse size={16} /></div>
-                            <h3 className="font-black text-xs text-amber-900 uppercase tracking-wider">Para el equipo quirúrgico-anestésico</h3>
+                            <h3 className="font-semibold text-xs text-amber-900">Para el equipo quirúrgico-anestésico</h3>
                         </div>
                         {!isUnlocked && <Lock size={14} className="text-amber-500" />}
                         {isUnlocked && <ArrowRight size={14} className="text-amber-300 group-hover:translate-x-1 transition-transform" />}
@@ -351,7 +353,7 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                             placeholder="Metas hemodinámicas, Esquema Insulina..."
                         />
                         <div className="mt-2 p-2 bg-amber-50/50 rounded-lg border border-amber-100/50">
-                            <p className="text-[10px] text-amber-600 font-bold flex items-center gap-1"><Activity size={12} /> Meta: GDFT (Goal Directed)</p>
+                            <p className="text-xs text-amber-600 font-bold flex items-center gap-1"><Activity size={12} /> Meta: GDFT (Goal Directed)</p>
                         </div>
                     </div>
                 </div>
@@ -361,7 +363,7 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                     <div className="bg-green-600/10 p-3 border-b border-green-100 flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                             <div className="bg-green-600 text-white p-1.5 rounded-lg shadow-sm"><BedDouble size={16} /></div>
-                            <h3 className="font-black text-xs text-green-900 uppercase tracking-wider">Post-Quirúrgico</h3>
+                            <h3 className="font-semibold text-xs text-green-900">Post-Quirúrgico</h3>
                         </div>
                         {!isUnlocked && <Lock size={14} className="text-amber-500" />}
                         {isUnlocked && <ArrowRight size={14} className="text-green-300 group-hover:translate-x-1 transition-transform" />}
@@ -384,7 +386,7 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                             placeholder="Reinicio V.O., Tromboprofilaxis, Alta..."
                         />
                         <div className="mt-2 p-2 bg-green-50/50 rounded-lg border border-green-100/50">
-                            <p className="text-[10px] text-green-600 font-bold flex items-center gap-1"><Check size={12} /> Alta sugerida: Protocolo ERAS</p>
+                            <p className="text-xs text-green-600 font-bold flex items-center gap-1"><Check size={12} /> Alta sugerida: Protocolo ERAS</p>
                         </div>
                     </div>
                 </div>

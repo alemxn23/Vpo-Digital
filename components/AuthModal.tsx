@@ -39,6 +39,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                 provider: 'google',
                 options: {
                     redirectTo: window.location.origin,
+                    // En el mismo permiso de Google se pide guardar en su Drive (sólo los
+                    // archivos que crea VPO Digital, no el resto de su Drive).
+                    scopes: 'https://www.googleapis.com/auth/drive.file',
                     queryParams: { access_type: 'offline', prompt: 'consent' }
                 }
             });
@@ -164,7 +167,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-            <div className="relative w-full max-w-md bg-slate-900 border border-slate-700/50 rounded-2xl shadow-2xl shadow-teal-900/20 overflow-hidden">
+            <div className="relative w-full max-w-md bg-slate-900 border border-slate-700/50 rounded-2xl shadow-2xl shadow-teal-900/20 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
                 {/* Gradient accent top */}
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
 
