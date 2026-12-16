@@ -30,7 +30,7 @@ Residentes y adscritos en hospitales públicos y privados de México. Las tres e
 ## Planes (MXN, IVA incluido)
 | Plan | Precio | Incluye |
 | --- | --- | --- |
-| Gratis | $0 | 2 valoraciones al día |
+| Gratis | $0 | 3 valoraciones al mes, sin acumular |
 | VPO suelta | $99 | 1 valoración |
 | Mensual | $299 al mes | Valoraciones ilimitadas |
 | Pro | $499 al mes | Ilimitadas, PDF sin marca de VPO Digital, guardado automático en Drive e historial "Mis VPOs" con búsqueda |

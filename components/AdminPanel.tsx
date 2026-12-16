@@ -1,3 +1,4 @@
+import { FREE_VPOS_PER_MONTH } from '../config/pricing';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../utils/supabase';
 import { Users, Search, ShieldCheck, Award, TrendingUp, Gift, DollarSign, Check, X } from 'lucide-react';
@@ -245,8 +246,8 @@ const AdminPanel: React.FC = () => {
                         </div>
                       </div>
                     ) : (
-                      <span className={`text-[11px] font-bold ${user.free_vpos_used_today >= 1 ? 'text-red-500' : 'text-emerald-500'}`}>
-                        {user.free_vpos_used_today >= 1 ? 'Agotado' : 'Disponible'}
+                      <span className={`text-[11px] font-bold ${user.free_vpos_used_today >= FREE_VPOS_PER_MONTH ? 'text-red-500' : 'text-emerald-500'}`}>
+                        {user.free_vpos_used_today >= FREE_VPOS_PER_MONTH ? 'Agotado' : 'Disponible'}
                       </span>
                     )}
                   </td>

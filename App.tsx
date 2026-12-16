@@ -1,3 +1,4 @@
+import { FREE_VPOS_PER_MONTH, freeUsedThisMonth } from './config/pricing';
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { VPOData, Gender } from './types';
@@ -199,8 +200,7 @@ const App: React.FC = () => {
             // where the free-VPO counter shown to the doctor didn't match what the backend
             // would actually allow (reported as "free VPOs reset incorrectly").
             const today = getMexicoCityDateString();
-            const isNewDay = profile.last_vpo_date && profile.last_vpo_date !== today;
-            const freeUsed = isNewDay ? 0 : (profile.free_vpos_used_today || 0);
+            const freeUsed = freeUsedThisMonth(profile.last_vpo_date, profile.free_vpos_used_today, today);
 
             setValue('paid_credits_live', profile.paid_credits || 0);
             setValue('free_vpos_used_today_live', freeUsed);
@@ -560,11 +560,11 @@ const App: React.FC = () => {
   const handleNewVPO = () => {
                   const pCredits = methods.getValues('paid_credits_live') ?? 0;
                   const fUsedUsed = methods.getValues('free_vpos_used_today_live') ?? 0;
-                  const fRem = Math.max(0, 2 - fUsedUsed);
+                  const fRem = Math.max(0, FREE_VPOS_PER_MONTH - fUsedUsed);
                   
                   let msg = `⚠️ ¿Borrar todos los datos e iniciar nuevo paciente?\n\n`;
                   msg += `Créditos restantes:\n`;
-                  msg += `• Gratis Hoy: ${fRem} VPO${fRem !== 1 ? 's' : ''}\n`;
+                  msg += `• Gratis este mes: ${fRem} VPO${fRem !== 1 ? 's' : ''}\n`;
                   msg += `• De Pago: ${pCredits} VPO${pCredits !== 1 ? 's' : ''}\n\n`;
                   msg += `Nota: Se mantendrá tu nombre, matrícula y unidad médica.`;
 
@@ -648,7 +648,7 @@ const App: React.FC = () => {
                             <span className="text-xs font-normal opacity-80">
                               {methods.watch('is_vip_live') || methods.watch('pro_live')
                                 ? 'Incluida en tu plan'
-                                : (methods.watch('free_vpos_used_today_live') ?? 0) < 2 ? 'Usa tu VPO gratis de hoy' : `Usa 1 crédito (${methods.watch('paid_credits_live') ?? 0} disponibles)`}
+                                : (methods.watch('free_vpos_used_today_live') ?? 0) < FREE_VPOS_PER_MONTH ? `Usa 1 de tus ${FREE_VPOS_PER_MONTH} VPO gratis del mes` : `Usa 1 crédito (${methods.watch('paid_credits_live') ?? 0} disponibles)`}
                             </span>
                           </button>
                         )}

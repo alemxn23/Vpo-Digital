@@ -17,7 +17,7 @@ const PASOS = [
 ];
 
 const PLANES = [
-    { nombre: 'Gratis', precio: '$0', detalle: '2 VPOs al día', items: ['Todas las escalas', 'PDF y nota'] },
+    { nombre: 'Gratis', precio: '$0', detalle: '3 VPOs al mes', items: ['Todas las escalas', 'PDF y nota'] },
     { nombre: 'Mensual', precio: `$${MONTHLY_UNLIMITED_PRICE_MXN}`, detalle: 'al mes', items: ['VPOs ilimitadas', 'PDF con tus logos'], destacado: true },
     { nombre: 'Pro', precio: `$${PRO_PRICE_MXN}`, detalle: 'al mes', items: ['Ilimitadas y sin marca', 'Se guarda en tu Drive', 'Historial de pacientes'] },
 ];

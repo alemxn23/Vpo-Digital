@@ -38,7 +38,7 @@ Los pasos están en `STEPS` de `components/layout/AppChrome.tsx` (encabezado, bo
 - `profiles` (una fila por usuario): nombre, cédula, verificación (`verified`, `verification_status`, INE y selfie en Storage), `role`, `plan_type`, `paid_credits`, `free_vpos_used_today`, `last_vpo_date`, `unlimited_until`, `plan_pro`, `stripe_customer_id`, `stripe_subscription_id`, `subscription_status`.
 - `stripe_payments`: pagos registrados por el webhook.
 - `gift_links`: enlaces de regalo (token, correo, días, canje).
-- Funciones: `consume_vpo_credit()` (2 gratis al día, luego créditos; ilimitado si suscripción, `unlimited_until` o Pro), `redeem_gift_link(token)`, `create_gift_link(...)`, `approve_doctor`, `reject_doctor`.
+- Funciones: `consume_vpo_credit()` (3 gratis al mes, luego créditos; ilimitado si suscripción, `unlimited_until` o Pro), `redeem_gift_link(token)`, `create_gift_link(...)`, `approve_doctor`, `reject_doctor`.
 - Disparador `proteger_columnas_perfil()`: el cliente no puede cambiar plan, créditos, rol ni verificación; solo el servidor.
 - RLS: cada usuario ve y edita solo su perfil y sus pagos; los admins ven todo.
 

@@ -8,8 +8,7 @@ import { supabase } from '../utils/supabase';
 
 import {
     MONTHLY_UNLIMITED_PRICE_ID, MONTHLY_UNLIMITED_PRICE_MXN,
-    SINGLE_VPO_PRICE_ID, SINGLE_VPO_PRICE_MXN, PRO_PRICE_ID, PRO_PRICE_MXN, isConfiguredPrice,
-} from '../config/pricing';
+    SINGLE_VPO_PRICE_ID, SINGLE_VPO_PRICE_MXN, PRO_PRICE_ID, PRO_PRICE_MXN, isConfiguredPrice, FREE_VPOS_PER_MONTH, freeUsedThisMonth } from '../config/pricing';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -309,10 +308,11 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
     if (!isOpen) return null;
 
-    const freeUsed = profile?.free_vpos_used_today ?? 0;
+    const todayMx = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+    const freeUsed = freeUsedThisMonth(profile?.last_vpo_date, profile?.free_vpos_used_today, todayMx);
     const paidCredits = profile?.paid_credits ?? 0;
-    const hasFreeToday = freeUsed < 2;
-    const freeRemaining = Math.max(0, 2 - freeUsed);
+    const hasFreeToday = freeUsed < FREE_VPOS_PER_MONTH;
+    const freeRemaining = Math.max(0, FREE_VPOS_PER_MONTH - freeUsed);
 
     return (
         <div
@@ -444,10 +444,10 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                         <Gift size={18} className="text-white" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-black text-emerald-800">2 VPOs gratuitos cada día</p>
+                                        <p className="text-sm font-black text-emerald-800">{FREE_VPOS_PER_MONTH} VPOs gratis cada mes</p>
                                         <p className="text-[11px] text-emerald-700 mt-0.5 leading-relaxed">
-                                            Cada día recibes <strong>2 VPOs de cortesía</strong> para generar un reporte clínico sin costo.
-                                            Esta cortesía <strong>no es acumulable</strong> — se reinicia diariamente y no se guarda si no se usa.
+                                            Cada mes tienes <strong>{FREE_VPOS_PER_MONTH} VPOs de cortesía</strong> sin costo.
+                                            No se acumulan: el contador se reinicia el día 1 de cada mes.
                                         </p>
                                     </div>
                                 </div>
@@ -484,9 +484,9 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                             <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4">
                                 <span className="text-2xl shrink-0">🎁</span>
                                 <div>
-                                    <p className="text-[12px] font-black text-amber-800">2 VPOs gratis al día — sin acumular</p>
+                                    <p className="text-[12px] font-black text-amber-800">{FREE_VPOS_PER_MONTH} VPOs gratis al mes, sin acumular</p>
                                     <p className="text-[11px] text-amber-700 leading-relaxed">
-                                        Cada día tienes <strong>2 cortesías</strong> para generar un reporte sin costo.
+                                        Cada mes tienes <strong>{FREE_VPOS_PER_MONTH} cortesías</strong> sin costo.
                                         Adquiere créditos para generar múltiples VPOs sin restricciones.
                                     </p>
                                 </div>

@@ -54,6 +54,11 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
   - Escalas: resumen automático en Listo, con "Ajustar escalas" plegable.
   - Paso 1 incluye NSS o número de ficha y cama (campos `nss` y `cama`). Hecho el 16 dic: la etiqueta dice "No. de ficha / NSS / trabajo social" y ambos salen en la nota copiada y en el PDF.
 
+## Plan gratis: 3 VPOs al mes (16 dic, decisión del Dr. Alemán)
+- Antes eran 2 al día. Constante `FREE_VPOS_PER_MONTH` y `freeUsedThisMonth()` en `config/pricing.ts` (con prueba).
+- Pantallas, portada, términos, paywall y admin ya dicen 3 al mes.
+- Migración `20261216030000_gratis_3_al_mes.sql` lista y NO aplicada: se aplica con el lanzamiento y su sí. Hasta entonces producción sigue cobrando 2 al día.
+
 ## Documentación (16 dic)
 - `CLAUDE.md` es el índice. `docs/ARCHITECTURE.md` (código), `docs/PRODUCT_BIBLE.md` (marketing), `docs/STATE.md` (este archivo, antes STATUS.md).
 - Agentes: `.claude/skills/dev-code/SKILL.md` y `.claude/skills/mkt-campaigns/SKILL.md`.
@@ -76,7 +81,7 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 ## Siguientes pasos exactos
 1. Revisar en la vista previa (necesita que él inicie sesión) y ajustar lo que no se vea como la maqueta.
 2. Revisión clínica de la ruta cardiovascular (umbrales, mapeo sitio→riesgo ESC, criterios de eco y estrés).
-3. Al lanzar, con su sí: redeploy de Edge Functions con el catálogo nuevo, eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de cliente de Stripe.
+3. Al lanzar, con su sí: aplicar la migración de 3 VPOs gratis al mes, redeploy de Edge Functions con el catálogo nuevo, eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de cliente de Stripe.
 4. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
 
 ## Pendientes conocidos

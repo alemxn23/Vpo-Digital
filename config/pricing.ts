@@ -1,7 +1,13 @@
 // =============================================================================
 // Precios de VPO Digital v2 (sólo para mostrar en la app).
 //
-// Plan gratis: 2 VPOs al día (lo controla consume_vpo_credit en Supabase).
+// Plan gratis: 3 VPOs al mes (lo controla consume_vpo_credit en Supabase).
+// La columna free_vpos_used_today cuenta las del mes en curso (hora de Ciudad de México).
+export const FREE_VPOS_PER_MONTH = 3;
+
+/** Gratis usadas este mes: si la última fue en otro mes, el contador ya se reinició. */
+export const freeUsedThisMonth = (lastVpoDate: string | null | undefined, used: number | null | undefined, todayMx: string): number =>
+  lastVpoDate && lastVpoDate.slice(0, 7) === todayMx.slice(0, 7) ? (used || 0) : 0;
 // Suscripción mensual ilimitada: $299 MXN.
 // VPO suelta: $99 MXN.
 // Plan Pro: $499 MXN al mes (sin marca, Drive automático e historial).
