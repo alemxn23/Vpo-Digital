@@ -6,13 +6,10 @@ import {
 } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 
-// ─── Suscripción mensual ilimitada ─────────────────────────────────────────
-// TODO: reemplazar con el Price ID real (modo "recurring") creado en el Dashboard
-// de Stripe. Ver README / instrucciones de despliegue para el paso a paso.
-// Mientras diga "REPLACE_WITH", la tarjeta de suscripción se muestra deshabilitada
-// para no ofrecer un cobro que en realidad no puede procesarse.
-const MONTHLY_UNLIMITED_PRICE_ID = 'price_REPLACE_WITH_YOUR_MONTHLY_PRICE_ID';
-const MONTHLY_UNLIMITED_PRICE_MXN = 699; // Solo para mostrar en la UI — debe coincidir con el precio configurado en Stripe.
+import {
+    MONTHLY_UNLIMITED_PRICE_ID, MONTHLY_UNLIMITED_PRICE_MXN,
+    SINGLE_VPO_PRICE_ID, SINGLE_VPO_PRICE_MXN, isConfiguredPrice,
+} from '../config/pricing';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -124,7 +121,7 @@ const SubscriptionCard: React.FC<{
     onSubscribe: () => void;
 }> = ({ loading, onSubscribe }) => {
     const isLoading = loading === 'subscription';
-    const isConfigured = !MONTHLY_UNLIMITED_PRICE_ID.includes('REPLACE_WITH');
+    const isConfigured = isConfiguredPrice(MONTHLY_UNLIMITED_PRICE_ID);
 
     return (
         <button
@@ -257,7 +254,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
     };
 
     const handleSubscribe = async () => {
-        if (MONTHLY_UNLIMITED_PRICE_ID.includes('REPLACE_WITH')) {
+        if (!isConfiguredPrice(MONTHLY_UNLIMITED_PRICE_ID)) {
             alert('La suscripción mensual aún no está configurada. Contacta soporte: mcfidel98@gmail.com');
             return;
         }
@@ -385,10 +382,10 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                 <div>
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Plan Activo</p>
                                     <p className="text-lg font-black text-slate-800 leading-tight">
-                                        {isVIP ? 'Desarrollador VIP' : profile?.unlimited_until && new Date(profile.unlimited_until) > new Date() ? `Ilimitado hasta el ${new Date(profile.unlimited_until).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}` : 'Estándar'}
+                                        {isVIP ? 'Plan ilimitado' : profile?.unlimited_until && new Date(profile.unlimited_until) > new Date() ? `Ilimitado hasta el ${new Date(profile.unlimited_until).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}` : 'Estándar'}
                                     </p>
                                     <p className="text-[11px] text-slate-500 font-medium">
-                                        {isVIP ? 'Acceso completo de desarrollador' : 'Créditos por VPO generado'}
+                                        {isVIP ? 'VPOs ilimitadas, sin contar créditos' : 'Créditos por VPO generado'}
                                     </p>
                                 </div>
                             </div>
@@ -495,31 +492,46 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                 {!isVIP && (
                                     <SubscriptionCard loading={loading} onSubscribe={handleSubscribe} />
                                 )}
-                                <PackageCard
-                                    emoji="⚡"
-                                    title="Paquete Starter"
-                                    credits={5}
-                                    price={250}
-                                    priceId="price_1T4HWkKtp6JiUcWzTNSg9D8h"
-                                    loading={loading}
-                                    onBuy={handleBuy}
-                                />
-                                <PackageCard
-                                    emoji="🚀"
-                                    title="Paquete Pro"
-                                    credits={10}
-                                    price={400}
-                                    priceId="price_1T4HX1Ktp6JiUcWzb6Jm2Utk"
-                                    badge="Mejor Valor"
-                                    highlight={true}
-                                    loading={loading}
-                                    onBuy={handleBuy}
-                                />
+                                {isConfiguredPrice(SINGLE_VPO_PRICE_ID) ? (
+                                    <PackageCard
+                                        emoji="📄"
+                                        title="VPO suelta"
+                                        credits={1}
+                                        price={SINGLE_VPO_PRICE_MXN}
+                                        priceId={SINGLE_VPO_PRICE_ID}
+                                        loading={loading}
+                                        onBuy={handleBuy}
+                                    />
+                                ) : (
+                                    <>
+                                        {/* Paquetes vigentes en Stripe hasta que exista el precio de VPO suelta */}
+                                        <PackageCard
+                                            emoji="⚡"
+                                            title="Paquete Starter"
+                                            credits={5}
+                                            price={250}
+                                            priceId="price_1T4HWkKtp6JiUcWzTNSg9D8h"
+                                            loading={loading}
+                                            onBuy={handleBuy}
+                                        />
+                                        <PackageCard
+                                            emoji="🚀"
+                                            title="Paquete Pro"
+                                            credits={10}
+                                            price={400}
+                                            priceId="price_1T4HX1Ktp6JiUcWzb6Jm2Utk"
+                                            badge="Mejor Valor"
+                                            highlight={true}
+                                            loading={loading}
+                                            onBuy={handleBuy}
+                                        />
+                                    </>
+                                )}
                             </div>
 
                             {!isVIP && (
                                 <p className="text-center text-[10px] text-slate-400 font-medium">
-                                    ¿Generas muchos VPOs al mes? La suscripción sale más a cuenta que comprar paquetes sueltos.
+                                    ¿Haces más de 3 VPOs al mes? La suscripción sale más a cuenta que comprarlas sueltas.
                                 </p>
                             )}
 

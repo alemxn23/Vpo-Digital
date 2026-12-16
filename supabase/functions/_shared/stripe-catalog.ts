@@ -15,8 +15,9 @@ export type CatalogItem =
 export const STRIPE_CATALOG: Record<string, CatalogItem> = {
     'price_1T4HWkKtp6JiUcWzTNSg9D8h': { mode: 'payment', credits: 5, label: 'Starter: 5 VPOs $250 MXN' },
     'price_1T4HX1Ktp6JiUcWzb6Jm2Utk': { mode: 'payment', credits: 10, label: 'Pro: 10 VPOs $400 MXN' },
-    // TODO: sustituir por el Price ID recurrente real y actualizar MONTHLY_UNLIMITED_PRICE_ID en PaywallModal.tsx
-    'price_REPLACE_WITH_YOUR_MONTHLY_PRICE_ID': { mode: 'subscription', credits: 0, label: 'Suscripción mensual ilimitada' },
+    // v2: sustituir por los Price IDs reales y actualizar config/pricing.ts con los mismos.
+    'price_REPLACE_WITH_SINGLE_99': { mode: 'payment', credits: 1, label: 'VPO suelta $99 MXN' },
+    'price_REPLACE_WITH_MONTHLY_299': { mode: 'subscription', credits: 0, label: 'Suscripción mensual ilimitada $299 MXN' },
 };
 
 export const getCatalogItem = (priceId: unknown): CatalogItem | null => {
