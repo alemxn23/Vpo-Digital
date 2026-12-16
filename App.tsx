@@ -22,7 +22,7 @@ import { supabase } from './utils/supabase';
 import { AuthGuard } from './components/AuthGuard';
 import { redeemPendingGift, giftMessage, isUnlimited } from './features/promo/giftLink';
 import { CompleteProfileModal } from './components/CompleteProfileModal';
-import { StickyHeader, Sidebar, BottomNav, DoctorProfile, StepHeader, StepFooter } from './components/layout/AppChrome';
+import { StickyHeader, Sidebar, DoctorProfile, StepHeader, StepFooter, RiskSummary } from './components/layout/AppChrome';
 import { generateClinicalNote } from './features/vpo/generateClinicalNote';
 import { Especialidad, isEspecialidad } from './config/specialties';
 import { SpecialtyModal } from './components/SpecialtyModal';
@@ -586,7 +586,7 @@ const App: React.FC = () => {
   return (
     <AuthGuard>
       <FormProvider {...methods}>
-        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-20 pb-bottom-nav lg:pb-0 lg:flex items-start">
+        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans lg:flex items-start">
           <Sidebar activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />
           <div className="flex-1 min-w-0 flex flex-col min-h-screen">
             <StickyHeader
@@ -598,19 +598,26 @@ const App: React.FC = () => {
               doctorProfile={doctorProfile}
             />
             <main className="pt-5 md:pt-8 pb-8 px-4 w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto flex-1">
-              <StepHeader activeStep={activeStep} />
+              <StepHeader activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />
               <div className={activeStep === 0 ? 'block' : 'hidden'}>
                 <PatientInfo isLocked={isUnlocked} />
               </div>
-              <div className={activeStep === 1 ? 'block' : 'hidden'}>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><RiskFactors /><LabsAndVitals /></div>
+              <div className={activeStep === 1 ? 'block' : 'hidden'}><RiskFactors /></div>
+              <div className={activeStep === 2 ? 'block' : 'hidden'}>
+                <LabsAndVitals />
+                <details className="mt-4 rounded-xl border border-slate-200 bg-white">
+                  <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-clinical-navy">+ Gabinete: electrocardiograma, radiografía y eco</summary>
+                  <div className="px-3 pb-3"><Gabinete /></div>
+                </details>
               </div>
-              <div className={activeStep === 2 ? 'block' : 'hidden'}><Gabinete /></div>
               <div className={activeStep === 3 ? 'block' : 'hidden'}><MedicationReconciliation /></div>
-              <div className={activeStep === 4 ? 'block' : 'hidden'}>
-                <RiskScales />
-              </div>
               <div className={activeStep === 5 ? 'block' : 'hidden'}>
+                {/* Paso final: resumen de riesgo de la especialidad, plan y una sola acción principal */}
+                <RiskSummary />
+                <details className="mb-6 rounded-xl border border-slate-200 bg-white no-print">
+                  <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-clinical-navy">Ajustar escalas</summary>
+                  <div className="px-3 pb-3"><RiskScales /></div>
+                </details>
                 {/* Pantalla final única: el plan se muestra una vez; la nota y el PDF salen de él */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <div className="lg:col-span-2 min-w-0">
@@ -715,7 +722,6 @@ const App: React.FC = () => {
           </div>
         </div>
         {toast && <div role="status" className="fixed bottom-24 mb-[env(safe-area-inset-bottom)] left-1/2 -translate-x-1/2 max-w-[90vw] text-center bg-gray-900 text-white px-6 py-3 rounded-full z-50 text-sm font-bold shadow-lg">{toast}</div>}
-        <BottomNav activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />
 
         {/* Hidden Container for high-res PDF generation - THIS IS THE ONLY ONE WITH IDs print-page-1/2 */}
         <div id="print-content" style={{

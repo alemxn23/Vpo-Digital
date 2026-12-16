@@ -30,6 +30,29 @@ const ScoreBadge: React.FC<{ label: string, value: string | number | undefined, 
   );
 };
 
+// Color por gravedad, igual para el encabezado y el resumen final
+const getSeverityColor = (val: string | number | undefined, type: 'asa' | 'lee' | 'caprini' | 'goldman' | 'detsky' | 'gupta' | 'other' = 'other') => {
+  if (val === undefined || val === null || val === '') return 'bg-gray-400';
+  const valStr = val.toString();
+
+  if (typeof val === 'number') {
+    if (type === 'caprini' && val >= 5) return 'bg-clinical-red';
+    if (type === 'caprini' && val >= 3) return 'bg-orange-500';
+    if (type === 'gupta' && val >= 1) return 'bg-clinical-red';
+    if (type === 'gupta' && val >= 0.5) return 'bg-orange-500';
+    if (type === 'other' && val > 5) return 'bg-clinical-red';
+  }
+
+  const highRisk = ['IV', 'V', 'Definitivo', 'III', 'Alto', 'ALTO RIESGO'];
+  const modRisk = ['III', 'II', 'Posible', 'Moderado', 'Riesgo Moderado'];
+
+  if (highRisk.includes(valStr)) return 'bg-clinical-red';
+  if (modRisk.includes(valStr)) return 'bg-orange-500';
+
+  return 'bg-clinical-navy';
+};
+
+
 export interface DoctorProfile {
   full_name: string;
   cedula_profesional: string;
@@ -69,27 +92,6 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
   const isVerified = doctorProfile?.verified || doctorProfile?.verification_status === 'approved';
   // Initials for avatar
   const initials = doctorName.split(' ').filter(Boolean).slice(0, 2).map((w: string) => w[0]).join('').toUpperCase() || 'DR';
-
-  const getSeverityColor = (val: string | number | undefined, type: 'asa' | 'lee' | 'caprini' | 'goldman' | 'detsky' | 'gupta' | 'other' = 'other') => {
-    if (val === undefined || val === null || val === '') return 'bg-gray-400';
-    const valStr = val.toString();
-
-    if (typeof val === 'number') {
-      if (type === 'caprini' && val >= 5) return 'bg-clinical-red';
-      if (type === 'caprini' && val >= 3) return 'bg-orange-500';
-      if (type === 'gupta' && val >= 1) return 'bg-clinical-red';
-      if (type === 'gupta' && val >= 0.5) return 'bg-orange-500';
-      if (type === 'other' && val > 5) return 'bg-clinical-red';
-    }
-
-    const highRisk = ['IV', 'V', 'Definitivo', 'III', 'Alto', 'ALTO RIESGO'];
-    const modRisk = ['III', 'II', 'Posible', 'Moderado', 'Riesgo Moderado'];
-
-    if (highRisk.includes(valStr)) return 'bg-clinical-red';
-    if (modRisk.includes(valStr)) return 'bg-orange-500';
-
-    return 'bg-clinical-navy';
-  };
 
   const credits = (watch('paid_credits_live') as number) ?? 0;
   const unlimited = watch('is_vip_live') === true || watch('pro_live') === true;
@@ -165,25 +167,89 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
   );
 };
 
+
+// --- Resumen de riesgo del paso final: las 4 escalas de la especialidad ---
+export const RiskSummary = () => {
+  const { watch } = useVpoValues();
+  const specialty = getSpecialty(watch('especialidad_live'));
+  const asa = watch('asa');
+  const lee = watch('lee');
+  const caprini = watch('caprini');
+  const mets = watch('mets_estimated');
+  const stopbang = watch('stopbang_total');
+  const ariscat = watch('ariscat_total');
+  const gupta = watch('gupta');
+  const cha2ds2vasc = watch('cha2ds2vasc');
+
+  const tiles = specialty.headerScales.map((k) => {
+    switch (k) {
+      case 'asa': return { k, label: 'ASA', value: asa, alert: getSeverityColor(asa, 'asa') !== 'bg-clinical-navy' };
+      case 'lee': return { k, label: 'Lee', value: lee, alert: getSeverityColor(lee, 'lee') !== 'bg-clinical-navy' };
+      case 'mets': return { k, label: 'METs', value: mets !== undefined ? (mets >= 4 ? `${mets}` : `< 4`) : undefined, alert: mets !== undefined && mets < 4 };
+      case 'caprini': return { k, label: 'Caprini', value: caprini, alert: getSeverityColor(caprini, 'caprini') !== 'bg-clinical-navy' };
+      case 'stopbang': return { k, label: 'STOP-Bang', value: stopbang ?? undefined, alert: stopbang >= 3 };
+      case 'ariscat': return { k, label: 'ARISCAT', value: ariscat ?? undefined, alert: ariscat >= 26 };
+      case 'gupta': return { k, label: 'Gupta', value: gupta !== undefined && gupta !== null ? `${gupta}%` : undefined, alert: getSeverityColor(gupta, 'gupta') !== 'bg-clinical-navy' };
+      case 'cha2ds2vasc': return { k, label: 'CHA₂DS₂-VASc', value: cha2ds2vasc ?? undefined, alert: cha2ds2vasc >= 2 };
+      default: return null;
+    }
+  }).filter(Boolean) as Array<{ k: string, label: string, value: string | number | undefined, alert: boolean }>;
+
+  return (
+    <section className="mb-4 no-print">
+      <h2 className="text-sm font-medium text-slate-500 mb-2">Riesgo calculado · {specialty.label}</h2>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        {tiles.map((t) => {
+          const empty = t.value === undefined || t.value === null || t.value === '' || t.value === -1;
+          return (
+            <div key={t.k} className={`rounded-xl border p-3 bg-white ${!empty && t.alert ? 'border-amber-300 bg-amber-50' : 'border-slate-200'}`}>
+              <p className="text-xs text-slate-500">{t.label}</p>
+              <p className={`text-2xl font-semibold mt-0.5 ${empty ? 'text-slate-300' : t.alert ? 'text-amber-700' : 'text-slate-900'}`}>{empty ? '—' : t.value}</p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
 // --- Pasos de la valoración: título, avance y botones Anterior/Siguiente ---
 export const STEPS = [
-  { step: 0, label: 'Paciente', title: 'Datos del paciente y la cirugía' },
-  { step: 1, label: 'Clínica', title: 'Antecedentes, signos y laboratorios' },
-  { step: 2, label: 'Gabinete', title: 'Radiografía, electrocardiograma y estudios' },
-  { step: 3, label: 'Fármacos', title: 'Medicamentos que toma' },
-  { step: 4, label: 'Escalas', title: 'Escalas de riesgo' },
-  { step: 5, label: 'Plan y PDF', title: 'Plan, nota y PDF' },
+  { step: 0, label: 'Paciente', title: 'Paciente', cta: 'Siguiente' },
+  { step: 1, label: 'Antecedentes', title: 'Antecedentes', cta: 'Siguiente' },
+  { step: 2, label: 'Signos y labs', title: 'Signos y laboratorios', cta: 'Siguiente' },
+  { step: 3, label: 'Medicamentos', title: 'Medicamentos', cta: 'Calcular riesgo' },
+  { step: 5, label: 'Listo', title: 'Listo', cta: '' },
 ];
 
-export const StepHeader = ({ activeStep }: { activeStep: number }) => {
+export const StepHeader = ({ activeStep, setStep, isAdmin = false }: { activeStep: number, setStep: (s: number) => void, isAdmin?: boolean }) => {
+  const { watch } = useVpoValues();
+  const specialty = getSpecialty(watch('especialidad_live'));
   const index = STEPS.findIndex(s => s.step === activeStep);
-  if (index < 0) return null;
+  if (index < 0) {
+    // Fuera de los pasos (panel de admin): solo un regreso
+    return (
+      <button onClick={() => setStep(0)} className="mb-4 text-sm font-medium text-clinical-navy no-print">← Volver a la valoración</button>
+    );
+  }
   const current = STEPS[index];
+  const prev = STEPS[index - 1];
   const pct = ((index + 1) / STEPS.length) * 100;
   return (
     <div className="mb-5 no-print">
-      <p className="text-xs font-medium text-slate-500">Paso {index + 1} de {STEPS.length}</p>
-      <h1 className="text-xl md:text-2xl font-semibold text-slate-900 mt-0.5">{current.title}</h1>
+      <div className="flex items-center gap-3">
+        {prev ? (
+          <button onClick={() => { setStep(prev.step); window.scrollTo({ top: 0 }); }} aria-label={`Volver a ${prev.label}`}
+            className="w-10 h-10 shrink-0 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50">←</button>
+        ) : null}
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl md:text-2xl font-semibold text-slate-900 leading-tight">{current.title}</h1>
+          <p className="text-xs text-slate-500 mt-0.5">Paso {index + 1} de {STEPS.length} · {specialty.label}</p>
+        </div>
+        {isAdmin && (
+          <button onClick={() => setStep(8)} className="shrink-0 p-2 rounded-lg text-slate-400 hover:bg-slate-100 lg:hidden" aria-label="Panel de administración"><Settings size={18} /></button>
+        )}
+      </div>
       <div className="mt-3 h-1 rounded-full bg-slate-200 overflow-hidden" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={STEPS.length}>
         <div className="h-full bg-clinical-navy rounded-full transition-all duration-300" style={{ width: `${pct}%` }} />
       </div>
@@ -191,25 +257,25 @@ export const StepHeader = ({ activeStep }: { activeStep: number }) => {
   );
 };
 
+// Un solo botón principal, fijo abajo en el celular
 export const StepFooter = ({ activeStep, setStep }: { activeStep: number, setStep: (s: number) => void }) => {
   const index = STEPS.findIndex(s => s.step === activeStep);
   if (index < 0) return null;
-  const prev = STEPS[index - 1];
+  const current = STEPS[index];
   const next = STEPS[index + 1];
-  const go = (s: number) => { setStep(s); window.scrollTo({ top: 0 }); };
+  if (!next) return null;
+  const go = () => { setStep(next.step); window.scrollTo({ top: 0 }); };
   return (
-    <div className="mt-8 flex items-center gap-3 no-print">
-      {prev ? (
-        <button onClick={() => go(prev.step)} className="px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
-          ← {prev.label}
-        </button>
-      ) : <span />}
-      {next && (
-        <button onClick={() => go(next.step)} className="ml-auto px-5 py-3 rounded-xl text-sm font-semibold bg-clinical-navy text-white shadow-sm hover:brightness-110 active:scale-[0.98] transition-all">
-          Siguiente: {next.label} →
-        </button>
-      )}
-    </div>
+    <>
+      <div className="h-24 lg:h-0" aria-hidden />
+      <div className="fixed lg:static bottom-0 left-0 right-0 z-40 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] bg-gradient-to-t from-slate-50 via-slate-50 to-slate-50/0 lg:bg-none lg:p-0 lg:mt-8 no-print">
+        <div className="max-w-md md:max-w-3xl lg:max-w-none mx-auto lg:flex lg:justify-end">
+          <button onClick={go} className="w-full lg:w-auto lg:px-8 h-[54px] rounded-2xl text-base font-semibold bg-clinical-navy text-white shadow-sm hover:brightness-110 active:scale-[0.98] transition-all">
+            {current.cta || 'Siguiente'}
+          </button>
+        </div>
+      </div>
+    </>
   );
 };
 
@@ -234,11 +300,10 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
 
   const navItems = [
     { icon: User, label: "Paciente", step: 0 },
-    { icon: Activity, label: "Clínica", step: 1 },
-    { icon: FileImage, label: "Gabinete", step: 2 },
-    { icon: Pill, label: "Fármacos", step: 3 },
-    { icon: ClipboardCheck, label: "Escalas", step: 4 },
-    { icon: ClipboardList, label: "Plan y PDF", step: 5 },
+    { icon: Activity, label: "Antecedentes", step: 1 },
+    { icon: FileImage, label: "Signos y laboratorios", step: 2 },
+    { icon: Pill, label: "Medicamentos", step: 3 },
+    { icon: ClipboardList, label: "Listo", step: 5 },
   ];
 
   if (isAdmin) {
@@ -307,38 +372,5 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
   );
 };
 
-export const BottomNav = ({ activeStep, setStep, isAdmin }: { activeStep: number, setStep: (s: number) => void, isAdmin: boolean }) => {
-  const navItems = [
-    { icon: User, label: "Paciente", step: 0 },
-    { icon: Activity, label: "Clínica", step: 1 },
-    { icon: FileImage, label: "Gabinete", step: 2 },
-    { icon: Pill, label: "Fármacos", step: 3 },
-    { icon: ClipboardCheck, label: "Escalas", step: 4 },
-    { icon: ClipboardList, label: "Plan", step: 5 },
-  ];
-
-  if (isAdmin) {
-    navItems.push({ icon: Settings, label: "Admin", step: 8 });
-  }
-
-  return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 pb-safe no-print lg:hidden shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
-      <div className="max-w-md mx-auto flex justify-around items-center h-16">
-        {navItems.map((item) => {
-          const isActive = activeStep === item.step;
-          return (
-            <button
-              key={item.label}
-              onClick={() => { setStep(item.step); window.scrollTo({ top: 0 }); }}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center flex-1 min-w-0 h-full space-y-1 transition-colors active:bg-slate-100 ${isActive ? 'text-clinical-navy' : 'text-gray-400 hover:text-gray-600'}`}
-            >
-              <item.icon size={isActive ? 24 : 20} strokeWidth={isActive ? 2.5 : 2} />
-              <span className={`text-xs font-medium truncate max-w-full ${isActive ? 'font-bold' : ''}`}>{item.label}</span>
-            </button>
-          )
-        })}
-      </div>
-    </nav>
-  );
-};
+// La navegación inferior se quitó: el avance es con el botón principal y la flecha de regreso.
+export const BottomNav = (_props: { activeStep: number, setStep: (s: number) => void, isAdmin: boolean }) => null;

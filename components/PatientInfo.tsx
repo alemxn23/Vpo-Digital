@@ -52,6 +52,11 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false }) => {
 
 
 
+  const inp = 'w-full mt-1 h-12 px-3 border border-slate-300 rounded-xl bg-white text-base text-slate-900 focus:ring-2 focus:ring-clinical-navy/30 focus:border-clinical-navy outline-none';
+  const lbl = 'text-sm font-medium text-slate-600';
+  const genero = watch('genero');
+  const imc = watch('imc');
+
   return (
     <div className="space-y-4">
       {isLocked && (
@@ -61,133 +66,96 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false }) => {
         </div>
       )}
 
-      <div className={`bg-white p-4 rounded-xl shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-2 gap-6 items-start relative ${isLocked ? 'opacity-60 pointer-events-none select-none' : ''}`}>
+      <div className={`space-y-4 ${isLocked ? 'opacity-60 pointer-events-none select-none' : ''}`}>
+        <div>
+          <label className={lbl}>Nombre del paciente</label>
+          <input {...register('nombre')} className={inp} placeholder="Apellidos y nombre" autoComplete="off" />
+        </div>
 
-        {/* --- LEFT COLUMN --- */}
-        <div className="space-y-4">
-          {/* --- NOMBRE --- */}
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-bold text-gray-500">Nombre Completo</label>
-            <input {...register('nombre')} className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm focus:ring-2 focus:ring-clinical-navy outline-none" placeholder="Apellido Nombre" />
+            <label className={lbl}>No. de ficha / NSS / trabajo social</label>
+            <input {...register('nss')} className={inp} placeholder="El de tu hospital" autoComplete="off" />
           </div>
-
-          {/* --- EDAD & NACIMIENTO --- */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-bold text-gray-500 flex items-center gap-1">
-                <Calendar size={12} /> F. Nacimiento
-              </label>
-              <input
-                type="date"
-                {...register('fechaNacimiento')}
-                className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm"
-              />
-            </div>
-            <div className="relative">
-              <label className="text-xs font-bold text-gray-500">Edad (Auto)</label>
-              <input
-                type="number"
-                readOnly
-                {...register('edad')}
-                className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-100 text-sm text-center font-bold text-slate-700"
-              />
-            </div>
-          </div>
-
-          {/* --- GÉNERO & NSS --- */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-bold text-gray-500">Género</label>
-              <select {...register('genero')} className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm">
-                <option value={Gender.FEMALE}>Femenino</option>
-                <option value={Gender.MALE}>Masculino</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-xs font-bold text-gray-500">No. de ficha / NSS / trabajo social</label>
-              <input {...register('nss')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" placeholder="El que use tu hospital" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-bold text-gray-500">Cama</label>
-              <input {...register('cama')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" placeholder="123-A" />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-gray-500">Servicio</label>
-              <input {...register('servicioSolicitante')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" placeholder="Ej. Medicina Interna" />
-            </div>
-          </div>
-
           <div>
-            <label className="text-xs font-bold text-gray-500">Unidad Médica (Hospital)</label>
-            <input {...register('unidadMedica')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" placeholder="Ej. Hospital General" />
+            <label className={lbl}>Cama (si aplica)</label>
+            <input {...register('cama')} className={inp} placeholder="Ej. 312-A" autoComplete="off" />
           </div>
         </div>
 
-        {/* --- RIGHT COLUMN --- */}
-        <div className="space-y-4">
-          {/* --- CIRUGÍA & URGENCIA --- */}
-          <div className="border border-gray-100 p-3 rounded-lg bg-gray-50/50">
-            <div className="flex justify-between items-center mb-2">
-              <label className="text-xs font-bold text-gray-500">Fecha de Cirugía</label>
-
-              {/* URGENCY TOGGLE */}
-              <label className={`flex items-center gap-2 px-3 py-1 rounded-full cursor-pointer transition-colors ${isUrgencia ? 'bg-red-600 text-white shadow-md' : 'bg-gray-100 text-gray-500'}`}>
-                <input type="checkbox" {...register('esUrgencia')} className="sr-only" />
-                <Siren size={14} />
-                <span className="text-xs font-bold">URGENCIA</span>
-              </label>
-            </div>
-
-            <div className="flex gap-2 mb-2">
-              <input
-                type="date"
-                {...register('fechaQx')}
-                disabled={isPendingDate}
-                className={`flex-1 p-3 border rounded-lg text-sm ${isPendingDate ? 'bg-gray-100 text-gray-400' : 'bg-white border-gray-300'}`}
-              />
-            </div>
-
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" {...register('fechaCirugiaPendiente')} className="w-4 h-4 text-clinical-navy rounded" />
-              <span className="text-xs font-bold text-slate-600">Pendiente / Por programar</span>
-            </label>
-          </div>
-
+        <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="text-xs font-bold text-gray-500">Diagnóstico Qx</label>
-            <input {...register('diagnosticoQuirurgico')} className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm" />
-            <label className="text-xs font-bold text-gray-500 mt-2 block">Cirugía Programada</label>
-            <input {...register('cirugiaProgramada')} className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm" />
+            <label className={lbl}>Edad</label>
+            <input type="number" inputMode="numeric" readOnly={!!fechaNacimiento} {...register('edad', { setValueAs: (v) => (v === '' || v === null ? 0 : Number(v)) })} className={`${inp} text-center ${fechaNacimiento ? 'bg-slate-50' : ''}`} />
           </div>
+          <div>
+            <label className={lbl}>Peso kg</label>
+            <input type="number" inputMode="decimal" step="0.1" {...register('peso', { valueAsNumber: true })} className={`${inp} text-center`} />
+          </div>
+          <div>
+            <label className={lbl}>Talla m</label>
+            <input type="number" inputMode="decimal" step="0.01" {...register('talla', { valueAsNumber: true })} className={`${inp} text-center`} placeholder="1.70" />
+          </div>
+        </div>
+        {imc > 0 && <p className="text-sm text-slate-500 -mt-2">IMC {imc}</p>}
 
-          {/* --- ANTROPOMETRÍA --- */}
-          <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
-            <div className="flex justify-between items-center mb-2">
-              <h3 className="text-sm font-bold text-blue-900">Antropometría</h3>
-              <span className="text-xs text-blue-600">IMC Auto-calculado</span>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs text-blue-600 font-bold">Peso (kg)</label>
-                <input type="number" inputMode="decimal" step="0.1" {...register('peso', { valueAsNumber: true })} className="w-full mt-1 p-2 border border-blue-200 rounded bg-white text-center font-bold" />
-              </div>
-              <div>
-                <label className="text-xs text-blue-600 font-bold">Talla (m)</label>
-                <input type="number" inputMode="decimal" step="0.01" {...register('talla', { valueAsNumber: true })} className="w-full mt-1 p-2 border border-blue-200 rounded bg-white text-center font-bold" />
-              </div>
-              <div>
-                <label className="text-xs text-blue-600 font-bold">IMC</label>
-                <div className="w-full mt-1 p-2 bg-blue-800 text-white rounded text-center font-bold">
-                  {watch('imc') || '-'}
-                </div>
-              </div>
-            </div>
+        <div>
+          <label className={lbl}>Sexo</label>
+          <div className="mt-1 grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+            {[{ v: Gender.FEMALE, t: 'Femenino' }, { v: Gender.MALE, t: 'Masculino' }].map(o => (
+              <button key={o.v} type="button" onClick={() => setValue('genero', o.v, { shouldDirty: true })}
+                className={`h-11 rounded-lg text-base font-medium transition-colors ${genero === o.v ? 'bg-white shadow-sm text-clinical-navy' : 'text-slate-500'}`}>{o.t}</button>
+            ))}
           </div>
         </div>
 
+        <div>
+          <label className={lbl}>Cirugía programada</label>
+          <input {...register('cirugiaProgramada')} className={inp} placeholder="Ej. Colecistectomía laparoscópica" />
+        </div>
+
+        <div>
+          <label className={lbl}>Tipo</label>
+          <div className="mt-1 grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+            <button type="button" onClick={() => setValue('esUrgencia', false, { shouldDirty: true })}
+              className={`h-11 rounded-lg text-base font-medium transition-colors ${!isUrgencia ? 'bg-white shadow-sm text-clinical-navy' : 'text-slate-500'}`}>Electiva</button>
+            <button type="button" onClick={() => setValue('esUrgencia', true, { shouldDirty: true })}
+              className={`h-11 rounded-lg text-base font-medium transition-colors flex items-center justify-center gap-1.5 ${isUrgencia ? 'bg-red-600 text-white shadow-sm' : 'text-slate-500'}`}><Siren size={16} /> Urgente</button>
+          </div>
+        </div>
+
+        <details className="rounded-xl border border-slate-200 bg-white">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-clinical-navy">+ Más datos: diagnóstico, fecha, servicio, hospital</summary>
+          <div className="px-4 pb-4 space-y-3">
+            <div>
+              <label className={lbl}>Diagnóstico quirúrgico</label>
+              <input {...register('diagnosticoQuirurgico')} className={inp} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={`${lbl} flex items-center gap-1`}><Calendar size={12} /> Fecha de nacimiento</label>
+                <input type="date" {...register('fechaNacimiento')} className={inp} />
+              </div>
+              <div>
+                <label className={lbl}>Fecha de cirugía</label>
+                <input type="date" {...register('fechaQx')} disabled={isPendingDate} className={`${inp} ${isPendingDate ? 'bg-slate-100 text-slate-400' : ''}`} />
+                <label className="mt-1 flex items-center gap-2 text-sm text-slate-600">
+                  <input type="checkbox" {...register('fechaCirugiaPendiente')} className="w-4 h-4 rounded text-clinical-navy" /> Por programar
+                </label>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={lbl}>Servicio</label>
+                <input {...register('servicioSolicitante')} className={inp} placeholder="Ej. Cirugía general" />
+              </div>
+              <div>
+                <label className={lbl}>Hospital</label>
+                <input {...register('unidadMedica')} className={inp} placeholder="Ej. Hospital General" />
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   );

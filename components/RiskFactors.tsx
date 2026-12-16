@@ -3,7 +3,7 @@ import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
 import { useVpoValues } from '../hooks/useVpoValues';
 import {
-    AlertCircle, FileWarning, Cigarette, Heart, Activity, Brain, ShieldAlert,
+    AlertCircle, Cigarette, Heart, Activity, Brain, ShieldAlert,
     ChevronDown, ChevronUp, Wind, Droplets, FlaskConical, Stethoscope
 } from 'lucide-react';
 
@@ -28,26 +28,48 @@ const RiskAccordion = ({
     const isOpen = watch(name) as boolean;
 
     return (
-        <div className={`border rounded-xl transition-all duration-300 overflow-hidden ${isOpen ? 'border-clinical-navy bg-white shadow-md' : 'border-gray-200 bg-white'}`}>
-            <label className={`flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 ${isOpen ? 'bg-blue-50/50' : ''}`}>
-                <div className="flex items-center gap-3">
-                    <input type="checkbox" {...register(name)} className="w-5 h-5 rounded border-gray-300 text-clinical-navy focus:ring-clinical-navy" />
-                    <div className="flex items-center gap-2">
-                        {Icon && <Icon size={20} className={isOpen ? 'text-clinical-navy' : 'text-gray-400'} />}
-                        <span className={`font-bold text-sm ${isOpen ? 'text-clinical-navy' : 'text-gray-600'}`}>{label}</span>
-                    </div>
-                    {/* Visual Warning Indicator on Header if Logic detected risk inside */}
-                    {isOpen && warningIf && <AlertCircle size={16} className="text-red-500" />}
-                </div>
-                {isOpen ? <ChevronUp size={18} className="text-clinical-navy" /> : <ChevronDown size={18} className="text-gray-400" />}
+        <div className={`rounded-xl transition-all duration-200 overflow-hidden ${isOpen ? 'col-span-full border border-clinical-navy bg-white shadow-sm' : ''}`}>
+            <label className={`flex items-center gap-2 min-h-[48px] px-3 cursor-pointer select-none rounded-xl ${isOpen ? 'bg-clinical-navy text-white rounded-b-none' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
+                <input type="checkbox" {...register(name)} className="sr-only" />
+                {Icon && <Icon size={16} className={isOpen ? 'text-white' : 'text-slate-400'} />}
+                <span className="text-sm font-medium leading-tight flex-1">{label}</span>
+                {isOpen && warningIf && <AlertCircle size={16} className="text-amber-300" />}
+                {isOpen ? <ChevronUp size={16} /> : <span className="text-lg leading-none text-slate-400">+</span>}
             </label>
 
-            {/* EXPANDABLE CONTENT */}
+            {/* Detalle: solo aparece cuando el antecedente está marcado */}
             {isOpen && (
-                <div className="p-4 border-t border-gray-100 bg-white space-y-3">
+                <div className="p-4 bg-white space-y-3">
                     {children}
                 </div>
             )}
+        </div>
+    );
+};
+
+// Pregunta rápida de capacidad funcional. Usa los mismos valores de la escala de METs:
+// subir un piso de escaleras = 4 METs; no poder = menos de 4 (2). "No sé" deja el cálculo automático.
+const MetsQuestion = () => {
+    const { setValue } = useFormContext<VPOData>();
+    const { watch } = useVpoValues();
+    const method = watch('mets_method');
+    const mets = watch('mets_estimated');
+    const answer = method === 'manual' ? (mets >= 4 ? 'si' : 'no') : 'auto';
+    const opts = [
+        { k: 'si', t: 'Sí', on: () => { if (!(method === 'manual' && mets >= 4)) { setValue('mets_estimated', 4, { shouldDirty: true }); } setValue('mets_method', 'manual', { shouldDirty: true }); } },
+        { k: 'no', t: 'No', on: () => { setValue('mets_estimated', 2, { shouldDirty: true }); setValue('mets_method', 'manual', { shouldDirty: true }); } },
+        { k: 'auto', t: 'No sé', on: () => setValue('mets_method', 'auto', { shouldDirty: true }) },
+    ];
+    return (
+        <div className="col-span-full mt-2 bg-white p-4 border border-slate-200 rounded-xl">
+            <p className="text-base font-medium text-slate-800">¿Sube un piso de escaleras sin detenerse?</p>
+            <p className="text-sm text-slate-500 mt-0.5">Sí equivale a 4 METs o más.</p>
+            <div className="mt-3 grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
+                {opts.map(o => (
+                    <button key={o.k} type="button" onClick={o.on}
+                        className={`h-11 rounded-lg text-base font-medium transition-colors ${answer === o.k ? 'bg-white shadow-sm text-clinical-navy' : 'text-slate-500'}`}>{o.t}</button>
+                ))}
+            </div>
         </div>
     );
 };
@@ -84,12 +106,9 @@ const RiskFactors: React.FC = () => {
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center gap-2 mb-2 px-1">
-                <FileWarning className="text-clinical-navy" size={20} />
-                <h2 className="text-lg font-bold text-slate-800">Factores de Riesgo (Interrogatorio)</h2>
-            </div>
+            <p className="text-sm text-slate-500 px-1">Toca solo lo que tenga. Lo demás se da por negado.</p>
 
-            <div className="grid grid-cols-1 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
 
                 {/* 1. TABAQUISMO */}
                 <RiskAccordion label="Tabaquismo" name="tabaquismo" icon={Cigarette} warningIf={(watch('indiceTabaquico') || 0) >= 20}>
@@ -131,7 +150,7 @@ const RiskFactors: React.FC = () => {
                 </RiskAccordion>
 
                 {/* 3. HIPERTENSIÓN (HTA) */}
-                <RiskAccordion label="Hipertensión Arterial" name="hta" icon={Activity} warningIf={watch('hta_control') === 'descontrolada'}>
+                <RiskAccordion label="Hipertensión" name="hta" icon={Activity} warningIf={watch('hta_control') === 'descontrolada'}>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="text-xs font-bold text-gray-500">Estado Actual</label>
@@ -148,7 +167,7 @@ const RiskFactors: React.FC = () => {
                 </RiskAccordion>
 
                 {/* 4. DIABETES */}
-                <RiskAccordion label="Diabetes Mellitus" name="diabetes" icon={Droplets}>
+                <RiskAccordion label="Diabetes" name="diabetes" icon={Droplets}>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="text-xs font-bold text-gray-500">Tipo</label>
@@ -170,7 +189,7 @@ const RiskFactors: React.FC = () => {
 
                 {/* 5. CARDIOPATÍA ISQUÉMICA */}
                 <RiskAccordion
-                    label="Cardiopatía Isquémica"
+                    label="Cardiopatía isquémica"
                     name="cardiopatiaIsquemica"
                     icon={Heart}
                     warningIf={watch('cardio_tipo_evento') === 'iam' || watch('cardio_tipo_evento') === 'angina_inestable'}
@@ -225,7 +244,7 @@ const RiskFactors: React.FC = () => {
                 </RiskAccordion>
 
                 {/* 6. INSUFICIENCIA CARDIACA */}
-                <RiskAccordion label="Insuficiencia Cardiaca (ICC)" name="icc" icon={Heart}>
+                <RiskAccordion label="Insuficiencia cardiaca" name="icc" icon={Heart}>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="text-xs font-bold text-gray-500">Clase (NYHA)</label>
@@ -261,7 +280,7 @@ const RiskFactors: React.FC = () => {
                 </RiskAccordion>
 
                 {/* 7. ARRITMIAS */}
-                <RiskAccordion label="Arritmias" name="arritmias" icon={Activity}>
+                <RiskAccordion label="Arritmia" name="arritmias" icon={Activity}>
                     <div className="space-y-3">
                         <div>
                             <label className="text-xs font-bold text-gray-500">Tipo</label>
@@ -283,7 +302,7 @@ const RiskFactors: React.FC = () => {
 
                 {/* 8. VALVULOPATÍAS */}
                 <RiskAccordion
-                    label="Valvulopatías"
+                    label="Valvulopatía"
                     name="valvulopatia"
                     icon={Heart}
                     warningIf={watch('valvula_afectada') === 'aortica' && watch('valvula_patologia') === 'estenosis' && watch('valvula_severidad') === 'severa'}
@@ -381,7 +400,7 @@ const RiskFactors: React.FC = () => {
                 )}
 
                 {/* 9. NEUROLOGÍA (EVC) */}
-                <RiskAccordion label="Enf. Vascular Cerebral (EVC)" name="evc" icon={Brain}>
+                <RiskAccordion label="EVC" name="evc" icon={Brain}>
                     <div className="space-y-3">
                         <div>
                             <label className="text-xs font-bold text-gray-500">Fecha del Evento</label>
@@ -408,7 +427,7 @@ const RiskFactors: React.FC = () => {
                 </RiskAccordion>
 
                 {/* 10. NEUMOPATÍA */}
-                <RiskAccordion label="Neumopatía (Pulmonar)" name="neumopatia" icon={Wind}>
+                <RiskAccordion label="EPOC, asma u otra neumopatía" name="neumopatia" icon={Wind}>
                     <div className="space-y-3">
                         <div>
                             <label className="text-xs font-bold text-gray-500">Patología</label>
@@ -517,7 +536,7 @@ const RiskFactors: React.FC = () => {
                 )}
 
                 {/* 11. RENAL (ERC) */}
-                <RiskAccordion label="Enfermedad Renal (ERC)" name="enfRenalCronica" icon={FlaskConical}>
+                <RiskAccordion label="Enfermedad renal" name="enfRenalCronica" icon={FlaskConical}>
                     <div className="space-y-3">
                         <div>
                             <label className="text-xs font-bold text-gray-500">Estadio (KDIGO)</label>
@@ -580,7 +599,7 @@ const RiskFactors: React.FC = () => {
                 </RiskAccordion>
 
                 {/* 14. CÁNCER Y HEMATOLOGÍA (KHORANA) */}
-                <RiskAccordion label="Cáncer y Hematología" name="cancer_activo" icon={AlertCircle} warningIf={watch('cancer_activo')}>
+                <RiskAccordion label="Cáncer o hematológica" name="cancer_activo" icon={AlertCircle} warningIf={watch('cancer_activo')}>
                     <div className="space-y-4">
                         <div className="bg-amber-50 p-3 rounded-lg border border-amber-100 text-xs text-amber-900">
                             <p>La Escala de Khorana estima el riesgo de ETV en pacientes con cáncer ambulatorios que recibirán quimioterapia.</p>
@@ -638,8 +657,11 @@ const RiskFactors: React.FC = () => {
                     </div>
                 </RiskAccordion>
 
-                {/* ANTECEDENTES QX */}
-                <div className="bg-white p-4 border border-gray-200 rounded-xl mt-4">
+                {/* ANTECEDENTES QX, OTRAS ENFERMEDADES Y TRATAMIENTO: plegados */}
+                <details className="col-span-full mt-2 rounded-xl border border-slate-200 bg-white">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-clinical-navy">+ Cirugías previas, otras enfermedades y tratamiento</summary>
+                <div className="px-3 pb-3 space-y-3">
+                <div className="bg-white p-1">
                     <label className="text-sm font-bold text-slate-700 flex items-center gap-2 mb-2">
                         <Stethoscope size={16} /> Antecedentes Quirúrgicos
                     </label>
@@ -652,7 +674,7 @@ const RiskFactors: React.FC = () => {
                 </div>
 
                 {/* OTRAS ENFERMEDADES */}
-                <div className="bg-white p-4 border border-gray-200 rounded-xl mt-4">
+                <div className="bg-white p-1">
                     <label className="text-sm font-bold text-slate-700 flex items-center gap-2 mb-2">
                         <AlertCircle size={16} /> Otras Enfermedades / Comorbilidades
                     </label>
@@ -665,7 +687,7 @@ const RiskFactors: React.FC = () => {
                 </div>
 
                 {/* TRATAMIENTO ACTUAL */}
-                <div className="bg-white p-4 border border-gray-200 rounded-xl">
+                <div className="bg-white p-1">
                     <label className="text-sm font-bold text-slate-700 flex items-center gap-2 mb-2">
                         <Stethoscope size={16} /> Tratamiento Actual (Crónico)
                     </label>
@@ -677,8 +699,12 @@ const RiskFactors: React.FC = () => {
                     />
                 </div>
 
-                {/* FUNCTIONAL STATUS FOR GUPTA - Always visible */}
-                <div className="bg-white p-4 border border-gray-200 rounded-xl">
+                </div>
+                </details>
+
+                {/* CAPACIDAD FUNCIONAL Y SITIO QUIRÚRGICO: siempre visibles */}
+                <MetsQuestion />
+                <div className="col-span-full bg-white p-4 border border-slate-200 rounded-xl">
                     <h3 className="text-xs font-bold text-clinical-navy mb-2 flex items-center gap-1">
                         <ShieldAlert size={12} /> Estado Funcional (Gupta)
                     </h3>

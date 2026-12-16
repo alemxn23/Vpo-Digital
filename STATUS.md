@@ -1,7 +1,7 @@
 # VPO Digital v2 — STATUS
 
 Archivo vivo. Se actualiza al terminar cada bloque de trabajo: qué se hizo, decisiones y siguientes pasos exactos.
-Última actualización: 2026-12-16 01:50 UTC (15 dic, 7:50 PM Culiacán).
+Última actualización: 2026-12-16 02:15 UTC (15 dic, 8:15 PM Culiacán).
 
 ## Qué es
 App de valoración preoperatoria (vpo.mx) de Novolution Labs. Responsable clínico: Dr. Luis Fidel Alemán Moreno.
@@ -54,19 +54,20 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
   - Escalas: resumen automático en Listo, con "Ajustar escalas" plegable.
   - Paso 1 incluye NSS o número de ficha y cama (campos `nss` y `cama`). Hecho el 16 dic: la etiqueta dice "No. de ficha / NSS / trabajo social" y ambos salen en la nota copiada y en el PDF.
 
-## En curso
-- Rehacer el interior en 5 pasos según la maqueta.
+## Interior en 5 pasos (hecho el 16 dic, sin cambiar cálculos)
+- Paso 1 Paciente: nombre, ficha/NSS/trabajo social, cama, edad/peso/talla, sexo, cirugía, electiva/urgente. Diagnóstico, fechas, servicio y hospital en "+ Más datos". La edad se puede escribir si no hay fecha de nacimiento.
+- Paso 2 Antecedentes: chips (mismos campos de `RiskFactors.tsx`); el detalle sale solo al marcar. Pregunta "¿Sube un piso de escaleras?": Sí = 4 METs, No = 2, No sé = automático (valores de la escala de METs que ya existía). Cirugías previas, otras enfermedades y tratamiento plegados. Estado funcional y sitio quirúrgico de Gupta visibles.
+- Paso 3 Signos y laboratorios: `LabsAndVitals` + "Gabinete" plegable (sigue montado, así que sus cálculos corren igual).
+- Paso 4 Medicamentos: sin cambios (ya tenía Suspender/Ajustar/Continuar). Botón "Calcular riesgo".
+- Paso 5 Listo: 4 escalas de la especialidad (`RiskSummary` en `AppChrome.tsx`), "Ajustar escalas" plegable con `RiskScales`, plan, Descargar PDF y la fila Copiar nota/Drive/WhatsApp.
+- Navegación: un solo botón fijo abajo, flecha de regreso arriba, "Paso N de 5 · especialidad". Se quitó la barra inferior; el panel de admin abre con el engrane del encabezado.
 
 ## Siguientes pasos exactos
-1. Paso 1 Paciente: nombre, NSS/ficha, cama, edad/peso/talla, sexo, cirugía, electiva/urgente.
-2. Paso 2 Antecedentes: chips sobre los mismos campos booleanos de `RiskFactors.tsx`, detalle al marcar, pregunta de METs (2 pisos).
-3. Paso 3: TA/FC/SatO₂ + 5 labs esenciales; resto y gabinete plegables.
-4. Paso 4 Medicamentos con etiqueta Suspender/Continuar.
-5. Paso 5 Listo: 4 escalas según especialidad, plan, Descargar PDF, Copiar nota/Drive/WhatsApp.
-6. Actualizar arreglos de pasos en `components/layout/AppChrome.tsx`.
-7. Chequeos, commit, push a `feat/vpo-v2`, revisar vista previa con captura.
-8. Al lanzar, con su sí: redeploy de Edge Functions con el catálogo nuevo, eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de cliente de Stripe.
-9. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
+1. Revisar en la vista previa (necesita que él inicie sesión) y ajustar lo que no se vea como la maqueta.
+2. Paso 4: buscador arriba y tarjetas más compactas, como la maqueta.
+3. Paso 5: tarjeta "Plan" con el mismo texto que va a la nota y al PDF.
+4. Al lanzar, con su sí: redeploy de Edge Functions con el catálogo nuevo, eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de cliente de Stripe.
+5. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
 
 ## Pendientes conocidos
 - Comprar Pro teniendo Mensual crea dos suscripciones: falta portal de cliente.
