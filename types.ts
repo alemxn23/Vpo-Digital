@@ -207,6 +207,9 @@ export interface VPOData {
   k: number;
   cl: number;
   ddimer: number;
+  ntprobnp: number; // pg/mL
+  bnp: number; // pg/mL
+  troponina: number; // hs-cTn, ng/L (umbral según ensayo)
 
   // Calculados automáticamente
   tfg: number; // Tasa Filtración Glomerular

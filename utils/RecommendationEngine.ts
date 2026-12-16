@@ -162,7 +162,9 @@ export const generateRecommendations = (data: VPOData): {
     // ============================================================================
     const highRiskSurgery = data.capB_cxMayor || ['aortic', 'vascular', 'thoracic', 'intracranial', 'cardiac', 'amputation'].includes(data.gupta_surgical_site);
     const rcriElevated = data.lee === 'II' || data.lee === 'III' || data.lee === 'IV';
-    const cardiacRisk = data.cardiopatiaIsquemica || data.icc || data.cardio_stent || rcriElevated || (data.edad >= 65 && highRiskSurgery);
+    // ESC 2022: NT-proBNP ≥300 pg/mL o BNP ≥92 pg/mL antes de cirugía → mayor riesgo, vigilar MINS
+    const natriureticElevated = (data.ntprobnp || 0) >= 300 || (data.bnp || 0) >= 92;
+    const cardiacRisk = data.cardiopatiaIsquemica || data.icc || data.cardio_stent || rcriElevated || natriureticElevated || (data.edad >= 65 && highRiskSurgery);
     if (cardiacRisk) {
         rules.addPost("Vigilancia de lesión miocárdica posoperatoria (MINS): troponina de alta sensibilidad basal y a las 24 y 48 horas aunque el paciente esté asintomático; ECG de 12 derivaciones ante elevación o síntomas. Valoración por medicina interna/cardiología si hay elevación.");
     }

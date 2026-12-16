@@ -371,6 +371,11 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                                         <tr height="20">
                                             <td style={{ paddingLeft: '4px', fontSize: '9.5px' }}><span style={labelStyle}>Electrolitos:</span> Na {data.na} / K {data.k} / Cl {data.cl}</td>
                                         </tr>
+                                        {(data.ntprobnp > 0 || data.bnp > 0 || data.troponina > 0) && (
+                                            <tr height="20">
+                                                <td style={{ paddingLeft: '4px', fontSize: '9.5px' }}><span style={labelStyle}>Cardiacos:</span> {[data.ntprobnp > 0 && `NT-proBNP ${data.ntprobnp}`, data.bnp > 0 && `BNP ${data.bnp}`, data.troponina > 0 && `TnT/I hs ${data.troponina} ng/L`].filter(Boolean).join(' / ')}</td>
+                                            </tr>
+                                        )}
                                         <tr height="25">
                                             <td style={{ backgroundColor: '#f3f4f6', fontSize: '9.5px', fontWeight: 'bold', borderTop: '1px solid #ccc', paddingLeft: '4px' }}>TFG Calculada: {data.tfg} ml/min</td>
                                         </tr>

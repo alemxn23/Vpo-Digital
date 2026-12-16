@@ -9,7 +9,10 @@ export const generateClinicalNote = (data: VPOData): string => {
   if (data.icc) risks.push("ICC");
   if (data.enfRenalCronica) risks.push(`ERC (TFG: ${data.tfg || '-'})`);
 
-  const labs = `Hb: ${data.hb || '-'}, Plaq: ${data.plaquetas || '-'}, Leu: ${data.leucocitos || '-'}, Glu: ${data.glucosaCentral || '-'}, Cr: ${data.creatinina || '-'}, K: ${data.k || '-'}`;
+  const labs = `Hb: ${data.hb || '-'}, Plaq: ${data.plaquetas || '-'}, Leu: ${data.leucocitos || '-'}, Glu: ${data.glucosaCentral || '-'}, Cr: ${data.creatinina || '-'}, K: ${data.k || '-'}`
+    + (data.ntprobnp > 0 ? `, NT-proBNP: ${data.ntprobnp}` : '')
+    + (data.bnp > 0 ? `, BNP: ${data.bnp}` : '')
+    + (data.troponina > 0 ? `, Troponina hs: ${data.troponina} ng/L` : '');
 
   return `VALORACIÓN PREOPERATORIA
 Paciente: ${data.nombre || 'Desconocido'} (${data.edad} años)

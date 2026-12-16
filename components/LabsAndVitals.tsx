@@ -135,9 +135,15 @@ const LabsAndVitals: React.FC = () => {
   const coagReason = takesAnticoag ? 'toma anticoagulante' : liverOrBleeding ? 'hepatopatía o coagulopatía' : 'capturado';
   const oncoFilled = [watch('leucocitos'), watch('ddimer')].some(v => Number(v) > 0);
   const showOnco = watch('cancer_activo') || oncoFilled;
+  // Biomarcadores cardiacos (ESC 2022 / ACC-AHA 2024): ≥65 años o RCRI ≥1 antes de cirugía de riesgo intermedio o alto
+  const lee = watch('lee');
+  const cardioFilled = [watch('ntprobnp'), watch('bnp'), watch('troponina')].some(v => Number(v) > 0);
+  const cardioIndicated = edad >= 65 || (!!lee && lee !== 'I') || watch('cardiopatiaIsquemica') || watch('icc');
+  const showCardio = cardioIndicated || cardioFilled;
+  const cardioReason = edad >= 65 ? '65 años o más' : cardioIndicated ? 'RCRI 1 o más / cardiopatía' : 'capturado';
   const moreFilled = [sodio, watch('cl'), watch('urea')].some(v => Number(v) > 0);
   const moreOpen = moreFilled;
-  const moreLabel = [!showCoag && 'INR, TP, TTP', 'Na, Cl, urea', !showOnco && 'leucocitos, D-dímero'].filter(Boolean).join(' · ');
+  const moreLabel = [!showCoag && 'INR, TP, TTP', 'Na, Cl, urea', !showOnco && 'leucocitos, D-dímero', !showCardio && 'BNP, troponina'].filter(Boolean).join(' · ');
 
   const coagFields = (
     <div className="grid grid-cols-3 gap-2 mb-4">
@@ -151,6 +157,17 @@ const LabsAndVitals: React.FC = () => {
       <StepperInput label="Leucocitos" name="leucocitos" step={500} />
       <StepperInput label="D-Dímero" name="ddimer" step={100} unit="ng/mL" warningHigh={500} />
     </div>
+  );
+
+  const cardioFields = (
+    <>
+      <div className="grid grid-cols-3 gap-2 mb-2">
+        <StepperInput label="NT-proBNP" name="ntprobnp" step={50} unit="pg/mL" warningHigh={299} />
+        <StepperInput label="BNP" name="bnp" step={10} unit="pg/mL" warningHigh={91} />
+        <StepperInput label="Troponina hs" name="troponina" step={1} unit="ng/L" />
+      </div>
+      <p className="text-[10px] text-slate-500 px-1 mb-4">Basta uno de los dos péptidos. Riesgo elevado: NT-proBNP 300 o más, BNP 92 o más. La troponina se compara con el percentil 99 de tu laboratorio y sirve de basal para el posoperatorio.</p>
+    </>
   );
 
   // Safety Logic Check
@@ -318,6 +335,13 @@ const LabsAndVitals: React.FC = () => {
           </>
         )}
 
+        {showCardio && (
+          <>
+            <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Biomarcadores cardiacos · {cardioReason}</h3>
+            {cardioFields}
+          </>
+        )}
+
         <details className="group bg-slate-50 rounded-xl border border-slate-200" open={moreOpen}>
           <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between text-sm font-bold text-slate-600">
             <span>Más laboratorios</span>
@@ -331,6 +355,7 @@ const LabsAndVitals: React.FC = () => {
             </div>
             {!showCoag && coagFields}
             {!showOnco && oncoFields}
+            {!showCardio && cardioFields}
           </div>
         </details>
 
