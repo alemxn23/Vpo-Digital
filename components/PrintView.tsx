@@ -189,8 +189,8 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                                 <table width="100%" border={0} cellPadding={2} cellSpacing={0} style={{ tableLayout: 'fixed', marginTop: '8px' }}>
                                     <tbody>
                                         <tr>
-                                            <td style={{ ...labelStyle, width: '35px' }}>NSS:</td>
-                                            <td style={{ ...valueStyle, width: '150px' }}>{data.nss}</td>
+                                            <td style={{ ...labelStyle, width: '75px' }}>FICHA/NSS:</td>
+                                            <td style={{ ...valueStyle, width: '110px' }}>{data.nss}</td>
                                             <td style={{ ...labelStyle, width: '45px', paddingLeft: '10px' }}>EDAD:</td>
                                             <td style={{ ...valueStyle, width: '40px' }}>{data.edad}</td>
                                             <td style={{ ...labelStyle, width: '65px', paddingLeft: '10px' }}>GÉNERO:</td>
@@ -517,7 +517,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                             <td width="300" align="right" valign="top" style={{ borderBottom: '2px solid black', paddingBottom: '12px' }}>
                                 <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#1e40af', letterSpacing: '0.1em' }}>DIRECCIÓN DE PRESTACIONES MÉDICAS</div>
                                 <div style={{ fontSize: '14px', fontWeight: 900, textDecoration: 'underline', marginTop: '12px', color: 'black', letterSpacing: '0.02em' }}>{noteTitle}</div>
-                                <div style={{ fontSize: '9px', color: '#334155', marginTop: '4px' }}>Paciente: {data.nombre} | NSS: {data.nss}</div>
+                                <div style={{ fontSize: '9px', color: '#334155', marginTop: '4px' }}>Paciente: {data.nombre} | Ficha/NSS: {data.nss}{data.cama ? ` | Cama: ${data.cama}` : ''}</div>
                             </td>
                         </tr>
                     </tbody>

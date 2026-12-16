@@ -1,0 +1,77 @@
+# VPO Digital v2 — STATUS
+
+Archivo vivo. Se actualiza al terminar cada bloque de trabajo: qué se hizo, decisiones y siguientes pasos exactos.
+Última actualización: 2026-12-16 01:50 UTC (15 dic, 7:50 PM Culiacán).
+
+## Qué es
+App de valoración preoperatoria (vpo.mx) de Novolution Labs. Responsable clínico: Dr. Luis Fidel Alemán Moreno.
+La app se escribe desde la perspectiva de medicina interna; los perfiles de especialidad cambian qué se ve primero, no el motor de cálculo.
+
+## Dónde está
+- Repo: `alemxn23/Vpo-Digital` (privado). Rama de trabajo: `feat/vpo-v2`. PR de borrador: #2.
+- Producción (vpo.mx) sale de `main`. La v2 NO está en producción.
+- Vista previa de la rama: https://vpo-digital-git-feat-vpo-v2-alemans-projects-dc891323.vercel.app
+- Supabase: proyecto de producción (el mismo que usa la vista previa). Stripe: cuenta VPO DIGITAL en modo live.
+
+## Reglas de trabajo
+- Nunca push a `main`, nunca merge, nunca deploy a producción en Vercel.
+- Nada en producción (Supabase, Stripe, Cloudflare, secretos, datos) sin el sí del Dr. Alemán.
+- Cambios de lógica clínica: marcarlos siempre para su revisión.
+- Las pantallas de la v2 se comprueban con captura antes de decir que ya se ven.
+- Chequeos antes de cada commit:
+  - `npx tsc --noEmit -p .`
+  - `npx vitest run`
+  - `npx tsx scripts/test_recommendations.ts | grep -c "❌"` (debe dar 0)
+  - `VITE_SUPABASE_URL=https://x.supabase.co VITE_SUPABASE_ANON_KEY=x npx vite build`
+
+## Stack
+Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas + Edge Functions), Stripe por Edge Functions, jsPDF/html2canvas, Vitest, Vercel, Capacitor (app instalable).
+
+## Hecho (rama feat/vpo-v2)
+- 7351fe5 / 33f8abc: app instalable en el teléfono (PWA + Capacitor).
+- 0dec96e: enlace de regalo de 1 mes ilimitado.
+- d639799, 4dc5030, 6ab3e5c: planes Gratis, Mensual $299, VPO suelta $99, Pro $499 (sin marca, guardado en Drive e historial). Price IDs reales en `config/pricing.ts` y `supabase/functions/_shared/stripe-catalog.ts`.
+- e478e48, 65f5269, c2d0eda: aviso de privacidad y términos (borrador, Novolution Labs).
+- 4beeadb, 5a2b1cc: rediseño ligero: portada nueva, "Nueva VPO" y "Mis VPOs" arriba, perfiles por especialidad, laboratorios compactos, panel final con un solo botón, el service worker se actualiza solo.
+- Mis VPOs: búsqueda por nombre del paciente.
+
+## Hecho en producción (con su sí)
+- Supabase: cierre de huecos de seguridad (RLS), tabla de enlaces de regalo, columna `plan_pro`.
+- Webhook de Stripe v17.
+- Stripe: 3 productos live creados (Mensual, VPO suelta, Pro), IVA incluido.
+- Google Cloud: Drive API activa, página principal vpo.mx en la marca. App en modo prueba.
+
+## Decisiones de arquitectura
+- Un solo motor de cálculo para las 3 especialidades. `config/specialties.ts` define título de nota/PDF y escalas visibles primero. Se guarda en `user_metadata.especialidad`, sin columna nueva.
+- Escalas por especialidad (todas se calculan siempre):
+  - Anestesiología: ASA, STOP-Bang, ARISCAT, Caprini + tarjeta Mallampati y Apfel.
+  - Medicina interna: ASA, Lee, METs, Caprini.
+  - Cardiología: Lee, METs, Gupta, CHA₂DS₂-VASc.
+- Cobro solo del lado servidor: el catálogo de Stripe vive en la Edge Function; el cliente solo manda el plan.
+- Interior de la app en 5 pasos (maqueta aprobada el 16 dic): Paciente, Antecedentes, Signos y laboratorios, Medicamentos, Listo. Mismos campos y mismos cálculos; solo cambia la presentación.
+  - Antecedentes como chips: lo no marcado se da por negado; el detalle aparece solo al marcar.
+  - Gabinete entra en "Más laboratorios y gabinete".
+  - Escalas: resumen automático en Listo, con "Ajustar escalas" plegable.
+  - Paso 1 incluye NSS o número de ficha y cama (campos `nss` y `cama`). Hecho el 16 dic: la etiqueta dice "No. de ficha / NSS / trabajo social" y ambos salen en la nota copiada y en el PDF.
+
+## En curso
+- Rehacer el interior en 5 pasos según la maqueta.
+
+## Siguientes pasos exactos
+1. Paso 1 Paciente: nombre, NSS/ficha, cama, edad/peso/talla, sexo, cirugía, electiva/urgente.
+2. Paso 2 Antecedentes: chips sobre los mismos campos booleanos de `RiskFactors.tsx`, detalle al marcar, pregunta de METs (2 pisos).
+3. Paso 3: TA/FC/SatO₂ + 5 labs esenciales; resto y gabinete plegables.
+4. Paso 4 Medicamentos con etiqueta Suspender/Continuar.
+5. Paso 5 Listo: 4 escalas según especialidad, plan, Descargar PDF, Copiar nota/Drive/WhatsApp.
+6. Actualizar arreglos de pasos en `components/layout/AppChrome.tsx`.
+7. Chequeos, commit, push a `feat/vpo-v2`, revisar vista previa con captura.
+8. Al lanzar, con su sí: redeploy de Edge Functions con el catálogo nuevo, eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de cliente de Stripe.
+9. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
+
+## Pendientes conocidos
+- Comprar Pro teniendo Mensual crea dos suscripciones: falta portal de cliente.
+- El cobro en la vista previa falla hasta redeploy de Edge Functions (requiere su sí).
+- Dominio "toy" en el inicio de sesión de Google: requiere marca verificada o dominio propio de Supabase (de pago).
+- RFC pendiente para los términos.
+- Exportación anonimizada para investigación: solo propuesta (sin nombre ni NSS, edades por rango, fechas desplazadas, LFPDPPP y comité de ética).
+- Sugerencia clínica por revisar: ESC 2024 de fibrilación auricular usa CHA₂DS₂-VA (sin sexo).

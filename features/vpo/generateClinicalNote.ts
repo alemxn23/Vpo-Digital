@@ -25,7 +25,7 @@ export const generateClinicalNote = (data: VPOData): string => {
 
   return `${specialty.noteTitle}
 Paciente: ${data.nombre || 'Desconocido'} (${data.edad} años)
-Dx: ${data.diagnosticoQuirurgico || 'Pendiente'}
+${[data.nss ? `Ficha/NSS: ${data.nss}` : '', data.cama ? `Cama: ${data.cama}` : ''].filter(Boolean).map((x, i, a) => i === a.length - 1 ? x + '\n' : x).join(' | ')}Dx: ${data.diagnosticoQuirurgico || 'Pendiente'}
 Cirugía: ${data.cirugiaProgramada} (${data.tipoCirugia})
 
 FACTORES DE RIESGO:

@@ -104,8 +104,8 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false }) => {
               </select>
             </div>
             <div>
-              <label className="text-xs font-bold text-gray-500">NSS</label>
-              <input {...register('nss')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" />
+              <label className="text-xs font-bold text-gray-500">No. de ficha / NSS / trabajo social</label>
+              <input {...register('nss')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" placeholder="El que use tu hospital" />
             </div>
           </div>
 
