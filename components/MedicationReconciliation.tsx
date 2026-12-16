@@ -373,7 +373,7 @@ const MedicationReconciliation: React.FC = () => {
                     <p className="text-xs text-gray-500 italic mb-3">
                         No se encontraron resultados. ¿Quieres agregarlo a mano?
                         <br />
-                        <span className="text-[10px] text-gray-400">Se agregará a la lista de este paciente con las indicaciones que escribas.</span>
+                        <span className="text-xs text-gray-400">Se agregará a la lista de este paciente con las indicaciones que escribas.</span>
                     </p>
 
                     <button
@@ -393,7 +393,7 @@ const MedicationReconciliation: React.FC = () => {
             <ul className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-lg mt-1 max-h-80 overflow-y-auto divide-y divide-gray-100">
                 {/* Local Matches */}
                 {filteredMeds.length > 0 && (
-                    <li className="bg-gray-50 px-3 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    <li className="bg-gray-50 px-3 py-1 text-xs font-bold text-gray-400">
                         Base de Datos Curada
                     </li>
                 )}
@@ -402,20 +402,20 @@ const MedicationReconciliation: React.FC = () => {
                         <div className="flex flex-col">
                             <span className="font-bold text-slate-700 group-hover:text-clinical-navy flex items-center gap-1">
                                 {med.name}
-                                {med.source === 'EMA' && <span className="bg-blue-100 text-blue-700 text-[9px] px-1 rounded border border-blue-200">🇪🇺 EMA</span>}
+                                {med.source === 'EMA' && <span className="bg-blue-100 text-blue-700 text-xs px-1 rounded border border-blue-200">🇪🇺 EMA</span>}
                             </span>
                             {(() => {
                                 const marca = matchScore(med.name, searchTerm) === 0
                                     ? (MARCAS_MX[med.id] || []).find(b => matchScore(b, searchTerm) > 0)
                                     : undefined;
                                 return (marca || med.category) && (
-                                    <span className="text-[10px] text-gray-400">
+                                    <span className="text-xs text-gray-400">
                                         {marca ? `Marca: ${marca}` : ''}{marca && med.category ? ' · ' : ''}{med.category}
                                     </span>
                                 );
                             })()}
                         </div>
-                        <span className={`text-[10px] px-2 py-1 rounded-full uppercase font-bold text-white ${med.alertLevel === 'red' ? 'bg-red-500' : med.alertLevel === 'yellow' ? 'bg-amber-500' : 'bg-green-500'}`}>
+                        <span className={`text-xs px-2 py-1 rounded-full font-bold text-white ${med.alertLevel === 'red' ? 'bg-red-500' : med.alertLevel === 'yellow' ? 'bg-amber-500' : 'bg-green-500'}`}>
                             {med.action === 'stop' ? 'Suspender' : med.action === 'adjust' ? 'Ajustar' : 'Continuar'}
                         </span>
                     </li>
@@ -423,7 +423,7 @@ const MedicationReconciliation: React.FC = () => {
 
                 {/* Genéricos en español sin protocolo */}
                 {mxResults.length > 0 && (
-                    <li className="bg-gray-50 px-3 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider border-t">
+                    <li className="bg-gray-50 px-3 py-1 text-xs font-bold text-gray-400 border-t">
                         Genéricos · sin clasificar
                     </li>
                 )}
@@ -431,9 +431,9 @@ const MedicationReconciliation: React.FC = () => {
                     <li key={med.id} onClick={() => handleAddMed(med)} className="p-3 hover:bg-yellow-50 cursor-pointer flex justify-between items-center group transition-colors">
                         <div className="flex flex-col">
                             <span className="font-bold text-slate-700 group-hover:text-clinical-navy">{med.name}</span>
-                            <span className="text-[10px] text-gray-400">{med.keywords?.[0]}{med.source === 'Cuadro Básico IMSS' ? ' · Cuadro Básico IMSS' : ''}</span>
+                            <span className="text-xs text-gray-400">{med.keywords?.[0]}{med.source === 'Cuadro Básico IMSS' ? ' · Cuadro Básico IMSS' : ''}</span>
                         </div>
-                        <span className="text-[9px] px-2 py-1 rounded border border-gray-200 text-gray-500 font-medium">
+                        <span className="text-xs px-2 py-1 rounded border border-gray-200 text-gray-500 font-medium">
                             No Clasificado
                         </span>
                     </li>
@@ -441,7 +441,7 @@ const MedicationReconciliation: React.FC = () => {
 
                 {/* API Matches */}
                 {(apiResults.length > 0 || isSearchingApi) && (
-                    <li className="bg-gray-50 px-3 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider border-t flex justify-between items-center">
+                    <li className="bg-gray-50 px-3 py-1 text-xs font-bold text-gray-400 border-t flex justify-between items-center">
                         <span>FDA · sin clasificar</span>
                         {isSearchingApi && <span className="animate-pulse text-clinical-navy">Buscando...</span>}
                     </li>
@@ -454,9 +454,9 @@ const MedicationReconciliation: React.FC = () => {
                                 {res.openfda.generic_name?.[0] || res.openfda.brand_name?.[0]}
                                 <Shield size={10} className="text-gray-300" />
                             </span>
-                            {res.openfda.brand_name?.[0] && <span className="text-[10px] text-gray-400 italic">Marca: {res.openfda.brand_name[0]}</span>}
+                            {res.openfda.brand_name?.[0] && <span className="text-xs text-gray-400 italic">Marca: {res.openfda.brand_name[0]}</span>}
                         </div>
-                        <span className="text-[9px] px-2 py-1 rounded border border-gray-200 text-gray-500 font-medium">
+                        <span className="text-xs px-2 py-1 rounded border border-gray-200 text-gray-500 font-medium">
                             No Clasificado
                         </span>
                     </li>
@@ -476,7 +476,7 @@ const MedicationReconciliation: React.FC = () => {
                             <ShieldAlert className="text-red-600" size={24} />
                         </div>
                         <div>
-                            <h4 className="text-red-900 font-bold text-sm uppercase">ALTO RIESGO TROMBÓTICO DETECTADO</h4>
+                            <h4 className="text-red-900 font-bold text-sm">ALTO RIESGO TROMBÓTICO DETECTADO</h4>
                             <p className="text-red-700 text-xs mt-1 max-w-lg">
                                 Paciente con CHA₂DS₂-VASc {'>'} 5, Antecedente de EVC o Prótesis Valvular.
                                 Se recomienda considerar <b>Esquema de Puente (Bridge Therapy)</b>.
@@ -507,7 +507,7 @@ const MedicationReconciliation: React.FC = () => {
 
                         <div className="p-5 space-y-4 overflow-y-auto flex-1">
                             <div className={`p-4 rounded-lg border ${activeModalMed.rec.alertLevel === 'red' ? 'bg-red-50 border-red-200 text-red-900' : 'bg-blue-50 border-blue-200 text-blue-900'}`}>
-                                <h4 className="font-bold text-sm uppercase mb-2">Recomendación del Motor (Basada en Evidencia)</h4>
+                                <h4 className="font-bold text-sm mb-2">Recomendación del Motor (Basada en Evidencia)</h4>
                                 <p className="text-sm font-medium leading-relaxed">
                                     {activeModalMed.rec.instructions}
                                 </p>
@@ -515,7 +515,7 @@ const MedicationReconciliation: React.FC = () => {
                                     <p className="text-xs mt-2 opacity-80 italic">Razonamiento: {activeModalMed.rec.rationale}</p>
                                 )}
                                 <div className="mt-3 flex items-center justify-end">
-                                    <span className="text-[10px] bg-white/50 px-2 py-1 rounded text-blue-900 flex items-center gap-1 font-bold">
+                                    <span className="text-xs bg-white/50 px-2 py-1 rounded text-blue-900 flex items-center gap-1 font-bold">
                                         {activeModalMed.med.category === 'No Clasificado' ? (
                                             <>
                                                 <CloudOff size={10} /> Fuente: OpenFDA Label Data (FDA.gov)
@@ -532,7 +532,7 @@ const MedicationReconciliation: React.FC = () => {
                             {/* Special Inputs based on Type */}
                             {activeModalMed.med.isSteroid && (
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase">Dosis Habitual (mg)</label>
+                                    <label className="text-xs font-bold text-gray-500">Dosis Habitual (mg)</label>
                                     <input
                                         type="number"
                                         inputMode="decimal"
@@ -544,7 +544,7 @@ const MedicationReconciliation: React.FC = () => {
                                             med: { ...activeModalMed.med, dose: parseFloat(e.target.value) }
                                         })}
                                     />
-                                    <p className="text-[10px] text-gray-400 mt-1">Ingrese dosis diaria para cálculo de equivalencia.</p>
+                                    <p className="text-xs text-gray-400 mt-1">Ingrese dosis diaria para cálculo de equivalencia.</p>
                                 </div>
                             )}
 
@@ -557,7 +557,7 @@ const MedicationReconciliation: React.FC = () => {
                             {/* GLP-1 SPECIFIC LOGIC (guía multisociedad 2024) */}
                             {activeModalMed.med.isGLP1 && (
                                 <div className="bg-teal-50 p-3 rounded-lg border border-teal-100 space-y-2">
-                                    <p className="text-[10px] font-bold text-teal-800 uppercase">Riesgo de retraso en vaciamiento gástrico</p>
+                                    <p className="text-xs font-bold text-teal-800">Riesgo de retraso en vaciamiento gástrico</p>
                                     <div className="flex items-center gap-2">
                                         <input
                                             type="checkbox"
@@ -582,7 +582,7 @@ const MedicationReconciliation: React.FC = () => {
                                             ¿Náusea, vómito, distensión o estreñimiento activos?
                                         </label>
                                     </div>
-                                    <p className="text-[11px] text-teal-900 leading-snug">
+                                    <p className="text-xs text-teal-900 leading-snug">
                                         {(activeModalMed.glp1EscalationPhase || activeModalMed.glp1GiSymptoms)
                                             ? 'Continuar el fármaco; dieta líquida clara 24h previas y aviso a anestesiología (estómago lleno).'
                                             : 'Sin factores de riesgo: continuar el fármaco con ayuno estándar.'}
@@ -610,15 +610,15 @@ const MedicationReconciliation: React.FC = () => {
                                         <div className="mt-2 pl-6">
                                             <div className="bg-white/80 p-2 rounded border border-indigo-100 shadow-sm">
                                                 <div className="flex justify-between items-center mb-1">
-                                                    <span className="font-bold text-[10px] text-indigo-700 uppercase">Pauta Sugerida (Estrés Qx)</span>
-                                                    <span className="text-[9px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded-full font-medium truncate max-w-[100px]">
+                                                    <span className="font-bold text-xs text-indigo-700">Pauta Sugerida (Estrés Qx)</span>
+                                                    <span className="text-xs bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded-full font-medium truncate max-w-[100px]">
                                                         {formData.gupta_surgical_site || 'General'}
                                                     </span>
                                                 </div>
                                                 {(() => {
                                                     const previewText = calculateStressDose(formData, activeModalMed.med);
                                                     return (
-                                                        <p className="text-[11px] text-indigo-900 font-medium leading-snug">
+                                                        <p className="text-xs text-indigo-900 font-medium leading-snug">
                                                             {previewText}
                                                         </p>
                                                     );
@@ -632,13 +632,13 @@ const MedicationReconciliation: React.FC = () => {
                             {/* FDA VERIFICATION SECTION */}
                             <div className="border-t pt-3 mt-2">
                                 <div className="flex justify-between items-center mb-2">
-                                    <h4 className="font-bold text-xs uppercase text-gray-400 flex items-center gap-1">
+                                    <h4 className="font-bold text-xs text-gray-400 flex items-center gap-1">
                                         <ShieldAlert size={12} /> Verificación Externa (OpenFDA)
                                     </h4>
                                     {!activeModalMed.fda && !activeModalMed.loadingFda && (
                                         <button
                                             onClick={handleVerifyFDA}
-                                            className="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-1 rounded transition-colors"
+                                            className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-1 rounded transition-colors"
                                         >
                                             Consultar Advertencias
                                         </button>
@@ -660,13 +660,13 @@ const MedicationReconciliation: React.FC = () => {
                                                     className="w-full py-2 px-3 bg-black text-white rounded flex items-center justify-center gap-2 hover:bg-gray-800 transition-colors shadow-md"
                                                 >
                                                     <AlertTriangle size={16} className="text-red-500" />
-                                                    <span className="font-bold text-xs uppercase">
+                                                    <span className="font-bold text-xs">
                                                         {isBlackBoxOpen ? 'Ocultar Black Box Warning' : '⚠️ Ver Black Box Warning'}
                                                     </span>
                                                 </button>
 
                                                 {isBlackBoxOpen && (
-                                                    <div className="mt-2 p-3 bg-gray-900 border border-red-900/30 text-gray-300 text-[10px] leading-relaxed rounded animate-slideDown text-left">
+                                                    <div className="mt-2 p-3 bg-gray-900 border border-red-900/30 text-gray-300 text-xs leading-relaxed rounded animate-slideDown text-left">
                                                         <p className="opacity-90">{activeModalMed.fda.boxedWarning[0]}</p>
                                                         <p className="mt-2 text-xs italic text-gray-500">
                                                             *Texto original de la FDA (Inglés).
@@ -681,20 +681,20 @@ const MedicationReconciliation: React.FC = () => {
                                         )}
 
                                         {activeModalMed.fda.contraindications.length > 0 && (
-                                            <div className="text-[10px] text-gray-600 bg-gray-50 p-2 rounded max-h-24 overflow-y-auto">
+                                            <div className="text-xs text-gray-600 bg-gray-50 p-2 rounded max-h-24 overflow-y-auto">
                                                 <span className="font-bold text-gray-700 block mb-1">Contraindicaciones (FDA):</span>
                                                 {activeModalMed.fda.contraindications[0]}
                                             </div>
                                         )}
 
-                                        <div className="text-[9px] text-right text-gray-300">
+                                        <div className="text-xs text-right text-gray-300">
                                             Fuente: OpenFDA | {activeModalMed.fda.lastUpdated || 'Reciente'}
                                         </div>
                                     </div>
                                 )}
 
                                 {activeModalMed.fda === null && !activeModalMed.loadingFda && activeModalMed.loadingFda !== undefined && (
-                                    <div className="p-2 bg-gray-50 text-gray-400 rounded text-center text-[10px] italic">
+                                    <div className="p-2 bg-gray-50 text-gray-400 rounded text-center text-xs italic">
                                         No se encontró información oficial para "{activeModalMed.med.englishName || activeModalMed.med.name}".
                                         {(activeModalMed.med.englishName) ? ' (Búsqueda realizada en Inglés)' : ' Intente agregar el nombre en inglés.'}
                                     </div>
@@ -723,11 +723,7 @@ const MedicationReconciliation: React.FC = () => {
             )}
 
 
-            <div className="flex items-center gap-2 mb-2 px-1 justify-between">
-                <div className="flex items-center gap-2">
-                    <Pill className="text-clinical-navy" size={20} />
-                    <h2 className="text-lg font-bold text-slate-800">Conciliación de Fármacos</h2>
-                </div>
+            <div className="flex items-center gap-2 -mt-3 mb-2 px-1 justify-end">
                 <button onClick={refreshRecommendations} className="text-xs flex items-center gap-1 text-clinical-navy hover:underline">
                     <RefreshCcw size={12} /> Recalcular Riesgos
                 </button>
@@ -757,20 +753,20 @@ const MedicationReconciliation: React.FC = () => {
                             <div className="flex justify-between items-start mb-2">
                                 <div className="flex flex-col gap-1 w-full">
                                     <div className="flex items-center justify-between">
-                                        <span className="font-bold text-slate-800 text-base">{med.name} {med.isChronic && <span className="ml-1 text-[10px] bg-indigo-100 text-indigo-800 px-1 py-0.5 rounded border border-indigo-200">Crónico</span>}</span>
+                                        <span className="font-bold text-slate-800 text-base">{med.name} {med.isChronic && <span className="ml-1 text-xs bg-indigo-100 text-indigo-800 px-1 py-0.5 rounded border border-indigo-200">Crónico</span>}</span>
                                         <button onClick={() => removeMed(med.id)} aria-label="Quitar medicamento" className="-m-2 p-2 text-gray-300 hover:text-red-500"><X size={18} /></button>
                                     </div>
                                     <div className="flex items-center gap-2 mt-1">
                                         <div className="flex items-center gap-1 bg-gray-50 border rounded px-1">
                                             <input type="number" inputMode="decimal" placeholder="Dosis" value={med.dose || ''} onChange={(e) => updateDose(med.id, e.target.value)} className="w-16 bg-transparent text-xs p-1 outline-none text-right font-bold" />
-                                            <span className="text-[10px] text-gray-500 mr-1">mg</span>
+                                            <span className="text-xs text-gray-500 mr-1">mg</span>
                                         </div>
                                         <div className="flex items-center bg-gray-100 rounded px-2 py-0.5">
                                             {med.route === 'IV' || med.route === 'SC' ? <Syringe size={12} className="mr-1 text-slate-500" /> : <Tablets size={12} className="mr-1 text-slate-500" />}
                                             <select
                                                 value={med.route}
                                                 onChange={(e) => changeRoute(med.id, e.target.value)}
-                                                className="bg-transparent text-[10px] font-bold text-slate-600 outline-none uppercase cursor-pointer"
+                                                className="bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer"
                                             >
                                                 <option value="VO">VO</option><option value="IV">IV</option><option value="SC">SC</option><option value="Topica">Top</option>
                                             </select>
@@ -781,7 +777,7 @@ const MedicationReconciliation: React.FC = () => {
 
                             {/* Persistent FDA Warning */}
                             {med.fdaWarning && (
-                                <div className="mb-2 p-2 bg-red-50 border border-red-100 rounded text-[10px] text-red-800 flex items-start gap-2">
+                                <div className="mb-2 p-2 bg-red-50 border border-red-100 rounded text-xs text-red-800 flex items-start gap-2">
                                     <AlertTriangle size={12} className="shrink-0 mt-0.5" />
                                     <span className="leading-tight font-medium">{med.fdaWarning}</span>
                                 </div>
@@ -789,10 +785,10 @@ const MedicationReconciliation: React.FC = () => {
 
                             {/* Persistent Stress Dose */}
                             {med.stressDoseRecommendation && (
-                                <div className="mb-2 p-2 bg-indigo-50 border border-indigo-100 rounded text-[10px] text-indigo-800 flex items-start gap-2">
+                                <div className="mb-2 p-2 bg-indigo-50 border border-indigo-100 rounded text-xs text-indigo-800 flex items-start gap-2">
                                     <Activity size={12} className="shrink-0 mt-0.5" />
                                     <div className="flex flex-col">
-                                        <span className="font-bold uppercase text-[9px] mb-0.5">Pauta Estrés Quirúrgico</span>
+                                        <span className="font-bold text-xs mb-0.5">Pauta Estrés Quirúrgico</span>
                                         <span className="leading-tight font-medium">{med.stressDoseRecommendation}</span>
                                     </div>
                                 </div>
@@ -804,7 +800,7 @@ const MedicationReconciliation: React.FC = () => {
                                 {med.action === 'continue' && <CheckCircle className="text-green-500 mt-0.5 shrink-0" size={14} />}
 
                                 <div className="w-full">
-                                    <p className="font-bold text-xs uppercase mb-0.5" style={{ color: med.alertLevel === 'red' ? '#dc2626' : med.alertLevel === 'yellow' ? '#d97706' : '#16a34a' }}>
+                                    <p className="font-bold text-xs mb-0.5" style={{ color: med.alertLevel === 'red' ? '#dc2626' : med.alertLevel === 'yellow' ? '#d97706' : '#16a34a' }}>
                                         {formatStopWindow({ action: med.action, daysPrior: med.daysPrior, hoursPrior: med.stopTimeHours })}
                                     </p>
                                     <p className="text-xs text-slate-600 font-medium leading-tight">{med.instructions}</p>
@@ -824,7 +820,7 @@ const MedicationReconciliation: React.FC = () => {
                         </div>
                         <div className="p-5 space-y-4">
                             <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase">Nombre del Fármaco</label>
+                                <label className="text-xs font-bold text-gray-500">Nombre del Fármaco</label>
                                 <input
                                     type="text"
                                     className="w-full border rounded p-2 font-bold"
@@ -836,7 +832,7 @@ const MedicationReconciliation: React.FC = () => {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase">Acción</label>
+                                    <label className="text-xs font-bold text-gray-500">Acción</label>
                                     <select
                                         className="w-full border rounded p-2 text-sm"
                                         value={customMedData.action}
@@ -848,7 +844,7 @@ const MedicationReconciliation: React.FC = () => {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase">Días Previos (Suspensión)</label>
+                                    <label className="text-xs font-bold text-gray-500">Días Previos (Suspensión)</label>
                                     <input
                                         type="number"
                                         inputMode="numeric"
@@ -861,7 +857,7 @@ const MedicationReconciliation: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase">Instrucciones / Notas</label>
+                                <label className="text-xs font-bold text-gray-500">Instrucciones / Notas</label>
                                 <textarea
                                     className="w-full border rounded p-2 text-sm h-24"
                                     value={customMedData.instructions}

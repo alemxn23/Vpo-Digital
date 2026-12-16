@@ -13,19 +13,17 @@ import {
 import { supabase } from '../../utils/supabase';
 import { useVpoValues } from '../../hooks/useVpoValues';
 
-// --- Badge Component for Header ---
+// --- Escala en el encabezado: una píldora con nombre y valor ---
 const ScoreBadge = ({ label, value, colorClass = "bg-clinical-navy", subValue }: { label: string, value: string | number | undefined, colorClass?: string, subValue?: string }) => {
   const hasValue = value !== undefined && value !== null && value !== '' && value !== -1;
   if (!hasValue) return null;
 
   return (
-    <div className={`flex flex-col items-center justify-center px-1.5 py-0.5 rounded-md ${colorClass} text-white min-w-[54px] md:min-w-[60px] shadow-sm transform hover:scale-105 hover:brightness-110 transition-all cursor-default select-none border border-white/20 whitespace-nowrap`}>
-      <span className="text-[8px] md:text-[7.5px] font-black opacity-80 uppercase tracking-tighter leading-none mb-0.5">{label}</span>
-      <div className="flex items-baseline gap-0.5">
-        <span className="text-[13px] md:text-[12px] font-black leading-none">{value}</span>
-        {subValue && <span className="text-[8px] md:text-[7.5px] font-bold opacity-75 leading-none">{subValue}</span>}
-      </div>
-    </div>
+    <span className={`inline-flex items-baseline gap-1 shrink-0 px-2.5 py-1 rounded-full ${colorClass} text-white text-xs whitespace-nowrap select-none`}>
+      <span className="opacity-80">{label}</span>
+      <span className="font-semibold">{value}</span>
+      {subValue && <span className="opacity-75">{subValue}</span>}
+    </span>
   );
 };
 
@@ -82,45 +80,94 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, doctorProfile }: {
     return 'bg-clinical-navy';
   };
 
-  return (
-    <header className="sticky top-0 bg-white/95 backdrop-blur-md border-b border-gray-200 z-30 shadow-sm no-print h-14 md:h-16">
-      <div className="w-full max-w-[1440px] mx-auto px-2 md:px-4 h-full flex items-center justify-between gap-2 md:gap-4 overflow-hidden">
+  const credits = (watch('paid_credits_live') as number) ?? 0;
+  const unlimited = watch('is_vip_live') === true || watch('pro_live') === true;
 
-        {/* Physician Branding - Clickable */}
+  return (
+    <header className="sticky top-0 bg-white/90 backdrop-blur-md border-b border-slate-200 z-30 no-print">
+      <div className="w-full max-w-6xl mx-auto px-4 h-14 flex items-center gap-3">
         <button
           onClick={onOpenProfile}
-          className="flex items-center gap-1.5 shrink-0 bg-slate-50/50 md:bg-white/50 py-1 px-2 rounded-lg border border-slate-100 max-w-[140px] md:max-w-none hover:border-teal-300 hover:bg-teal-50/30 transition-all group"
+          className="flex items-center gap-2 shrink-0 min-w-0 max-w-[45%] rounded-full pr-2 hover:bg-slate-50 transition-colors"
           title="Ver perfil médico"
         >
-          <div className="w-7 h-7 md:w-8 md:h-8 bg-clinical-navy/10 rounded-full flex items-center justify-center text-clinical-navy font-black text-[9px] md:text-[11px] border border-clinical-navy/20 shadow-inner">{initials}</div>
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] md:text-[12px] font-black text-slate-800 tracking-tight truncate leading-none mb-0.5 group-hover:text-teal-700 transition-colors">{doctorName}</span>
-              {isVerified && <span className="text-emerald-500 text-[10px] leading-none" title="Médico Verificado">✅</span>}
-              {!isVerified && doctorProfile?.verification_status === 'pending' && <span className="text-amber-400 text-[10px] leading-none" title="Verificación pendiente">🕐</span>}
-            </div>
-            <span className="text-[8px] md:text-[9px] font-bold text-slate-500 leading-none">Céd. {cedulaDisplay}</span>
-          </div>
+          <span className="w-8 h-8 shrink-0 bg-clinical-navy/10 rounded-full flex items-center justify-center text-clinical-navy font-semibold text-xs">{initials}</span>
+          <span className="flex flex-col min-w-0 text-left">
+            <span className="text-sm font-semibold text-slate-800 truncate leading-tight">
+              {doctorName}
+              {isVerified && <span className="ml-1 text-emerald-500" title="Médico verificado" aria-label="verificado">✓</span>}
+            </span>
+            <span className="text-xs text-slate-500 truncate leading-tight">Céd. {cedulaDisplay}</span>
+          </span>
         </button>
 
-        {/* Scales Container - Centered on Web, Scrollable always */}
-        <div className="flex-1 flex items-center justify-start md:justify-center gap-1.5 md:gap-2 overflow-x-auto no-scrollbar py-1 scroll-smooth">
-          {/* Solo las escalas que deciden la conducta; el resto está en el paso "Escalas" */}
+        {/* Sólo las escalas que deciden la conducta, cuando ya tienen valor */}
+        <div className="flex-1 flex items-center justify-end gap-1.5 overflow-x-auto no-scrollbar">
           <ScoreBadge label="ASA" value={asa} colorClass={getSeverityColor(asa, 'asa')} />
-          <ScoreBadge label="LEE" value={lee} colorClass={getSeverityColor(lee, 'lee')} />
-          <ScoreBadge label="METs" value={mets} subValue="" colorClass={mets !== undefined && mets < 4 ? 'bg-clinical-red' : 'bg-clinical-navy'} />
-          <ScoreBadge label="CAPRINI" value={caprini} subValue="pts" colorClass={getSeverityColor(caprini, 'caprini')} />
+          <ScoreBadge label="Lee" value={lee} colorClass={getSeverityColor(lee, 'lee')} />
+          <ScoreBadge label="METs" value={mets} colorClass={mets !== undefined && mets < 4 ? 'bg-clinical-red' : 'bg-clinical-navy'} />
+          <ScoreBadge label="Caprini" value={caprini} colorClass={getSeverityColor(caprini, 'caprini')} />
           {cancerActivo && (
-            <ScoreBadge label="KHORANA" value={khorana} subValue="pts" colorClass={khorana >= 3 ? 'bg-clinical-red' : khorana >= 1 ? 'bg-orange-500' : 'bg-clinical-navy'} />
+            <ScoreBadge label="Khorana" value={khorana} colorClass={khorana >= 3 ? 'bg-clinical-red' : khorana >= 1 ? 'bg-orange-500' : 'bg-clinical-navy'} />
           )}
-
-          {/* Credits Display in Header - Clickable */}
-          <button onClick={onOpenAccount} className="focus:outline-none" title="Ver estado de cuenta">
-            <ScoreBadge label="CRÉDITOS" value={(watch('paid_credits_live') as number) ?? 0} subValue="vpos" colorClass="bg-green-600" />
+          <button
+            onClick={onOpenAccount}
+            className="shrink-0 px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold whitespace-nowrap"
+            title="Ver estado de cuenta"
+          >
+            {unlimited ? 'Ilimitado' : `${credits} VPO${credits === 1 ? '' : 's'}`}
           </button>
         </div>
       </div>
     </header>
+  );
+};
+
+// --- Pasos de la valoración: título, avance y botones Anterior/Siguiente ---
+export const STEPS = [
+  { step: 0, label: 'Paciente', title: 'Datos del paciente y la cirugía' },
+  { step: 1, label: 'Clínica', title: 'Antecedentes, signos y laboratorios' },
+  { step: 2, label: 'Gabinete', title: 'Radiografía, electrocardiograma y estudios' },
+  { step: 3, label: 'Fármacos', title: 'Medicamentos que toma' },
+  { step: 4, label: 'Escalas', title: 'Escalas de riesgo' },
+  { step: 5, label: 'Plan y PDF', title: 'Plan, nota y PDF' },
+];
+
+export const StepHeader = ({ activeStep }: { activeStep: number }) => {
+  const index = STEPS.findIndex(s => s.step === activeStep);
+  if (index < 0) return null;
+  const current = STEPS[index];
+  const pct = ((index + 1) / STEPS.length) * 100;
+  return (
+    <div className="mb-5 no-print">
+      <p className="text-xs font-medium text-slate-500">Paso {index + 1} de {STEPS.length}</p>
+      <h1 className="text-xl md:text-2xl font-semibold text-slate-900 mt-0.5">{current.title}</h1>
+      <div className="mt-3 h-1 rounded-full bg-slate-200 overflow-hidden" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={STEPS.length}>
+        <div className="h-full bg-clinical-navy rounded-full transition-all duration-300" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+};
+
+export const StepFooter = ({ activeStep, setStep }: { activeStep: number, setStep: (s: number) => void }) => {
+  const index = STEPS.findIndex(s => s.step === activeStep);
+  if (index < 0) return null;
+  const prev = STEPS[index - 1];
+  const next = STEPS[index + 1];
+  const go = (s: number) => { setStep(s); window.scrollTo({ top: 0 }); };
+  return (
+    <div className="mt-8 flex items-center gap-3 no-print">
+      {prev ? (
+        <button onClick={() => go(prev.step)} className="px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+          ← {prev.label}
+        </button>
+      ) : <span />}
+      {next && (
+        <button onClick={() => go(next.step)} className="ml-auto px-5 py-3 rounded-xl text-sm font-semibold bg-clinical-navy text-white shadow-sm hover:brightness-110 active:scale-[0.98] transition-all">
+          Siguiente: {next.label} →
+        </button>
+      )}
+    </div>
   );
 };
 
@@ -167,7 +214,7 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
       </div>
 
       <nav className="flex-1 p-3 space-y-1.5">
-        <div className="text-xs font-bold text-gray-400 uppercase tracking-wider px-3 py-2 mb-1">Módulos</div>
+        <div className="text-xs font-bold text-gray-400 px-3 py-2 mb-1">Módulos</div>
         {navItems.map((item) => {
           const isActive = activeStep === item.step;
           return (
@@ -199,7 +246,7 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
         <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 flex flex-col items-center">
           <a
             href="mailto:mcfidel98@gmail.com"
-            className="text-[11px] font-bold text-clinical-navy hover:underline"
+            className="text-xs font-bold text-clinical-navy hover:underline"
           >
             Contactar soporte
           </a>
@@ -207,11 +254,11 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
             href="https://novolutionlabs.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 text-[10px] text-gray-500 hover:text-clinical-navy"
+            className="mt-2 text-xs text-gray-500 hover:text-clinical-navy"
           >
             Desarrollado por <span className="font-bold">Novolution Labs</span>
           </a>
-          <p className="text-[9px] text-gray-400 mt-2 font-medium">Act: {new Date().toLocaleDateString()}</p>
+          <p className="text-xs text-gray-400 mt-2 font-medium">Act: {new Date().toLocaleDateString()}</p>
         </div>
       </div>
     </aside>
@@ -245,7 +292,7 @@ export const BottomNav = ({ activeStep, setStep, isAdmin }: { activeStep: number
               className={`flex flex-col items-center justify-center flex-1 min-w-0 h-full space-y-1 transition-colors active:bg-slate-100 ${isActive ? 'text-clinical-navy' : 'text-gray-400 hover:text-gray-600'}`}
             >
               <item.icon size={isActive ? 24 : 20} strokeWidth={isActive ? 2.5 : 2} />
-              <span className={`text-[11px] font-medium truncate max-w-full ${isActive ? 'font-bold' : ''}`}>{item.label}</span>
+              <span className={`text-xs font-medium truncate max-w-full ${isActive ? 'font-bold' : ''}`}>{item.label}</span>
             </button>
           )
         })}

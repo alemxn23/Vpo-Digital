@@ -54,8 +54,8 @@ const StepperInput = ({
   return (
     <div className={`bg-white p-3 rounded-xl border transition-all duration-300 ${getBorderColor()}`}>
       <div className="flex justify-between items-center mb-2">
-        <label className={`text-[10px] font-black uppercase tracking-tight ${getTextColor()}`}>{label}</label>
-        {unit && <span className="text-[10px] text-gray-400 font-medium">{unit}</span>}
+        <label className={`text-xs font-semibold ${getTextColor()}`}>{label}</label>
+        {unit && <span className="text-xs text-gray-400 font-medium">{unit}</span>}
       </div>
       <div className="flex items-center gap-2">
         <button
@@ -70,7 +70,7 @@ const StepperInput = ({
           inputMode={step < 1 ? 'decimal' : 'numeric'}
           step={step}
           {...register(name, { valueAsNumber: true })}
-          className={`w-full text-center font-black text-xl p-1 bg-transparent border-b outline-none ${isHigh ? 'text-red-600 border-red-200' : isLow ? 'text-blue-600 border-blue-200' : 'text-slate-800 border-transparent'}`}
+          className={`w-full text-center font-semibold text-xl p-1 bg-transparent border-b outline-none ${isHigh ? 'text-red-600 border-red-200' : isLow ? 'text-blue-600 border-blue-200' : 'text-slate-800 border-transparent'}`}
         />
         <button
           type="button"
@@ -89,7 +89,7 @@ const AlertBanner = ({ message, type = 'danger' }: { message: string, type?: 'da
   <div className={`p-4 rounded-xl flex items-start gap-3 mb-4 ${type === 'danger' ? 'bg-red-100 text-red-800 border border-red-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}`}>
     <AlertTriangle className={`shrink-0 ${type === 'danger' ? 'text-red-600' : 'text-amber-600'}`} size={20} />
     <div>
-      <h4 className="font-bold text-sm uppercase mb-1">Alerta de Seguridad</h4>
+      <h4 className="font-bold text-sm mb-1">Alerta de Seguridad</h4>
       <p className="text-sm font-medium leading-tight">{message}</p>
     </div>
   </div>
@@ -106,8 +106,8 @@ const CriticalFinding = ({ name, label, points, alert }: { name: keyof VPOData, 
       <input type="checkbox" {...register(name)} className="mt-1 w-4 h-4 text-clinical-red focus:ring-clinical-red rounded border-gray-300" />
       <div>
         <span className={`text-sm font-bold block ${isChecked ? 'text-red-800' : 'text-gray-700'}`}>{label}</span>
-        {points && isChecked && <span className="text-[10px] font-bold text-red-600 uppercase bg-white/50 px-1 rounded mt-1 inline-block">{points}</span>}
-        {alert && isChecked && <div className="text-[10px] text-red-700 font-bold mt-1">⚠️ ALERTA RIESGO CRÍTICO</div>}
+        {points && isChecked && <span className="text-xs font-bold text-red-600 bg-white/50 px-1 rounded mt-1 inline-block">{points}</span>}
+        {alert && isChecked && <div className="text-xs text-red-700 font-bold mt-1">⚠️ ALERTA RIESGO CRÍTICO</div>}
       </div>
     </label>
   );
@@ -167,7 +167,7 @@ const LabsAndVitals: React.FC = () => {
         <StepperInput label="BNP" name="bnp" step={10} unit="pg/mL" warningHigh={91} />
         <StepperInput label="Troponina hs" name="troponina" step={1} unit="ng/L" />
       </div>
-      <p className="text-[10px] text-slate-500 px-1 mb-4">Basta uno de los dos péptidos. Riesgo elevado: NT-proBNP 300 o más, BNP 92 o más. La troponina se compara con el percentil 99 de tu laboratorio y sirve de basal para el posoperatorio.</p>
+      <p className="text-xs text-slate-500 px-1 mb-4">Basta uno de los dos péptidos. Riesgo elevado: NT-proBNP 300 o más, BNP 92 o más. La troponina se compara con el percentil 99 de tu laboratorio y sirve de basal para el posoperatorio.</p>
     </>
   );
 
@@ -226,13 +226,13 @@ const LabsAndVitals: React.FC = () => {
       <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2 mb-3 text-slate-800">
           <Stethoscope size={18} className="text-clinical-navy" />
-          <h3 className="font-bold text-sm uppercase">Hallazgos Físicos (Valoración Escalas)</h3>
+          <h3 className="font-bold text-sm">Hallazgos Físicos (Valoración Escalas)</h3>
         </div>
 
         <div className="space-y-4">
           {/* GROUP: Signs of HF */}
           <div>
-            <h4 className="text-xs font-bold text-gray-500 uppercase mb-2 flex items-center gap-1">
+            <h4 className="text-xs font-bold text-gray-500 mb-2 flex items-center gap-1">
               <HeartPulse size={12} /> Signos Insuficiencia Cardíaca (+11 pts Goldman)
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -245,7 +245,7 @@ const LabsAndVitals: React.FC = () => {
 
           {/* GROUP: Murmurs & Focal */}
           <div>
-            <h4 className="text-xs font-bold text-gray-500 uppercase mb-2 flex items-center gap-1">
+            <h4 className="text-xs font-bold text-gray-500 mb-2 flex items-center gap-1">
               <Activity size={12} /> Soplos y Otros
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -301,7 +301,7 @@ const LabsAndVitals: React.FC = () => {
         )}
 
         {/* Esenciales: lo que mueve Lee, Gupta, la suspensión de anticoagulantes y las dosis */}
-        <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Esenciales</h3>
+        <h3 className="text-xs font-bold text-gray-400 mb-2 px-1">Esenciales</h3>
         <div className="grid grid-cols-2 gap-3 mb-4">
           <StepperInput label="Hb" name="hb" step={0.1} warningLow={10} unit="g/dL" />
           <StepperInput label="Plaquetas" name="plaquetas" step={5000} warningLow={50000} />
@@ -313,7 +313,7 @@ const LabsAndVitals: React.FC = () => {
           <div className="col-span-2 bg-blue-50 p-3 rounded-xl border border-blue-100 flex justify-between items-center shadow-inner">
             <div className="flex flex-col">
               <span className="text-sm font-bold text-blue-900">TFG (CKD-EPI)</span>
-              <span className="text-[10px] text-blue-600">Se calcula con creatinina, edad y sexo</span>
+              <span className="text-xs text-blue-600">Se calcula con creatinina, edad y sexo</span>
             </div>
             <div className="flex items-baseline">
               <input readOnly {...register('tfg')} className="bg-transparent text-right font-bold text-2xl text-blue-900 w-24 outline-none" />
@@ -324,21 +324,21 @@ const LabsAndVitals: React.FC = () => {
 
         {showCoag && (
           <>
-            <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Coagulación · {coagReason}</h3>
+            <h3 className="text-xs font-bold text-gray-400 mb-2 px-1">Coagulación · {coagReason}</h3>
             {coagFields}
           </>
         )}
 
         {showOnco && (
           <>
-            <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Cáncer activo · Khorana y Viena</h3>
+            <h3 className="text-xs font-bold text-gray-400 mb-2 px-1">Cáncer activo · Khorana y Viena</h3>
             {oncoFields}
           </>
         )}
 
         {showCardio && (
           <>
-            <h3 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Biomarcadores cardiacos · {cardioReason}</h3>
+            <h3 className="text-xs font-bold text-gray-400 mb-2 px-1">Biomarcadores cardiacos · {cardioReason}</h3>
             {cardioFields}
           </>
         )}
@@ -346,7 +346,7 @@ const LabsAndVitals: React.FC = () => {
         <details className="group bg-slate-50 rounded-xl border border-slate-200" open={moreOpen}>
           <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between text-sm font-bold text-slate-600">
             <span>Más laboratorios</span>
-            <span className="text-[10px] font-medium text-slate-400 group-open:hidden">{moreLabel}</span>
+            <span className="text-xs font-medium text-slate-400 group-open:hidden">{moreLabel}</span>
           </summary>
           <div className="px-3 pb-3 space-y-3">
             <div className="grid grid-cols-3 gap-2">

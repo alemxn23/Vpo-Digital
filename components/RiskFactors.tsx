@@ -94,14 +94,14 @@ const RiskFactors: React.FC = () => {
                 {/* 1. TABAQUISMO */}
                 <RiskAccordion label="Tabaquismo" name="tabaquismo" icon={Cigarette} warningIf={(watch('indiceTabaquico') || 0) >= 20}>
                     <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
-                        <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Calculadora Índice Tabáquico</h4>
+                        <h4 className="text-xs font-bold text-gray-500 mb-2">Calculadora Índice Tabáquico</h4>
                         <div className="flex gap-3">
                             <div className="flex-1">
-                                <label className="text-[10px] text-gray-400">Cigarros/día</label>
+                                <label className="text-xs text-gray-400">Cigarros/día</label>
                                 <input type="number" inputMode="numeric" {...register('cigarrosDia', { valueAsNumber: true })} className="w-full p-2 border rounded text-center font-bold" />
                             </div>
                             <div className="flex-1">
-                                <label className="text-[10px] text-gray-400">Años fumando</label>
+                                <label className="text-xs text-gray-400">Años fumando</label>
                                 <input type="number" inputMode="numeric" {...register('aniosFumando', { valueAsNumber: true })} className="w-full p-2 border rounded text-center font-bold" />
                             </div>
                         </div>
@@ -117,7 +117,7 @@ const RiskFactors: React.FC = () => {
                 {/* 2. ALERGIAS */}
                 <RiskAccordion label="Alergias" name="alergicos" icon={AlertCircle} warningIf={watch('alergicos')}>
                     <div>
-                        <label className="text-[10px] font-bold text-gray-500 uppercase">Detalle de Alergias</label>
+                        <label className="text-xs font-bold text-gray-500">Detalle de Alergias</label>
                         <textarea
                             {...register('alergicosDetalle')}
                             rows={2}
@@ -125,7 +125,7 @@ const RiskFactors: React.FC = () => {
                             className="w-full mt-1 p-2 border rounded-lg text-sm focus:ring-2 focus:ring-clinical-navy outline-none bg-gray-50"
                         />
                         {watch('alergicos') && !watch('alergicosDetalle') && (
-                            <p className="text-[10px] text-amber-600 font-bold mt-1">⚠️ Especifique las alergias detectadas.</p>
+                            <p className="text-xs text-amber-600 font-bold mt-1">⚠️ Especifique las alergias detectadas.</p>
                         )}
                     </div>
                 </RiskAccordion>
@@ -134,14 +134,14 @@ const RiskFactors: React.FC = () => {
                 <RiskAccordion label="Hipertensión Arterial" name="hta" icon={Activity} warningIf={watch('hta_control') === 'descontrolada'}>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Estado Actual</label>
+                            <label className="text-xs font-bold text-gray-500">Estado Actual</label>
                             <select {...register('hta_control')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="controlada">Controlada</option>
                                 <option value="descontrolada">Descontrolada {'>'} 140/90 (ASA III)</option>
                             </select>
                         </div>
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Tiempo Dx (Años)</label>
+                            <label className="text-xs font-bold text-gray-500">Tiempo Dx (Años)</label>
                             <input {...register('hta_tiempo')} className="w-full mt-1 p-2 border rounded-lg text-sm" placeholder="#" />
                         </div>
                     </div>
@@ -151,14 +151,14 @@ const RiskFactors: React.FC = () => {
                 <RiskAccordion label="Diabetes Mellitus" name="diabetes" icon={Droplets}>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Tipo</label>
+                            <label className="text-xs font-bold text-gray-500">Tipo</label>
                             <select {...register('diabetesTipo')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="2">Tipo 2</option>
                                 <option value="1">Tipo 1</option>
                             </select>
                         </div>
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Tiempo Dx (Años)</label>
+                            <label className="text-xs font-bold text-gray-500">Tiempo Dx (Años)</label>
                             <input {...register('diabetesTiempo')} className="w-full mt-1 p-2 border rounded-lg text-sm" placeholder="#" />
                         </div>
                     </div>
@@ -177,7 +177,7 @@ const RiskFactors: React.FC = () => {
                 >
                     <div className="space-y-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Evento más reciente</label>
+                            <label className="text-xs font-bold text-gray-500">Evento más reciente</label>
                             <select {...register('cardio_tipo_evento')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="angina_estable">Angina Estable (CCS I-II)</option>
                                 <option value="angina_inestable">Angina Inestable (CCS III-IV) [+10 Detsky]</option>
@@ -186,11 +186,11 @@ const RiskFactors: React.FC = () => {
                         </div>
 
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase flex items-center gap-1">
+                            <label className="text-xs font-bold text-gray-500 flex items-center gap-1">
                                 Fecha del Último Evento <span className="text-red-500">*Crítico</span>
                             </label>
                             <input type="date" {...register('cardio_fecha_evento')} className="w-full mt-1 p-2 border rounded-lg text-sm" />
-                            <p className="text-[10px] text-gray-400 mt-1">Si es IAM {'<'} 6 meses = Alto Riesgo (Goldman/Detsky)</p>
+                            <p className="text-xs text-gray-400 mt-1">Si es IAM {'<'} 6 meses = Alto Riesgo (Goldman/Detsky)</p>
                         </div>
 
                         {/* STENT INPUTS */}
@@ -201,18 +201,18 @@ const RiskFactors: React.FC = () => {
                         {watch('cardio_stent') && (
                             <div className="pl-4 mt-2 grid grid-cols-2 gap-2 p-2 bg-indigo-50/50 rounded-lg">
                                 <div>
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase">Fecha Colocación</label>
+                                    <label className="text-xs font-bold text-gray-500">Fecha Colocación</label>
                                     <input type="date" {...register('stent_fecha_colocacion')} className="w-full mt-1 p-2 border rounded-lg text-sm" />
                                 </div>
                                 <div>
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase">Tipo de Stent</label>
+                                    <label className="text-xs font-bold text-gray-500">Tipo de Stent</label>
                                     <select {...register('stent_tipo')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                         <option value="DES">Farmacoactivo (DES)</option>
                                         <option value="BMS">Metálico (BMS)</option>
                                     </select>
                                 </div>
                                 <div className="col-span-2">
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase">Indicación del Stent</label>
+                                    <label className="text-xs font-bold text-gray-500">Indicación del Stent</label>
                                     <select {...register('stent_indicacion')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                         <option value="">No registrada (se asume SCA)</option>
                                         <option value="sca">Síndrome coronario agudo (≥ 12 meses para cirugía electiva)</option>
@@ -228,7 +228,7 @@ const RiskFactors: React.FC = () => {
                 <RiskAccordion label="Insuficiencia Cardiaca (ICC)" name="icc" icon={Heart}>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Clase (NYHA)</label>
+                            <label className="text-xs font-bold text-gray-500">Clase (NYHA)</label>
                             <select {...register('icc_nyha')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="I">I (Sin disnea)</option>
                                 <option value="II">II (Esfuerzos moderados)</option>
@@ -237,7 +237,7 @@ const RiskFactors: React.FC = () => {
                             </select>
                         </div>
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Evolución</label>
+                            <label className="text-xs font-bold text-gray-500">Evolución</label>
                             <select {...register('icc_evolucion')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="cronica_comp">Crónica Compensada</option>
                                 <option value="cronica_descomp">Crónica Descompensada</option>
@@ -252,9 +252,9 @@ const RiskFactors: React.FC = () => {
                         </label>
                         {watch('icc_historia_eap') && (
                             <div className="pl-6">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase">Fecha Último EAP</label>
+                                <label className="text-xs font-bold text-gray-500">Fecha Último EAP</label>
                                 <input type="date" {...register('icc_fecha_eap')} className="w-full mt-1 p-2 border rounded-lg text-sm" />
-                                <span className="text-[9px] text-red-500">Si es {'<'} 1 semana = +10 Pts Detsky</span>
+                                <span className="text-xs text-red-500">Si es {'<'} 1 semana = +10 Pts Detsky</span>
                             </div>
                         )}
                     </div>
@@ -264,7 +264,7 @@ const RiskFactors: React.FC = () => {
                 <RiskAccordion label="Arritmias" name="arritmias" icon={Activity}>
                     <div className="space-y-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Tipo</label>
+                            <label className="text-xs font-bold text-gray-500">Tipo</label>
                             <select {...register('arritmia_tipo')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="fa">Fibrilación Auricular (FA)</option>
                                 <option value="flutter">Flutter Auricular</option>
@@ -290,7 +290,7 @@ const RiskFactors: React.FC = () => {
                 >
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Válvula</label>
+                            <label className="text-xs font-bold text-gray-500">Válvula</label>
                             <select {...register('valvula_afectada')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="aortica">Aórtica</option>
                                 <option value="mitral">Mitral</option>
@@ -299,7 +299,7 @@ const RiskFactors: React.FC = () => {
                             </select>
                         </div>
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Patología</label>
+                            <label className="text-xs font-bold text-gray-500">Patología</label>
                             <select {...register('valvula_patologia')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="estenosis">Estenosis</option>
                                 <option value="insuficiencia">Insuficiencia</option>
@@ -307,14 +307,14 @@ const RiskFactors: React.FC = () => {
                             </select>
                         </div>
                         <div className="col-span-2">
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Severidad</label>
+                            <label className="text-xs font-bold text-gray-500">Severidad</label>
                             <select {...register('valvula_severidad')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white font-bold text-slate-700">
                                 <option value="leve">Leve</option>
                                 <option value="moderada">Moderada</option>
                                 <option value="severa">Severa / Crítica</option>
                             </select>
                             {watch('valvula_severidad') === 'severa' && watch('valvula_afectada') === 'aortica' && (
-                                <span className="text-[10px] text-red-600 block mt-1 font-bold">ALERTA: Estenosis Aórtica Severa = Alto Riesgo (Goldman/Detsky)</span>
+                                <span className="text-xs text-red-600 block mt-1 font-bold">ALERTA: Estenosis Aórtica Severa = Alto Riesgo (Goldman/Detsky)</span>
                             )}
                         </div>
                         {/* PROSTHESIS CHECKBOX */}
@@ -337,7 +337,7 @@ const RiskFactors: React.FC = () => {
                         <div className="p-3 space-y-3">
                             {/* FEVI */}
                             <div>
-                                <label className="text-[10px] font-bold text-gray-500 uppercase">FEVI (%)</label>
+                                <label className="text-xs font-bold text-gray-500">FEVI (%)</label>
                                 <div className="flex items-center gap-3">
                                     <input
                                         type="number"
@@ -346,10 +346,10 @@ const RiskFactors: React.FC = () => {
                                         className="w-20 p-2 border border-blue-200 rounded text-center font-bold text-blue-900 focus:ring-2 focus:ring-blue-400 outline-none"
                                         placeholder="60"
                                     />
-                                    <span className="text-[10px] text-gray-500 font-medium italic">Fracción de Eyección Ventrículo Izquierdo</span>
+                                    <span className="text-xs text-gray-500 font-medium italic">Fracción de Eyección Ventrículo Izquierdo</span>
                                 </div>
                                 {(watch('eco_fevi') || 60) < 35 && (
-                                    <p className="text-[9px] text-red-600 font-bold mt-1">
+                                    <p className="text-xs text-red-600 font-bold mt-1">
                                         ⚠️ FEVI MUY BAJA: Riesgo Choque Cardiogénico.
                                     </p>
                                 )}
@@ -359,17 +359,17 @@ const RiskFactors: React.FC = () => {
                             <div className="grid grid-cols-2 gap-2">
                                 <label className="flex items-center gap-2 p-2 bg-white border border-blue-100 rounded cursor-pointer hover:bg-blue-50 transition-colors">
                                     <input type="checkbox" {...register('eco_disfuncion_diastolica')} className="w-4 h-4 text-blue-600 rounded" />
-                                    <span className="text-[10px] font-bold text-slate-700">Disfunción Diastólica</span>
+                                    <span className="text-xs font-bold text-slate-700">Disfunción Diastólica</span>
                                 </label>
                                 <label className="flex items-center gap-2 p-2 bg-white border border-blue-100 rounded cursor-pointer hover:bg-blue-50 transition-colors">
                                     <input type="checkbox" {...register('eco_psap_elevada')} className="w-4 h-4 text-blue-600 rounded" />
-                                    <span className="text-[10px] font-bold text-slate-700">PSAP {'>'} 45mmHg</span>
+                                    <span className="text-xs font-bold text-slate-700">PSAP {'>'} 45mmHg</span>
                                 </label>
                             </div>
 
                             {/* VALVULOPATIA */}
                             <div>
-                                <label className="text-[10px] font-bold text-gray-500 uppercase">Valvulopatía Significativa (Eco)</label>
+                                <label className="text-xs font-bold text-gray-500">Valvulopatía Significativa (Eco)</label>
                                 <select {...register('eco_valvulopatia')} className="w-full mt-1 p-2 border border-blue-200 rounded text-xs bg-white focus:ring-2 focus:ring-blue-400 outline-none font-bold">
                                     <option value="ninguna">Ninguna / No Significativa</option>
                                     <option value="estenosis_aortica_severa">Estenosis Aórtica Severa</option>
@@ -384,15 +384,15 @@ const RiskFactors: React.FC = () => {
                 <RiskAccordion label="Enf. Vascular Cerebral (EVC)" name="evc" icon={Brain}>
                     <div className="space-y-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Fecha del Evento</label>
+                            <label className="text-xs font-bold text-gray-500">Fecha del Evento</label>
                             <input type="date" {...register('evc_fecha')} className="w-full mt-1 p-2 border rounded-lg text-sm" />
-                            <p className="text-[10px] text-gray-400 mt-1">
+                            <p className="text-xs text-gray-400 mt-1">
                                 Si {'<'} 3 meses = ASA IV (Diferir Electiva). Si {'<'} 1 mes = Caprini +5.
                             </p>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="text-[10px] font-bold text-gray-500 uppercase">Tipo</label>
+                                <label className="text-xs font-bold text-gray-500">Tipo</label>
                                 <select {...register('evc_tipo')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                     <option value="isquemico">Isquémico</option>
                                     <option value="hemorragico">Hemorrágico</option>
@@ -411,7 +411,7 @@ const RiskFactors: React.FC = () => {
                 <RiskAccordion label="Neumopatía (Pulmonar)" name="neumopatia" icon={Wind}>
                     <div className="space-y-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Patología</label>
+                            <label className="text-xs font-bold text-gray-500">Patología</label>
                             <select {...register('neumo_tipo')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="epoc">EPOC (Enfisema/Bronquitis)</option>
                                 <option value="asma">ASMA</option>
@@ -440,7 +440,7 @@ const RiskFactors: React.FC = () => {
                         </label>
                         <div className="px-4 pb-4 space-y-3">
                             <div className="bg-white p-3 rounded-lg border border-blue-100 text-xs shadow-sm">
-                                <p className="font-bold text-gray-500 uppercase mb-2">Puntos Automáticos (Detectados):</p>
+                                <p className="font-bold text-gray-500 mb-2">Puntos Automáticos (Detectados):</p>
                                 <div className="grid grid-cols-2 gap-2 text-slate-700">
                                     <div className={(parseFloat(watch('imc') as any) || 0) > 35 ? 'font-bold text-red-600' : ''}>• IMC &gt; 35</div>
                                     <div className={(parseFloat(watch('edad') as any) || 0) > 50 ? 'font-bold text-red-600' : ''}>• Edad &gt; 50</div>
@@ -454,7 +454,7 @@ const RiskFactors: React.FC = () => {
                                     <input type="checkbox" {...register('stopBang_snoring')} className="w-4 h-4 text-clinical-navy rounded" />
                                     <div>
                                         <span className="text-xs font-bold block text-slate-800">Ronquido (Snoring)</span>
-                                        <span className="text-[10px] text-gray-500">¿Ronca fuerte?</span>
+                                        <span className="text-xs text-gray-500">¿Ronca fuerte?</span>
                                     </div>
                                 </label>
 
@@ -462,7 +462,7 @@ const RiskFactors: React.FC = () => {
                                     <input type="checkbox" {...register('stopBang_tired')} className="w-4 h-4 text-clinical-navy rounded" />
                                     <div>
                                         <span className="text-xs font-bold block text-slate-800">Cansancio (Tired)</span>
-                                        <span className="text-[10px] text-gray-500">¿Cansado o con sueño durante el día?</span>
+                                        <span className="text-xs text-gray-500">¿Cansado o con sueño durante el día?</span>
                                     </div>
                                 </label>
 
@@ -470,7 +470,7 @@ const RiskFactors: React.FC = () => {
                                     <input type="checkbox" {...register('stopBang_observed')} className="w-4 h-4 text-clinical-navy rounded" />
                                     <div>
                                         <span className="text-xs font-bold block text-slate-800">Observado (Observed)</span>
-                                        <span className="text-[10px] text-gray-500">¿Alguien le ha visto dejar de respirar?</span>
+                                        <span className="text-xs text-gray-500">¿Alguien le ha visto dejar de respirar?</span>
                                     </div>
                                 </label>
 
@@ -478,7 +478,7 @@ const RiskFactors: React.FC = () => {
                                     <input type="checkbox" {...register('stopBang_neck')} className="w-4 h-4 text-clinical-navy rounded" />
                                     <div>
                                         <span className="text-xs font-bold block text-slate-800">Cuello (Neck)</span>
-                                        <span className="text-[10px] text-gray-500">¿&gt; 40cm (o talla camisa &gt; 16)?</span>
+                                        <span className="text-xs text-gray-500">¿&gt; 40cm (o talla camisa &gt; 16)?</span>
                                     </div>
                                 </label>
                             </div>
@@ -493,7 +493,7 @@ const RiskFactors: React.FC = () => {
                             <Activity size={20} /> Geriatría y Fragilidad
                         </label>
                         <div className="px-4 pb-4">
-                            <label className="text-xs font-bold text-gray-500 uppercase block mb-2">Escala Clínica de Fragilidad (CFS)</label>
+                            <label className="text-xs font-bold text-gray-500 block mb-2">Escala Clínica de Fragilidad (CFS)</label>
                             <select
                                 {...register('fragilidad_score', { valueAsNumber: true })}
                                 className="w-full p-2 border border-orange-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-orange-300 outline-none"
@@ -508,7 +508,7 @@ const RiskFactors: React.FC = () => {
                                 <option value="8">8. Muy Severamente Frágil (Fin de vida inminente)</option>
                                 <option value="9">9. Terminal (Expectativa &lt; 6m)</option>
                             </select>
-                            <div className="mt-2 text-[10px] text-gray-500 italic bg-white p-2 rounded border border-orange-100">
+                            <div className="mt-2 text-xs text-gray-500 italic bg-white p-2 rounded border border-orange-100">
                                 <b>Interpretación:</b> 1-3 Robusto | 4-6 Vulnerable | 7-9 Frágil. <br />
                                 Impacta en riesgo de Delirium y estancia hospitalaria.
                             </div>
@@ -520,7 +520,7 @@ const RiskFactors: React.FC = () => {
                 <RiskAccordion label="Enfermedad Renal (ERC)" name="enfRenalCronica" icon={FlaskConical}>
                     <div className="space-y-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase">Estadio (KDIGO)</label>
+                            <label className="text-xs font-bold text-gray-500">Estadio (KDIGO)</label>
                             <select {...register('erc_estadio')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                 <option value="G3a">G3a (TFG 45-59)</option>
                                 <option value="G3b">G3b (TFG 30-44)</option>
@@ -533,7 +533,7 @@ const RiskFactors: React.FC = () => {
                             <span className="text-xs font-bold text-red-800">En Terapia de Reemplazo (Diálisis/HD)</span>
                         </label>
                         {watch('erc_dialisis') && (
-                            <p className="text-[10px] text-gray-500 ml-1">Nota: ASA III/IV Automático. Meta K {'<'} 5.0</p>
+                            <p className="text-xs text-gray-500 ml-1">Nota: ASA III/IV Automático. Meta K {'<'} 5.0</p>
                         )}
                     </div>
                 </RiskAccordion>
@@ -543,7 +543,7 @@ const RiskFactors: React.FC = () => {
                     <div className="space-y-3">
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="text-[10px] font-bold text-gray-500 uppercase">Tipo</label>
+                                <label className="text-xs font-bold text-gray-500">Tipo</label>
                                 <select {...register('hepato_tipo')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                     <option value="cirrosis">Cirrosis Hepática</option>
                                     <option value="hepatitis">Hepatitis Activa/Viral</option>
@@ -551,7 +551,7 @@ const RiskFactors: React.FC = () => {
                                 </select>
                             </div>
                             <div>
-                                <label className="text-[10px] font-bold text-gray-500 uppercase">Child-Pugh</label>
+                                <label className="text-xs font-bold text-gray-500">Child-Pugh</label>
                                 <select {...register('hepato_child')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-white">
                                     <option value="A">A (5-6 pts)</option>
                                     <option value="B">B (7-9 pts)</option>
@@ -574,7 +574,7 @@ const RiskFactors: React.FC = () => {
                 {/* 13. HEMATOLOGÍA */}
                 <RiskAccordion label="Coagulopatía" name="coagulopatia" icon={Droplets}>
                     <div>
-                        <label className="text-[10px] font-bold text-gray-500 uppercase">Tipo</label>
+                        <label className="text-xs font-bold text-gray-500">Tipo</label>
                         <input {...register('coag_tipo')} className="w-full mt-1 p-2 border rounded-lg text-sm" placeholder="Trombocitopenia, Hemofilia, V.Willebrand..." />
                     </div>
                 </RiskAccordion>
@@ -587,7 +587,7 @@ const RiskFactors: React.FC = () => {
                         </div>
 
                         <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Sitio Primario del Cáncer</label>
+                            <label className="text-xs font-bold text-gray-500 block mb-1">Sitio Primario del Cáncer</label>
                             <select
                                 {...register('cancer_tipo_sitio')}
                                 className="w-full p-2 border rounded-lg text-sm bg-white focus:ring-2 focus:ring-clinical-navy outline-none"
@@ -618,7 +618,7 @@ const RiskFactors: React.FC = () => {
                                 <option value="otro">Otro Sitio (Riesgo Bajo)</option>
                             </select>
                             {watch('cancer_tipo_sitio') === 'mieloma' || watch('cancer_tipo_sitio') === 'snc' ? (
-                                <p className="text-[10px] text-blue-600 font-bold mt-1 italic">
+                                <p className="text-xs text-blue-600 font-bold mt-1 italic">
                                     ℹ️ La escala de Khorana no se aplica en este tipo de neoplasia.
                                 </p>
                             ) : null}
@@ -632,7 +632,7 @@ const RiskFactors: React.FC = () => {
                             />
                             <div className="flex flex-col">
                                 <span className="text-xs font-bold text-slate-700">Incluir en Criterio Caprini</span>
-                                <span className="text-[9px] text-gray-500">Cáncer activo (o en tratamiento últimos 6 meses)</span>
+                                <span className="text-xs text-gray-500">Cáncer activo (o en tratamiento últimos 6 meses)</span>
                             </div>
                         </label>
                     </div>
@@ -679,7 +679,7 @@ const RiskFactors: React.FC = () => {
 
                 {/* FUNCTIONAL STATUS FOR GUPTA - Always visible */}
                 <div className="bg-white p-4 border border-gray-200 rounded-xl">
-                    <h3 className="text-xs font-bold text-clinical-navy uppercase mb-2 flex items-center gap-1">
+                    <h3 className="text-xs font-bold text-clinical-navy mb-2 flex items-center gap-1">
                         <ShieldAlert size={12} /> Estado Funcional (Gupta)
                     </h3>
                     <select {...register('functional_status')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-gray-50">
@@ -689,7 +689,7 @@ const RiskFactors: React.FC = () => {
                     </select>
 
                     <div className="mt-3">
-                        <label className="text-[10px] font-bold text-gray-500 uppercase">Sitio Quirúrgico (Gupta)</label>
+                        <label className="text-xs font-bold text-gray-500">Sitio Quirúrgico (Gupta)</label>
                         <select {...register('gupta_surgical_site')} className="w-full mt-1 p-2 border rounded-lg text-xs bg-gray-50">
                             <option value="other">Otro / General</option>
                             <option value="amputation">Amputación</option>
@@ -713,7 +713,7 @@ const RiskFactors: React.FC = () => {
                     {/* VRC SPECIFIC FACTORS (Visible for Vascular/Aortic/Amputation) */}
                     {(watch('gupta_surgical_site') === 'vascular' || watch('gupta_surgical_site') === 'aortic' || watch('gupta_surgical_site') === 'amputation') && (
                         <div className="mt-3 pt-3 border-t border-gray-200 bg-blue-50/50 p-2 rounded">
-                            <label className="text-[10px] font-bold text-clinical-navy uppercase mb-1 block">
+                            <label className="text-xs font-bold text-clinical-navy mb-1 block">
                                 Criterios Específicos VRC (Vascular)
                             </label>
                             <div className="grid grid-cols-1 gap-2">
@@ -721,14 +721,14 @@ const RiskFactors: React.FC = () => {
                                     <input type="checkbox" {...register('vrc_epoc')} className="w-4 h-4 text-clinical-navy rounded" />
                                     <div className="flex flex-col">
                                         <span className="text-xs font-bold text-slate-700">EPOC (Diagnóstico Formal)</span>
-                                        <span className="text-[9px] text-gray-500">Puntaje VRC independiente de Neumopatía</span>
+                                        <span className="text-xs text-gray-500">Puntaje VRC independiente de Neumopatía</span>
                                     </div>
                                 </label>
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <input type="checkbox" {...register('vrc_beta_blocker')} className="w-4 h-4 text-clinical-navy rounded" />
                                     <div className="flex flex-col">
                                         <span className="text-xs font-bold text-slate-700">Uso de Beta-Bloqueador</span>
-                                        <span className="text-[9px] text-gray-500">Tratamiento previo crónico</span>
+                                        <span className="text-xs text-gray-500">Tratamiento previo crónico</span>
                                     </div>
                                 </label>
                             </div>

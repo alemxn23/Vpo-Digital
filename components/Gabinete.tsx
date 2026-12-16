@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
-import { Image, UploadCloud, HeartPulse, Activity, AlertTriangle, FileImage, Stethoscope, Bug, Microscope, Thermometer } from 'lucide-react';
+import { Image, UploadCloud, HeartPulse, Activity, AlertTriangle, Stethoscope, Bug, Microscope, Thermometer } from 'lucide-react';
 import { useVpoValues } from '../hooks/useVpoValues';
 
 const Gabinete: React.FC = () => {
@@ -127,18 +127,13 @@ const Gabinete: React.FC = () => {
             <input type="checkbox" {...register(name)} className="mt-1 w-4 h-4 text-purple-700 rounded border-gray-300 focus:ring-purple-700" />
             <div className="flex flex-col">
                 <span className="text-xs text-slate-700 leading-tight">{label}</span>
-                {autoNote && <span className="text-[9px] text-purple-600 font-bold bg-purple-100 px-1 rounded w-fit mt-0.5">{autoNote}</span>}
+                {autoNote && <span className="text-xs text-purple-600 font-bold bg-purple-100 px-1 rounded w-fit mt-0.5">{autoNote}</span>}
             </div>
         </label>
     );
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center gap-2 mb-2 px-1">
-                <FileImage className="text-clinical-navy" size={20} />
-                <h2 className="text-lg font-bold text-slate-800">Gabinete: Radiología y ECG</h2>
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 {/* --- MODULE 1: RADIOGRAFÍA & ARISCAT --- */}
                 <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
@@ -181,19 +176,19 @@ const Gabinete: React.FC = () => {
                             <label htmlFor="rx-upload" className="cursor-pointer flex flex-col items-center gap-2">
                                 <UploadCloud size={32} className="text-gray-400" />
                                 <span className="text-sm font-bold text-clinical-navy">Subir / Arrastrar RX</span>
-                                <span className="text-[10px] text-gray-400">JPG, PNG admitidos</span>
+                                <span className="text-xs text-gray-400">JPG, PNG admitidos</span>
                             </label>
                         )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mb-3">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-400 uppercase">Fecha RX</label>
+                            <label className="text-xs font-bold text-gray-400">Fecha RX</label>
                             <input type="date" {...register('rx_fecha')} className="w-full mt-1 p-2 border rounded-lg text-sm" />
                         </div>
                         {/* SpO2 Reuse display */}
                         <div>
-                            <label className="text-[10px] font-bold text-gray-400 uppercase">SpO2 Basal (Actual)</label>
+                            <label className="text-xs font-bold text-gray-400">SpO2 Basal (Actual)</label>
                             <div className={`w-full mt-1 p-2 border rounded-lg text-sm font-bold text-center ${data.sato2 <= 90 ? 'bg-red-50 text-red-600' : 'bg-gray-50'}`}>
                                 {data.sato2 || 0}%
                             </div>
@@ -201,7 +196,7 @@ const Gabinete: React.FC = () => {
                     </div>
 
                     <div className="mb-4">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase">Descripción Radiológica</label>
+                        <label className="text-xs font-bold text-gray-400">Descripción Radiológica</label>
                         <textarea
                             {...register('rx_descripcion')}
                             rows={3}
@@ -224,7 +219,7 @@ const Gabinete: React.FC = () => {
 
                             <div className="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase">Sitio Incisión</label>
+                                    <label className="text-xs font-bold text-gray-500">Sitio Incisión</label>
                                     <select {...register('ariscat_incision')} className="w-full mt-1 p-2 border rounded text-xs bg-white">
                                         <option value="periferica">Periférica (Bajo)</option>
                                         <option value="abdominal_sup">Abdominal Sup.</option>
@@ -232,7 +227,7 @@ const Gabinete: React.FC = () => {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase">Duración Cx</label>
+                                    <label className="text-xs font-bold text-gray-500">Duración Cx</label>
                                     <select {...register('ariscat_duracion')} className="w-full mt-1 p-2 border rounded text-xs bg-white">
                                         <option value="menos_2">{'<'} 2 Horas</option>
                                         <option value="2_a_3">2 - 3 Horas</option>
@@ -244,12 +239,12 @@ const Gabinete: React.FC = () => {
                             {/* ARISCAT RESULT */}
                             <div className="flex items-center justify-between border-t border-blue-200 pt-2 mt-2">
                                 <div>
-                                    <span className="text-[10px] text-gray-500 block">Puntaje Total</span>
+                                    <span className="text-xs text-gray-500 block">Puntaje Total</span>
                                     <span className="text-lg font-bold text-slate-800">{watch('ariscat_total') || 0} pts</span>
                                 </div>
                                 <div className="text-right">
-                                    <span className="text-[10px] text-gray-500 block">Categoría</span>
-                                    <span className={`text-sm font-bold uppercase ${(watch('ariscat_total') || 0) >= 45 ? 'text-red-600' :
+                                    <span className="text-xs text-gray-500 block">Categoría</span>
+                                    <span className={`text-sm font-bold ${(watch('ariscat_total') || 0) >= 45 ? 'text-red-600' :
                                         (watch('ariscat_total') || 0) >= 26 ? 'text-orange-500' : 'text-green-600'
                                         }`}>
                                         {watch('ariscat_categoria')}
@@ -301,25 +296,25 @@ const Gabinete: React.FC = () => {
                             <label htmlFor="ekg-upload" className="cursor-pointer flex flex-col items-center gap-1">
                                 <UploadCloud size={24} className="text-gray-400" />
                                 <span className="text-xs font-bold text-clinical-navy">Subir / Arrastrar EKG</span>
-                                <span className="text-[9px] text-gray-400">Imagen del trazo</span>
+                                <span className="text-xs text-gray-400">Imagen del trazo</span>
                             </label>
                         )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mb-4">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-400 uppercase">Fecha ECG</label>
+                            <label className="text-xs font-bold text-gray-400">Fecha ECG</label>
                             <input type="date" {...register('ecg_fecha')} className="w-full mt-1 p-2 border rounded-lg text-sm" />
                         </div>
                         <div>
-                            <label className="text-[10px] font-bold text-gray-400 uppercase">Frecuencia (lpm)</label>
+                            <label className="text-xs font-bold text-gray-400">Frecuencia (lpm)</label>
                             <input type="number" inputMode="numeric" {...register('ecg_frecuencia', { valueAsNumber: true })} className="w-full mt-1 p-2 border rounded-lg text-sm font-bold text-center" />
                         </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mb-4">
                         <div>
-                            <label className="text-[10px] font-bold text-gray-400 uppercase">Ritmo</label>
+                            <label className="text-xs font-bold text-gray-400">Ritmo</label>
                             <select {...register('ecg_ritmo_especifico')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-gray-50 font-medium">
                                 <option value="Sinusal">Sinusal</option>
                                 <option value="FA">Fibrilación Auricular</option>
@@ -329,7 +324,7 @@ const Gabinete: React.FC = () => {
                             </select>
                         </div>
                         <div>
-                            <label className="text-[10px] font-bold text-gray-400 uppercase">Bloqueo AV</label>
+                            <label className="text-xs font-bold text-gray-400">Bloqueo AV</label>
                             <select {...register('ecg_bloqueo')} className="w-full mt-1 p-2 border rounded-lg text-sm bg-gray-50 font-medium">
                                 <option value="Ninguno">Ninguno</option>
                                 <option value="1er_Grado">1er Grado</option>
@@ -341,7 +336,7 @@ const Gabinete: React.FC = () => {
                     </div>
 
                     <div className="space-y-2 mb-4">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase">Alteraciones Específicas (Impacto en Escalas)</label>
+                        <label className="text-xs font-bold text-gray-400">Alteraciones Específicas (Impacto en Escalas)</label>
                         <div className="grid grid-cols-1 gap-2">
                             {/* HVI: ASA III marker, implies chronic hypertension */}
                             <label className={`flex items-center justify-between gap-2 p-2 border rounded cursor-pointer ${watch('ecg_hvi') ? 'bg-amber-50 border-amber-300' : 'hover:bg-gray-50'}`}>
@@ -349,7 +344,7 @@ const Gabinete: React.FC = () => {
                                     <input type="checkbox" {...register('ecg_hvi')} className="w-4 h-4 text-clinical-navy rounded" />
                                     <span className={`text-xs font-medium ${watch('ecg_hvi') ? 'text-amber-800 font-bold' : ''}`}>HVI (Criterios Sokolow/Cornell)</span>
                                 </div>
-                                {watch('ecg_hvi') && <span className="text-[9px] bg-amber-200 text-amber-800 font-bold px-1.5 py-0.5 rounded-full shrink-0">ASA III</span>}
+                                {watch('ecg_hvi') && <span className="text-xs bg-amber-200 text-amber-800 font-bold px-1.5 py-0.5 rounded-full shrink-0">ASA III</span>}
                             </label>
 
                             {/* BRIHH Incompleto: minor marker */}
@@ -358,7 +353,7 @@ const Gabinete: React.FC = () => {
                                     <input type="checkbox" {...register('ecg_brihh_incompleto')} className="w-4 h-4 text-clinical-navy rounded" />
                                     <span className="text-xs font-medium">BRIHH Incompleto</span>
                                 </div>
-                                <span className="text-[9px] text-gray-400">Monitorear</span>
+                                <span className="text-xs text-gray-400">Monitorear</span>
                             </label>
 
                             {/* BRIHH Completo: triggers Lee ischemic criterion */}
@@ -367,10 +362,10 @@ const Gabinete: React.FC = () => {
                                     <input type="checkbox" {...register('ecg_brihh_completo')} className="w-4 h-4 rounded" />
                                     <div>
                                         <span className={`text-xs font-bold ${watch('ecg_brihh_completo') ? 'text-red-700' : ''}`}>BRIHH Completo</span>
-                                        {watch('ecg_brihh_completo') && <p className="text-[9px] text-red-600">Sugiere cardiopatía subyacente</p>}
+                                        {watch('ecg_brihh_completo') && <p className="text-xs text-red-600">Sugiere cardiopatía subyacente</p>}
                                     </div>
                                 </div>
-                                {watch('ecg_brihh_completo') && <span className="text-[9px] bg-red-200 text-red-900 font-bold px-1.5 py-0.5 rounded-full shrink-0">+1 Lee</span>}
+                                {watch('ecg_brihh_completo') && <span className="text-xs bg-red-200 text-red-900 font-bold px-1.5 py-0.5 rounded-full shrink-0">+1 Lee</span>}
                             </label>
 
                             {/* ECG Ischemia: triggers Goldman (+10 via IAM), Lee (+1), Caprini (+1) */}
@@ -379,13 +374,13 @@ const Gabinete: React.FC = () => {
                                     <input type="checkbox" {...register('ecg_isquemia')} className="w-4 h-4 rounded" />
                                     <div>
                                         <span className={`text-xs font-bold ${watch('ecg_isquemia') ? 'text-red-700' : ''}`}>Isquemia / Necrosis</span>
-                                        <p className="text-[9px] text-gray-500">Q patológica, ST elevado/deprimido, T invertida</p>
+                                        <p className="text-xs text-gray-500">Q patológica, ST elevado/deprimido, T invertida</p>
                                     </div>
                                 </div>
                                 {watch('ecg_isquemia') && (
                                     <div className="flex flex-col gap-0.5 items-end shrink-0">
-                                        <span className="text-[9px] bg-red-600 text-white font-bold px-1.5 py-0.5 rounded-full">+1 Lee</span>
-                                        <span className="text-[9px] bg-red-200 text-red-900 font-bold px-1.5 py-0.5 rounded-full">+1 Caprini</span>
+                                        <span className="text-xs bg-red-600 text-white font-bold px-1.5 py-0.5 rounded-full">+1 Lee</span>
+                                        <span className="text-xs bg-red-200 text-red-900 font-bold px-1.5 py-0.5 rounded-full">+1 Caprini</span>
                                     </div>
                                 )}
                             </label>
@@ -396,7 +391,7 @@ const Gabinete: React.FC = () => {
                                     <input type="checkbox" {...register('ecg_extrasistoles')} className="w-4 h-4 rounded" />
                                     <span className={`text-xs font-medium ${watch('ecg_extrasistoles') ? 'text-orange-800 font-bold' : ''}`}>{'>'} 5 Extrasístoles Ventriculares/min</span>
                                 </div>
-                                {watch('ecg_extrasistoles') && <span className="text-[9px] bg-orange-200 text-orange-900 font-bold px-1.5 py-0.5 rounded-full shrink-0">+7 Goldman</span>}
+                                {watch('ecg_extrasistoles') && <span className="text-xs bg-orange-200 text-orange-900 font-bold px-1.5 py-0.5 rounded-full shrink-0">+7 Goldman</span>}
                             </label>
                         </div>
                     </div>
@@ -406,8 +401,8 @@ const Gabinete: React.FC = () => {
                         <div className="mb-3 p-2 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between">
                             <span className="text-xs font-bold text-amber-800">Ritmo: {watch('ecg_ritmo_especifico')}</span>
                             <div className="flex gap-1">
-                                <span className="text-[9px] bg-amber-600 text-white font-bold px-1.5 py-0.5 rounded-full">+7 Goldman</span>
-                                <span className="text-[9px] bg-amber-500 text-white font-bold px-1.5 py-0.5 rounded-full">+5 Detsky</span>
+                                <span className="text-xs bg-amber-600 text-white font-bold px-1.5 py-0.5 rounded-full">+7 Goldman</span>
+                                <span className="text-xs bg-amber-500 text-white font-bold px-1.5 py-0.5 rounded-full">+5 Detsky</span>
                             </div>
                         </div>
                     )}
@@ -416,12 +411,12 @@ const Gabinete: React.FC = () => {
                     {(watch('ecg_bloqueo') === 'Mobitz_II' || watch('ecg_bloqueo') === '3er_Grado') && (
                         <div className="mb-3 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center justify-between">
                             <span className="text-xs font-bold text-red-800">Bloqueo: {watch('ecg_bloqueo') === '3er_Grado' ? 'Completo (3er Grado)' : 'Mobitz II'}</span>
-                            <span className="text-[9px] bg-red-600 text-white font-bold px-1.5 py-0.5 rounded-full">+5 Detsky</span>
+                            <span className="text-xs bg-red-600 text-white font-bold px-1.5 py-0.5 rounded-full">+5 Detsky</span>
                         </div>
                     )}
 
                     <div>
-                        <label className="text-[10px] font-bold text-gray-400 uppercase">Otras Alteraciones</label>
+                        <label className="text-xs font-bold text-gray-400">Otras Alteraciones</label>
                         <input {...register('ecg_otras_alteraciones')} className="w-full mt-1 p-2 border rounded-lg text-sm" placeholder="Eje desviado, QT largo, etc." />
                     </div>
 
@@ -456,7 +451,7 @@ const Gabinete: React.FC = () => {
 
                     {/* Criterios Mayores */}
                     <div>
-                        <h4 className="text-[10px] font-bold text-purple-700 uppercase mb-2 flex items-center gap-1">
+                        <h4 className="text-xs font-bold text-purple-700 mb-2 flex items-center gap-1">
                             <Microscope size={12} /> Criterios Mayores
                         </h4>
                         <div className="space-y-1">
@@ -472,7 +467,7 @@ const Gabinete: React.FC = () => {
 
                     {/* Criterios Menores */}
                     <div>
-                        <h4 className="text-[10px] font-bold text-purple-700 uppercase mb-2 flex items-center gap-1">
+                        <h4 className="text-xs font-bold text-purple-700 mb-2 flex items-center gap-1">
                             <Stethoscope size={12} /> Criterios Menores
                         </h4>
                         <div className="space-y-1">
@@ -494,7 +489,7 @@ const Gabinete: React.FC = () => {
                     <div className="mt-4 p-3 bg-red-100 border border-red-200 rounded-lg flex items-start gap-2">
                         <AlertTriangle className="text-red-600 mt-0.5 shrink-0" size={18} />
                         <div>
-                            <h5 className="text-xs font-bold text-red-800 uppercase">ALERTA CRÍTICA: RIESGO ENDOCARDITIS</h5>
+                            <h5 className="text-xs font-bold text-red-800">ALERTA CRÍTICA: RIESGO ENDOCARDITIS</h5>
                             <p className="text-xs text-red-700 font-medium leading-tight mt-1">
                                 Diferir cirugía electiva, iniciar protocolo de antibióticos y solicitar Ecocardiograma Transesofágico (ETE) urgente.
                             </p>

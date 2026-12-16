@@ -22,8 +22,8 @@ const LogoUploader: React.FC = () => {
 
   return (
     <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
-      <h4 className="text-sm font-black text-clinical-navy">Tus logos en el PDF</h4>
-      <p className="text-[11px] text-slate-500 mt-1 mb-3">Hasta {MAX_LOGOS}: tu hospital o tu consultorio. Se guardan en este dispositivo.</p>
+      <h4 className="text-sm font-semibold text-clinical-navy">Tus logos en el PDF</h4>
+      <p className="text-xs text-slate-500 mt-1 mb-3">Hasta {MAX_LOGOS}: tu hospital o tu consultorio. Se guardan en este dispositivo.</p>
       <div className="flex items-center gap-3 flex-wrap">
         {logos.map((src, i) => (
           <div key={i} className="relative h-16 w-24 border border-slate-200 rounded-lg flex items-center justify-center bg-slate-50">
@@ -45,11 +45,11 @@ const LogoUploader: React.FC = () => {
             className="h-16 w-24 border-2 border-dashed border-slate-200 rounded-lg flex flex-col items-center justify-center text-slate-400 hover:border-clinical-navy hover:text-clinical-navy transition-colors"
           >
             <ImagePlus size={18} />
-            <span className="text-[10px] font-bold mt-1">Subir logo</span>
+            <span className="text-xs font-bold mt-1">Subir logo</span>
           </button>
         )}
       </div>
-      {error && <p className="text-[11px] text-red-600 mt-2">{error}</p>}
+      {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
       <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onPick} />
     </div>
   );

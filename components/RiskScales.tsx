@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
-import { ClipboardCheck, Calculator, AlertCircle, Bug, Search, CheckSquare, XSquare, Info, ShieldAlert, HeartPulse, User, Check } from 'lucide-react';
+import { Calculator, AlertCircle, Bug, Search, CheckSquare, XSquare, Info, ShieldAlert, HeartPulse, User, Check } from 'lucide-react';
 import { useVpoValues } from '../hooks/useVpoValues';
 import { computeRiskScores, getMonthsDiff, getWeeksDiff, parse } from '../scoring/computeRiskScores';
 
@@ -43,14 +43,14 @@ const ScaleCard = ({ label, desc, children, autoCalc = false, onClick, isAuthori
                 {autoCalc && <Calculator size={12} className="text-blue-500" />}
             </div>
             <div className="pr-1">
-                <span className="text-[9px] text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-full whitespace-nowrap">{desc}</span>
+                <span className="text-xs text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-full whitespace-nowrap">{desc}</span>
             </div>
         </div>
         {children}
         {/* Hint for interactivity - Only render if onClick is present */}
         {onClick && (
             <div className="absolute inset-0 flex items-center justify-center bg-white/80 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl pointer-events-none z-10">
-                <span className="text-[10px] font-bold text-clinical-navy flex items-center gap-1"><Search size={12} /> Ver Desglose</span>
+                <span className="text-xs font-bold text-clinical-navy flex items-center gap-1"><Search size={12} /> Ver Desglose</span>
             </div>
         )}
     </div>
@@ -148,7 +148,7 @@ const RiskScales: React.FC = () => {
                 <div className="flex-1">
                     <span className={`text-xs leading-tight ${isChecked || detected ? 'text-clinical-navy font-medium' : 'text-gray-700'}`}>{label}</span>
                     {detected && (
-                        <div className="flex items-center gap-1 mt-0.5 text-[9px] text-blue-600 font-bold">
+                        <div className="flex items-center gap-1 mt-0.5 text-xs text-blue-600 font-bold">
                             <Check size={10} /> Detectado en Historia Clínica
                         </div>
                     )}
@@ -172,7 +172,7 @@ const RiskScales: React.FC = () => {
                     <div className="bg-blue-50 p-3 rounded text-xs text-blue-900">
                         <p>Clasificación subjetiva del estado físico. Puede forzar la clase si considera que el algoritmo subestima la severidad.</p>
                     </div>
-                    <table className="w-full text-[10px] border-collapse">
+                    <table className="w-full text-xs border-collapse">
                         <thead>
                             <tr className="bg-gray-100 text-left"><th className="p-1">Clase</th><th className="p-1">Definición</th></tr>
                         </thead>
@@ -227,8 +227,8 @@ const RiskScales: React.FC = () => {
                 <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
 
                     {/* BASAL FACTORS */}
-                    <div className="bg-gray-100 p-2 rounded text-[10px] space-y-1 mb-2">
-                        <p className="font-bold text-gray-500 uppercase">Factores Basales Detectados:</p>
+                    <div className="bg-gray-100 p-2 rounded text-xs space-y-1 mb-2">
+                        <p className="font-bold text-gray-500">Factores Basales Detectados:</p>
                         <div className="grid grid-cols-2 gap-2">
                             <div className="flex justify-between"><span>Edad ({data.edad}a):</span> <b>+{data.edad >= 75 ? '3' : data.edad >= 61 ? '2' : data.edad >= 41 ? '1' : '0'}</b></div>
                             <div className="flex justify-between"><span>IMC ({data.imc}):</span> <b>+{data.imc > 25 ? '1' : '0'}</b></div>
@@ -237,7 +237,7 @@ const RiskScales: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
-                            <h4 className="text-[10px] font-bold text-gray-500 uppercase bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo A (1 Punto)</h4>
+                            <h4 className="text-xs font-bold text-gray-500 bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo A (1 Punto)</h4>
                             <CapriniCheckbox name="capA_cxMenor" label="Cirugía menor (<45 min)" />
                             <CapriniCheckbox name="capA_cxMayorAnt" label="Antecedente Cx Mayor (<1 mes)" />
                             <CapriniCheckbox name="capA_varices" label="Venas varicosas / Edema" />
@@ -247,7 +247,7 @@ const RiskScales: React.FC = () => {
                             <CapriniCheckbox name="capA_reposo" label="Paciente en cama (>72h)" />
                         </div>
                         <div className="space-y-1">
-                            <h4 className="text-[10px] font-bold text-gray-500 uppercase bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo B (2 Puntos)</h4>
+                            <h4 className="text-xs font-bold text-gray-500 bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo B (2 Puntos)</h4>
                             <CapriniCheckbox name="capB_cxMayor" label="Cirugía Mayor (>45 min)" />
                             <CapriniCheckbox name="capB_laparoscopia" label="Laparoscopía (>45 min)" />
                             <CapriniCheckbox name="capB_confinado" label="Confinado a cama (>72h)" />
@@ -256,7 +256,7 @@ const RiskScales: React.FC = () => {
                             <CapriniCheckbox name="capB_cateter" label="Acceso Venoso Central" />
                         </div>
                         <div className="space-y-1">
-                            <h4 className="text-[10px] font-bold text-gray-500 uppercase bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo C (3 Puntos)</h4>
+                            <h4 className="text-xs font-bold text-gray-500 bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo C (3 Puntos)</h4>
                             <CapriniCheckbox name="capC_historiaTVP" label="Historia TVP / TEP" />
                             <CapriniCheckbox name="capC_historiaFam" label="Historia Fam. Trombosis" />
                             <CapriniCheckbox name="capC_leiden" label="Factor V Leiden" />
@@ -264,7 +264,7 @@ const RiskScales: React.FC = () => {
                             <CapriniCheckbox name="capC_hit" label="Trombocitopenia Inducida Heparina (HIT)" />
                         </div>
                         <div className="space-y-1">
-                            <h4 className="text-[10px] font-bold text-gray-500 uppercase bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo D (5 Puntos)</h4>
+                            <h4 className="text-xs font-bold text-gray-500 bg-blue-50 p-1 rounded border border-blue-100 text-blue-800">Grupo D (5 Puntos)</h4>
                             <CapriniCheckbox name="capD_evc" label="EVC (< 1 mes)" detected={data.evc && getMonthsDiff(data.evc_fecha) < 1} />
                             <CapriniCheckbox name="capD_artroplastia" label="Artroplastía (Cadera/Rodilla)" />
                             <CapriniCheckbox name="capD_fxCadera" label="Fractura de Cadera/Pelvis/Pierna" />
@@ -346,7 +346,7 @@ const RiskScales: React.FC = () => {
                     <div className="space-y-3">
                         <div className="p-3 bg-blue-50 rounded text-center">
                             <span className="text-3xl font-bold text-clinical-navy">{data.gupta}%</span>
-                            <p className="text-[10px] uppercase text-gray-500">Riesgo IAM/Paro Cardíaco 30 días</p>
+                            <p className="text-xs text-gray-500">Riesgo IAM/Paro Cardíaco 30 días</p>
                         </div>
                         <div className="space-y-2 text-xs">
                             <div className="flex justify-between border-b pb-1"><span>Edad:</span> <b>{data.edad} años (+{(0.003 * (data.edad || 0)).toFixed(3)})</b></div>
@@ -370,7 +370,7 @@ const RiskScales: React.FC = () => {
                                 ))}
                             </select>
                         </div>
-                        <div className="p-2 bg-slate-50 rounded text-[10px] text-slate-500 italic border">
+                        <div className="p-2 bg-slate-50 rounded text-xs text-slate-500 italic border">
                             Modelo logístico validado en 211,410 pacientes (NSQIP/MICA). Predice infarto o paro cardíaco a 30 días.
                         </div>
                     </div>
@@ -390,12 +390,12 @@ const RiskScales: React.FC = () => {
                             <span className={`text-3xl font-bold ${(data.nsqip_total || 0) >= 10 ? 'text-red-700' :
                                 (data.nsqip_total || 0) >= 3 ? 'text-amber-700' : 'text-green-700'
                                 }`}>{data.nsqip_total}%</span>
-                            <p className="text-[10px] uppercase text-gray-500 mt-1">Riesgo Complicación Mayor</p>
-                            <p className={`text-xs font-black uppercase ${(data.nsqip_total || 0) >= 10 ? 'text-red-600' :
+                            <p className="text-xs text-gray-500 mt-1">Riesgo Complicación Mayor</p>
+                            <p className={`text-xs font-semibold ${(data.nsqip_total || 0) >= 10 ? 'text-red-600' :
                                 (data.nsqip_total || 0) >= 3 ? 'text-amber-600' : 'text-green-600'
                                 }`}>{data.nsqip_riesgo}</p>
                         </div>
-                        <p className="text-[10px] font-bold text-gray-500 uppercase border-b pb-1">Factores Detectados</p>
+                        <p className="text-xs font-bold text-gray-500 border-b pb-1">Factores Detectados</p>
                         <div className="space-y-1">
                             {[
                                 { label: `Edad (${data.edad}a)`, val: `+${(0.010 * (data.edad || 0)).toFixed(2)}`, active: true },
@@ -416,7 +416,7 @@ const RiskScales: React.FC = () => {
                                 </div>
                             ))}
                         </div>
-                        <div className="p-2 bg-slate-50 rounded text-[10px] text-slate-500 italic border">
+                        <div className="p-2 bg-slate-50 rounded text-xs text-slate-500 italic border">
                             Modelo predictivo derivado de ACS-NSQIP. Calcula riesgo de cualquier complicación mayor a 30 días:
                             &lt;3% Bajo · 3–10% Moderado · &gt;10% Alto
                         </div>
@@ -481,7 +481,7 @@ const RiskScales: React.FC = () => {
                             <div className={`flex justify-between p-2 rounded border ${data.creatinina > 2.26 || data.erc_dialisis || (data.tfg && data.tfg < 60) || data.hepatopatia ? 'bg-red-50 border-red-200' : 'bg-gray-50'}`}>
                                 <div className="flex flex-col">
                                     <span className="text-xs font-bold">A: Fx Renal o Hepática Anormal (1 pto c/u)</span>
-                                    <span className="text-[9px] text-gray-500">Cr &gt; 2.26, TFG &lt; 60, Diálisis, Cirrosis</span>
+                                    <span className="text-xs text-gray-500">Cr &gt; 2.26, TFG &lt; 60, Diálisis, Cirrosis</span>
                                 </div>
                                 <span className="text-xs font-bold inline-flex items-center">
                                     {((data.creatinina > 2.26 || data.erc_dialisis || (data.tfg && data.tfg < 60)) ? 1 : 0) + (data.hepatopatia ? 1 : 0)} pts
@@ -537,8 +537,8 @@ const RiskScales: React.FC = () => {
                         </div>
 
                         <div className="space-y-2">
-                            <div className="bg-gray-100 p-2 rounded text-[10px] space-y-1 mb-2">
-                                <p className="font-bold text-gray-500 uppercase">Factores Automáticos:</p>
+                            <div className="bg-gray-100 p-2 rounded text-xs space-y-1 mb-2">
+                                <p className="font-bold text-gray-500">Factores Automáticos:</p>
                                 <div className="grid grid-cols-2 gap-2">
                                     <div className="flex justify-between"><span>Pressure (HTA):</span> <b>{data.hta ? '+1' : '0'}</b></div>
                                     <div className="flex justify-between"><span>BMI ({'>'}35):</span> <b>{data.imc > 35 ? '+1' : '0'}</b></div>
@@ -620,7 +620,7 @@ const RiskScales: React.FC = () => {
                                 <span className="text-xs font-bold">{data.imc >= 35 ? '+1' : '0'}</span>
                             </div>
                         </div>
-                        <div className="mt-4 p-3 rounded-lg border bg-slate-50 text-[10px]">
+                        <div className="mt-4 p-3 rounded-lg border bg-slate-50 text-xs">
                             <p className="font-bold border-b mb-1 pb-1">Interpretación (Riesgo ETV a 6 meses):</p>
                             <p>• 0 pts: Bajo (0.3 - 0.8%)</p>
                             <p>• 1-2 pts: Intermedio (1.8 - 2.0%)</p>
@@ -673,10 +673,10 @@ const RiskScales: React.FC = () => {
                                 >
                                     <div className="flex justify-between items-center">
                                         <div>
-                                            <h5 className="text-xs font-bold uppercase tracking-tight">{item.t}</h5>
-                                            <p className={`text-[10px] mt-0.5 ${currentMets === item.v ? 'text-blue-100' : 'text-gray-500'}`}>{item.d}</p>
+                                            <h5 className="text-xs font-bold">{item.t}</h5>
+                                            <p className={`text-xs mt-0.5 ${currentMets === item.v ? 'text-blue-100' : 'text-gray-500'}`}>{item.d}</p>
                                         </div>
-                                        <span className={`text-lg font-black ml-4 ${currentMets === item.v ? 'text-white' : 'text-clinical-navy'}`}>{item.v}</span>
+                                        <span className={`text-lg font-semibold ml-4 ${currentMets === item.v ? 'text-white' : 'text-clinical-navy'}`}>{item.v}</span>
                                     </div>
                                 </div>
                             ))}
@@ -684,20 +684,20 @@ const RiskScales: React.FC = () => {
 
                         {data.mets_method !== 'manual' && (
                             <div className="p-3 bg-slate-50 rounded-lg border border-dashed border-slate-300">
-                                <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Fuentes detectadas:</p>
+                                <p className="text-xs font-bold text-slate-500 mb-1">Fuentes detectadas:</p>
                                 <div className="space-y-1">
-                                    <div className="flex justify-between text-[10px]">
+                                    <div className="flex justify-between text-xs">
                                         <span>Estado Funcional ({data.functional_status}):</span>
                                         <span className="font-bold">{data.functional_status === 'independent' ? '4 METs' : data.functional_status === 'partial' ? '3 METs' : '1 MET'}</span>
                                     </div>
                                     {data.icc && (
-                                        <div className="flex justify-between text-[10px] text-red-600">
+                                        <div className="flex justify-between text-xs text-red-600">
                                             <span>NYHA {data.icc_nyha}:</span>
                                             <span className="font-bold">Penalización</span>
                                         </div>
                                     )}
                                     {data.neumo_o2 && (
-                                        <div className="flex justify-between text-[10px] text-red-600">
+                                        <div className="flex justify-between text-xs text-red-600">
                                             <span>Uso de O2:</span>
                                             <span className="font-bold">Penalización</span>
                                         </div>
@@ -734,10 +734,10 @@ const RiskScales: React.FC = () => {
                                 className={`p-2 rounded-lg border cursor-pointer transition-all ${score === item.v ? 'bg-clinical-navy border-clinical-navy text-white' : 'bg-white hover:bg-slate-50'}`}
                             >
                                 <div className="flex items-center justify-between gap-3">
-                                    <span className={`text-lg font-black ${score === item.v ? 'text-white' : 'text-clinical-navy'}`}>{item.v}</span>
+                                    <span className={`text-lg font-semibold ${score === item.v ? 'text-white' : 'text-clinical-navy'}`}>{item.v}</span>
                                     <div className="flex-1">
-                                        <h5 className="text-xs font-bold leading-tight uppercase tracking-tight">{item.t}</h5>
-                                        <p className={`text-[10px] leading-tight mt-0.5 ${score === item.v ? 'text-blue-100' : 'text-gray-500'}`}>{item.d}</p>
+                                        <h5 className="text-xs font-bold leading-tight">{item.t}</h5>
+                                        <p className={`text-xs leading-tight mt-0.5 ${score === item.v ? 'text-blue-100' : 'text-gray-500'}`}>{item.d}</p>
                                     </div>
                                     {score === item.v && <Check size={16} />}
                                 </div>
@@ -793,9 +793,9 @@ const RiskScales: React.FC = () => {
                                 <span className={`text-3xl font-bold ${data.vienna_cats_total >= 8 ? 'text-red-600' : 'text-clinical-navy'}`}>
                                     {data.vienna_cats_total}%
                                 </span>
-                                <p className="text-[10px] uppercase text-gray-400 mt-1">Probabilidad ETV acumulada a 6 meses</p>
+                                <p className="text-xs text-gray-400 mt-1">Probabilidad ETV acumulada a 6 meses</p>
                                 {data.vienna_cats_total >= 8 && (
-                                    <div className="mt-2 p-2 bg-red-50 text-red-800 text-[10px] font-bold rounded">
+                                    <div className="mt-2 p-2 bg-red-50 text-red-800 text-xs font-bold rounded">
                                         Considere Tromboprofilaxis Primaria
                                     </div>
                                 )}
@@ -835,7 +835,7 @@ const RiskScales: React.FC = () => {
                                             <span className="text-xs font-bold text-gray-400">+{c.points}</span>
                                         </div>
                                         <div className="flex items-center gap-2 mt-1">
-                                            <span className="text-[9px] uppercase tracking-wide text-gray-400 bg-white px-1 rounded border">{c.source}</span>
+                                            <span className="text-xs tracking-wide text-gray-400 bg-white px-1 rounded border">{c.source}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -875,14 +875,10 @@ const RiskScales: React.FC = () => {
         <div className="space-y-4">
             {selectedScale && <AuditModal />}
 
-            <div className="flex items-center gap-2 mb-2 px-1">
-                <ClipboardCheck className="text-clinical-navy" size={20} />
-                <h2 className="text-lg font-bold text-slate-800">Escalas y Riesgo</h2>
-            </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-8">
 
                 {/* SECTION: GENERAL & SPECIALTY */}
-                <div className="col-span-full text-[10px] font-black text-slate-400 mb-1 tracking-widest uppercase px-1">Escalas Generales</div>
+                <div className="col-span-full text-xs font-semibold text-slate-400 mb-1 px-1">Escalas Generales</div>
 
                 {/* ASA - Full Width */}
                 <ScaleCard
@@ -895,7 +891,7 @@ const RiskScales: React.FC = () => {
                 >
                     <div className="relative">
                         <div className="w-full p-2.5 bg-blue-50/50 border border-blue-100 rounded-xl text-center shadow-inner">
-                            <span className="text-2xl font-black text-blue-900 leading-none">{watch('asa')}</span>
+                            <span className="text-2xl font-semibold text-blue-900 leading-none">{watch('asa')}</span>
                         </div>
                     </div>
                 </ScaleCard>
@@ -911,12 +907,12 @@ const RiskScales: React.FC = () => {
                 >
                     <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-3">
-                            <div className="w-14 p-2 bg-blue-50 border border-blue-200 rounded-xl text-center font-black text-lg text-blue-900">
+                            <div className="w-14 p-2 bg-blue-50 border border-blue-200 rounded-xl text-center font-semibold text-lg text-blue-900">
                                 {watch('caprini')}
                             </div>
                             <div>
-                                <span className="text-[10px] text-gray-500 block uppercase font-bold tracking-tighter">Puntos Totales</span>
-                                <span className={`text-[11px] font-black ${watch('caprini') >= 5 ? 'text-red-600' : 'text-slate-700'}`}>
+                                <span className="text-xs text-gray-500 block font-bold">Puntos Totales</span>
+                                <span className={`text-xs font-semibold ${watch('caprini') >= 5 ? 'text-red-600' : 'text-slate-700'}`}>
                                     {watch('caprini') >= 5 ? 'ALTO RIESGO' : watch('caprini') >= 3 ? 'MODERADO' : 'BAJO'}
                                 </span>
                             </div>
@@ -925,7 +921,7 @@ const RiskScales: React.FC = () => {
                     <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setSelectedScale('caprini'); }}
-                        className="relative z-20 w-full py-1.5 bg-white border border-clinical-navy/20 text-clinical-navy hover:bg-blue-50 text-[10px] font-black rounded-lg flex items-center justify-center gap-2 transition-colors"
+                        className="relative z-20 w-full py-1.5 bg-white border border-clinical-navy/20 text-clinical-navy hover:bg-blue-50 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors"
                     >
                         <AlertCircle size={12} />
                         Abrir Checklist Completo
@@ -949,8 +945,8 @@ const RiskScales: React.FC = () => {
                             className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-clinical-navy"
                         />
                         <div className="flex justify-between items-center mt-2">
-                            <span className="text-lg font-black text-clinical-navy">{watch('fragilidad_score') || 1}</span>
-                            <span className={`text-[8px] font-black px-1.5 py-0.5 rounded leading-none
+                            <span className="text-lg font-semibold text-clinical-navy">{watch('fragilidad_score') || 1}</span>
+                            <span className={`text-xs font-semibold px-1.5 py-0.5 rounded leading-none
                                              ${(watch('fragilidad_score') || 1) <= 3 ? 'bg-green-100 text-green-800' :
                                     (watch('fragilidad_score') || 1) <= 6 ? 'bg-amber-100 text-amber-800' :
                                         'bg-red-100 text-red-800'}`}>
@@ -972,10 +968,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('mets', e)}
                 >
                     <div className="text-center">
-                        <div className="bg-white border text-xl font-black rounded-lg py-1 px-2 text-clinical-navy mb-1.5 border-gray-100">
+                        <div className="bg-white border text-xl font-semibold rounded-lg py-1 px-2 text-clinical-navy mb-1.5 border-gray-100">
                             {watch('mets_estimated') || 4}
                         </div>
-                        <span className={`text-[8px] font-black px-1.5 py-0.5 rounded
+                        <span className={`text-xs font-semibold px-1.5 py-0.5 rounded
                                          ${(watch('mets_estimated') || 4) >= 10 ? 'bg-green-100 text-green-800' :
                                 (watch('mets_estimated') || 4) >= 4 ? 'bg-amber-100 text-amber-800' :
                                     'bg-red-100 text-red-800'}`}>
@@ -987,7 +983,7 @@ const RiskScales: React.FC = () => {
                 </ScaleCard>
 
                 {/* SECTION: CARDIOVASCULAR */}
-                <div className="col-span-full text-[10px] font-black text-slate-400 mb-1 mt-4 tracking-widest uppercase px-1">Riesgo Cardiovascular</div>
+                <div className="col-span-full text-xs font-semibold text-slate-400 mb-1 mt-4 px-1">Riesgo Cardiovascular</div>
 
                 {/* LEE (RCRI) */}
                 <ScaleCard
@@ -999,8 +995,8 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('lee', e)}
                 >
                     <div className="text-center">
-                        <span className="text-2xl font-black text-clinical-navy">{watch('lee')}</span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">Clase I-IV</p>
+                        <span className="text-2xl font-semibold text-clinical-navy">{watch('lee')}</span>
+                        <p className="text-xs text-gray-400 font-bold">Clase I-IV</p>
                     </div>
                 </ScaleCard>
 
@@ -1014,8 +1010,8 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('goldman', e)}
                 >
                     <div className="text-center">
-                        <span className="text-2xl font-black text-clinical-navy">{watch('goldman')}</span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">Clase I-IV</p>
+                        <span className="text-2xl font-semibold text-clinical-navy">{watch('goldman')}</span>
+                        <p className="text-xs text-gray-400 font-bold">Clase I-IV</p>
                     </div>
                 </ScaleCard>
 
@@ -1029,8 +1025,8 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('detsky', e)}
                 >
                     <div className="text-center">
-                        <span className="text-2xl font-black text-clinical-navy">{watch('detsky')}</span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">Clase I-III</p>
+                        <span className="text-2xl font-semibold text-clinical-navy">{watch('detsky')}</span>
+                        <p className="text-xs text-gray-400 font-bold">Clase I-III</p>
                     </div>
                 </ScaleCard>
 
@@ -1044,10 +1040,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('gupta', e)}
                 >
                     <div className="text-center flex flex-col items-center justify-center">
-                        <span className={`text-xl font-black ${(watch('gupta') || 0) > 1 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                        <span className={`text-xl font-semibold ${(watch('gupta') || 0) > 1 ? 'text-red-600' : 'text-clinical-navy'}`}>
                             {watch('gupta') || 0}%
                         </span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">IAM/Paro 30d</p>
+                        <p className="text-xs text-gray-400 font-bold">IAM/Paro 30d</p>
                     </div>
                 </ScaleCard>
 
@@ -1061,12 +1057,12 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('nsqip', e)}
                 >
                     <div className="text-center flex flex-col items-center justify-center">
-                        <span className={`text-xl font-black ${(watch('nsqip_total') || 0) >= 10 ? 'text-red-600' :
+                        <span className={`text-xl font-semibold ${(watch('nsqip_total') || 0) >= 10 ? 'text-red-600' :
                             (watch('nsqip_total') || 0) >= 3 ? 'text-amber-600' : 'text-clinical-navy'
                             }`}>
                             {watch('nsqip_total') || 0}%
                         </span>
-                        <p className={`text-[9px] font-black uppercase ${(watch('nsqip_total') || 0) >= 10 ? 'text-red-600' :
+                        <p className={`text-xs font-semibold ${(watch('nsqip_total') || 0) >= 10 ? 'text-red-600' :
                             (watch('nsqip_total') || 0) >= 3 ? 'text-amber-600' : 'text-gray-400'
                             }`}>
                             {watch('nsqip_riesgo') || 'Bajo'}
@@ -1084,12 +1080,12 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('duke', e)}
                 >
                     <div className="text-center flex flex-col items-center justify-center">
-                        <span className={`text-[11px] font-black tracking-tight ${watch('duke_resultado') === 'Definitivo' ? 'text-red-600' :
+                        <span className={`text-xs font-semibold ${watch('duke_resultado') === 'Definitivo' ? 'text-red-600' :
                             watch('duke_resultado') === 'Posible' ? 'text-amber-600' : 'text-clinical-navy'
                             }`}>
                             {watch('duke_resultado') || 'Rechazado'}
                         </span>
-                        <p className="text-[8px] text-gray-400 font-bold uppercase">Criterios</p>
+                        <p className="text-xs text-gray-400 font-bold">Criterios</p>
                     </div>
                 </ScaleCard>
 
@@ -1103,10 +1099,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('cha2ds2vasc', e)}
                 >
                     <div className="text-center">
-                        <span className={`text-xl font-black ${(watch('cha2ds2vasc') || 0) >= 2 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                        <span className={`text-xl font-semibold ${(watch('cha2ds2vasc') || 0) >= 2 ? 'text-red-600' : 'text-clinical-navy'}`}>
                             {watch('cha2ds2vasc') || 0}
                         </span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase">Puntos</p>
+                        <p className="text-xs text-gray-400 font-bold">Puntos</p>
                     </div>
                 </ScaleCard>
 
@@ -1122,13 +1118,13 @@ const RiskScales: React.FC = () => {
                     >
                         <div className="text-center flex items-center justify-center gap-4">
                             <div>
-                                <span className={`text-xl font-black ${(watch('vrc_total') || 0) >= 4 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                                <span className={`text-xl font-semibold ${(watch('vrc_total') || 0) >= 4 ? 'text-red-600' : 'text-clinical-navy'}`}>
                                     {watch('vrc_total') !== -1 ? watch('vrc_total') : '-'}
                                 </span>
-                                <p className="text-[9px] text-gray-400 uppercase font-bold">Puntos</p>
+                                <p className="text-xs text-gray-400 font-bold">Puntos</p>
                             </div>
                             <div className="h-8 w-px bg-gray-100" />
-                            <p className={`text-[11px] font-black uppercase ${(watch('vrc_total') || 0) >= 4 ? 'text-red-600' : 'text-green-600'}`}>
+                            <p className={`text-xs font-semibold ${(watch('vrc_total') || 0) >= 4 ? 'text-red-600' : 'text-green-600'}`}>
                                 {watch('vrc_riesgo') || 'Bajo'}
                             </p>
                         </div>
@@ -1136,7 +1132,7 @@ const RiskScales: React.FC = () => {
                 )}
 
                 {/* SECTION: MULTISYSTEM & ONCO */}
-                <div className="col-span-full text-[10px] font-black text-slate-400 mb-1 mt-4 tracking-widest uppercase px-1">Otras Escalas</div>
+                <div className="col-span-full text-xs font-semibold text-slate-400 mb-1 mt-4 px-1">Otras Escalas</div>
 
                 {/* STOP-BANG */}
                 <ScaleCard
@@ -1148,10 +1144,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('stopBang', e)}
                 >
                     <div className="text-center">
-                        <span className={`text-xl font-black ${(watch('stopbang_total') || 0) >= 5 ? 'text-red-600' : (watch('stopbang_total') || 0) >= 3 ? 'text-amber-600' : 'text-clinical-navy'}`}>
+                        <span className={`text-xl font-semibold ${(watch('stopbang_total') || 0) >= 5 ? 'text-red-600' : (watch('stopbang_total') || 0) >= 3 ? 'text-amber-600' : 'text-clinical-navy'}`}>
                             {watch('stopbang_total') || 0}
                         </span>
-                        <p className={`text-[9px] font-black uppercase ${(watch('stopbang_total') || 0) >= 5 ? 'text-red-600' : (watch('stopbang_total') || 0) >= 3 ? 'text-amber-600' : 'text-gray-400'}`}>
+                        <p className={`text-xs font-semibold ${(watch('stopbang_total') || 0) >= 5 ? 'text-red-600' : (watch('stopbang_total') || 0) >= 3 ? 'text-amber-600' : 'text-gray-400'}`}>
                             {(watch('stopbang_total') || 0) >= 5 ? 'Alto' : (watch('stopbang_total') || 0) >= 3 ? 'Inter' : 'Bajo'}
                         </p>
                     </div>
@@ -1167,10 +1163,10 @@ const RiskScales: React.FC = () => {
                     onToggleAuth={(e) => toggleAuth('hasbled', e)}
                 >
                     <div className="text-center">
-                        <span className={`text-xl font-black ${(watch('hasbled') || 0) >= 3 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                        <span className={`text-xl font-semibold ${(watch('hasbled') || 0) >= 3 ? 'text-red-600' : 'text-clinical-navy'}`}>
                             {watch('hasbled') || 0}
                         </span>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase">Puntos</p>
+                        <p className="text-xs text-gray-400 font-bold">Puntos</p>
                     </div>
                 </ScaleCard>
 
@@ -1185,10 +1181,10 @@ const RiskScales: React.FC = () => {
                         onToggleAuth={(e) => toggleAuth('khorana', e)}
                     >
                         <div className="text-center">
-                            <span className={`text-xl font-black ${data.khorana_total >= 3 ? 'text-red-600' : data.khorana_total >= 1 ? 'text-amber-600' : 'text-clinical-navy'}`}>
+                            <span className={`text-xl font-semibold ${data.khorana_total >= 3 ? 'text-red-600' : data.khorana_total >= 1 ? 'text-amber-600' : 'text-clinical-navy'}`}>
                                 {data.khorana_total || 0}
                             </span>
-                            <p className={`text-[9px] font-black uppercase ${data.khorana_total >= 3 ? 'text-red-600' : data.khorana_total >= 1 ? 'text-amber-600' : 'text-gray-400'}`}>
+                            <p className={`text-xs font-semibold ${data.khorana_total >= 3 ? 'text-red-600' : data.khorana_total >= 1 ? 'text-amber-600' : 'text-gray-400'}`}>
                                 {data.khorana_riesgo || 'Bajo'}
                             </p>
                         </div>
@@ -1206,10 +1202,10 @@ const RiskScales: React.FC = () => {
                         onToggleAuth={(e) => toggleAuth('vienna_cats', e)}
                     >
                         <div className="text-center">
-                            <span className={`text-xl font-black ${(data.vienna_cats_total || 0) >= 8 ? 'text-red-600' : 'text-clinical-navy'}`}>
+                            <span className={`text-xl font-semibold ${(data.vienna_cats_total || 0) >= 8 ? 'text-red-600' : 'text-clinical-navy'}`}>
                                 {data.vienna_cats_total || 0}%
                             </span>
-                            <p className={`text-[9px] font-black uppercase ${(data.vienna_cats_total || 0) >= 8 ? 'text-red-600' : 'text-gray-400'}`}>
+                            <p className={`text-xs font-semibold ${(data.vienna_cats_total || 0) >= 8 ? 'text-red-600' : 'text-gray-400'}`}>
                                 {data.vienna_cats_risk || 'Sin Riesgo'}
                             </p>
                         </div>

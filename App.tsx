@@ -22,7 +22,7 @@ import { supabase } from './utils/supabase';
 import { AuthGuard } from './components/AuthGuard';
 import { redeemPendingGift, giftMessage, isUnlimited } from './features/promo/giftLink';
 import { CompleteProfileModal } from './components/CompleteProfileModal';
-import { StickyHeader, Sidebar, BottomNav, DoctorProfile } from './components/layout/AppChrome';
+import { StickyHeader, Sidebar, BottomNav, DoctorProfile, StepHeader, StepFooter } from './components/layout/AppChrome';
 import { generateClinicalNote } from './features/vpo/generateClinicalNote';
 import { generateVpoPdf } from './features/pdf/generateVpoPdf';
 import { DEFAULT_GOOGLE_CLIENT_ID, base64ToBlob, getOrCreateFolder, uploadFileToDrive } from './features/drive/googleDrive';
@@ -536,7 +536,7 @@ const App: React.FC = () => {
   return (
     <AuthGuard>
       <FormProvider {...methods}>
-        <div className="min-h-screen bg-clinical-bg font-sans pb-20 pb-bottom-nav lg:pb-0 lg:flex items-start">
+        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-20 pb-bottom-nav lg:pb-0 lg:flex items-start">
           <Sidebar activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />
           <div className="flex-1 min-w-0 flex flex-col min-h-screen">
             <StickyHeader
@@ -544,7 +544,8 @@ const App: React.FC = () => {
               onOpenProfile={() => setShowProfileModal(true)}
               doctorProfile={doctorProfile}
             />
-            <main className="pt-4 md:pt-8 pb-8 px-4 w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto flex-1">
+            <main className="pt-5 md:pt-8 pb-8 px-4 w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto flex-1">
+              <StepHeader activeStep={activeStep} />
               <div className={activeStep === 0 ? 'block' : 'hidden'}>
                 <PatientInfo isLocked={isUnlocked} onNewPatient={() => {
                   const pCredits = methods.getValues('paid_credits_live') ?? 0;
@@ -595,13 +596,13 @@ const App: React.FC = () => {
                             <div className="flex items-center gap-3">
                               <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center text-lg">✅</div>
                               <div>
-                                <p className="font-black text-sm leading-none">VPO DESBLOQUEADO</p>
-                                <p className="text-[10px] opacity-80 font-bold mt-0.5">
+                                <p className="font-semibold text-sm leading-none">VPO DESBLOQUEADO</p>
+                                <p className="text-xs opacity-80 font-bold mt-0.5">
                                   {methods.watch('is_vip_live') ? 'Acceso VIP • Ilimitado' : `${methods.watch('paid_credits_live') ?? 0} crédito${(methods.watch('paid_credits_live') ?? 0) !== 1 ? 's' : ''} restante${(methods.watch('paid_credits_live') ?? 0) !== 1 ? 's' : ''}`}
                                 </p>
                               </div>
                             </div>
-                            <button onClick={openAccountModal} className="text-[10px] font-black bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-colors">
+                            <button onClick={openAccountModal} className="text-xs font-semibold bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-colors">
                               Mi Cuenta
                             </button>
                           </div>
@@ -613,26 +614,26 @@ const App: React.FC = () => {
                               onClick={openAccountModal}
                               className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50 hover:bg-blue-50 rounded-xl border border-slate-200 hover:border-clinical-navy transition-all group text-left"
                             >
-                              <span className="text-xs font-black text-slate-500 group-hover:text-clinical-navy transition-colors">
+                              <span className="text-xs font-semibold text-slate-500 group-hover:text-clinical-navy transition-colors">
                                 {methods.watch('is_vip_live') ? (
-                                  <span className="flex items-center gap-1.5"><span className="bg-clinical-navy text-white text-[9px] px-1.5 py-0.5 rounded-full">VIP</span> Acceso Ilimitado</span>
+                                  <span className="flex items-center gap-1.5"><span className="bg-clinical-navy text-white text-xs px-1.5 py-0.5 rounded-full">VIP</span> Acceso Ilimitado</span>
                                 ) : (
                                   <>💳 {methods.watch('paid_credits_live') ?? 0} VPOs pagados · {(methods.watch('free_vpos_used_today_live') ?? 0) < 2 ? `${2 - (methods.watch('free_vpos_used_today_live') ?? 0)} FREE` : 'sin cortesía'}</>
                                 )}
                               </span>
-                              <span className="text-[9px] text-clinical-navy font-black opacity-0 group-hover:opacity-100 transition-opacity">Ver cuenta →</span>
+                              <span className="text-xs text-clinical-navy font-semibold opacity-0 group-hover:opacity-100 transition-opacity">Ver cuenta →</span>
                             </button>
 
                             {/* Main unlock button */}
                             <button
                               onClick={handleUnlockVPO}
                               disabled={isCheckingCredits}
-                              className={`w-full bg-clinical-navy text-white py-5 rounded-2xl font-black text-lg flex flex-col items-center justify-center gap-1 transition-all shadow-xl shadow-clinical-navy/20 ${isCheckingCredits ? 'opacity-70 cursor-wait' : 'hover:scale-[1.02] hover:brightness-110 active:scale-[0.98]'}`}>
+                              className={`w-full bg-clinical-navy text-white py-5 rounded-2xl font-semibold text-lg flex flex-col items-center justify-center gap-1 transition-all shadow-xl shadow-clinical-navy/20 ${isCheckingCredits ? 'opacity-70 cursor-wait' : 'hover:scale-[1.02] hover:brightness-110 active:scale-[0.98]'}`}>
                               <div className="flex items-center gap-2">
                                 <ClipboardCheck size={24} />
                                 <span>DESBLOQUEAR VPO</span>
                               </div>
-                              <span className="text-[10px] opacity-70 font-bold uppercase tracking-tighter">
+                              <span className="text-xs opacity-70 font-bold">
                                 {(methods.watch('free_vpos_used_today_live') ?? 0) < 2 ? 'Usar cortesía gratuita del día' : `Usar 1 crédito (${methods.watch('paid_credits_live') ?? 0} disponibles)`}
                               </span>
                             </button>
@@ -642,7 +643,7 @@ const App: React.FC = () => {
                         <button
                           onClick={handlePrintPDF}
                           disabled={isCheckingCredits}
-                          className={`w-full ${isUnlocked ? 'bg-clinical-navy' : 'bg-slate-300'} text-white py-4 rounded-2xl font-black text-lg flex flex-col items-center justify-center gap-1 transition-all ${isUnlocked ? 'hover:scale-[1.02] hover:brightness-110' : 'cursor-not-allowed'} ${isCheckingCredits ? 'opacity-70 cursor-wait' : ''}`}>
+                          className={`w-full ${isUnlocked ? 'bg-clinical-navy' : 'bg-slate-300'} text-white py-4 rounded-2xl font-semibold text-lg flex flex-col items-center justify-center gap-1 transition-all ${isUnlocked ? 'hover:scale-[1.02] hover:brightness-110' : 'cursor-not-allowed'} ${isCheckingCredits ? 'opacity-70 cursor-wait' : ''}`}>
                           <div className="flex items-center gap-2">
                             <Printer size={20} />
                             <span>DESCARGAR PDF</span>
@@ -651,7 +652,7 @@ const App: React.FC = () => {
 
                         <button
                           onClick={handleCopyNote}
-                          className={`w-full py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 border-2 transition-all ${isUnlocked ? 'border-green-600 text-green-700 hover:bg-green-50' : 'border-slate-200 text-slate-400 cursor-not-allowed'}`}>
+                          className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 border-2 transition-all ${isUnlocked ? 'border-green-600 text-green-700 hover:bg-green-50' : 'border-slate-200 text-slate-400 cursor-not-allowed'}`}>
                           <Copy size={18} />
                           <span>COPIAR NOTA MÉDICA</span>
                         </button>
@@ -665,7 +666,7 @@ const App: React.FC = () => {
                             <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isUnlocked ? 'bg-slate-100 group-hover:bg-clinical-navy group-hover:text-white text-slate-600' : 'bg-slate-200 text-slate-400'}`}>
                               {isUploading ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />}
                             </div>
-                            <span className={`text-xs font-black uppercase ${isUnlocked ? 'text-slate-600 group-hover:text-clinical-navy' : 'text-slate-400'}`}>Drive</span>
+                            <span className={`text-xs font-semibold ${isUnlocked ? 'text-slate-600 group-hover:text-clinical-navy' : 'text-slate-400'}`}>Drive</span>
                           </button>
 
                           <button
@@ -675,13 +676,13 @@ const App: React.FC = () => {
                             <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isUnlocked ? 'bg-slate-100 group-hover:bg-[#25D366] group-hover:text-white text-slate-600' : 'bg-slate-200 text-slate-400'}`}>
                               <MessageCircle size={20} />
                             </div>
-                            <span className={`text-xs font-black uppercase ${isUnlocked ? 'text-slate-600 group-hover:text-[#25D366]' : 'text-slate-400'}`}>WhatsApp</span>
+                            <span className={`text-xs font-semibold ${isUnlocked ? 'text-slate-600 group-hover:text-[#25D366]' : 'text-slate-400'}`}>WhatsApp</span>
                           </button>
                         </div>
                         {methods.watch('pro_live') && (
                           <button
                             onClick={() => setShowHistory(true)}
-                            className="w-full py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 border-2 border-slate-200 text-clinical-navy hover:bg-slate-50 transition-all">
+                            className="w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 border-2 border-slate-200 text-clinical-navy hover:bg-slate-50 transition-all">
                             <span>HISTORIAL DE VALORACIONES</span>
                           </button>
                         )}
@@ -696,7 +697,7 @@ const App: React.FC = () => {
                   </div>
                 </div>
                 <details className="mt-6 bg-slate-50 rounded-2xl border border-slate-200 no-print">
-                  <summary className="cursor-pointer px-5 py-4 text-sm font-black text-clinical-navy">Ver vista previa del PDF</summary>
+                  <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-clinical-navy">Ver vista previa del PDF</summary>
                   <div className="px-3 pb-3">
                   {/* Preview Section: blurred until unlocked */}
                   <div className="relative bg-white p-4 rounded-xl border w-full h-[600px] sm:h-[850px] overflow-auto scrollbar-thin scrollbar-thumb-slate-200 group">
@@ -706,14 +707,14 @@ const App: React.FC = () => {
                         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center pointer-events-none">
                           <div className="bg-white/90 backdrop-blur-sm px-8 py-5 rounded-2xl border border-slate-100 shadow-2xl flex flex-col items-center gap-2">
                             <ClipboardCheck size={32} className="text-clinical-navy" />
-                            <span className="text-clinical-navy font-black text-lg tracking-tighter">DESBLOQUEA PARA PREVISUALIZAR</span>
-                            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest text-center">Presiona "Desbloquear VPO" para ver<br />y exportar el reporte</span>
+                            <span className="text-clinical-navy font-semibold text-lg">DESBLOQUEA PARA PREVISUALIZAR</span>
+                            <span className="text-xs text-slate-500 font-bold text-center">Presiona "Desbloquear VPO" para ver<br />y exportar el reporte</span>
                           </div>
                         </div>
                         {/* Watermark Pattern Layer */}
                         <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03] select-none flex flex-wrap gap-20 justify-center items-center overflow-hidden rotate-[-25deg]">
                           {Array(15).fill(0).map((_, i) => (
-                            <span key={i} className="text-5xl font-black text-clinical-navy whitespace-nowrap">VPO DIGITAL • VISTA PRELIMINAR • </span>
+                            <span key={i} className="text-5xl font-semibold text-clinical-navy whitespace-nowrap">VPO DIGITAL • VISTA PRELIMINAR • </span>
                           ))}
                         </div>
                       </>
@@ -727,6 +728,7 @@ const App: React.FC = () => {
                   </div>
                 </details>
               </div>
+              <StepFooter activeStep={activeStep} setStep={setActiveStep} />
               {isAdmin && (
                 <div className={activeStep === 8 ? 'block h-full' : 'hidden'}><Suspense fallback={null}><AdminPanel /></Suspense></div>
               )}

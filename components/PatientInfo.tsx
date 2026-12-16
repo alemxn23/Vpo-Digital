@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData, Gender } from '../types';
-import { User, Calendar, Siren, RotateCcw, Lock } from 'lucide-react';
+import { Calendar, Siren, RotateCcw, Lock } from 'lucide-react';
 import { useVpoValues } from '../hooks/useVpoValues';
 
 interface PatientInfoProps {
@@ -59,10 +59,8 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
     <div className="space-y-4">
       <div className="flex items-center justify-between mb-2 px-1">
         <div className="flex items-center gap-2">
-          <User className="text-clinical-navy" size={20} />
-          <h2 className="text-lg font-bold text-slate-800">Ficha Paciente</h2>
           {isLocked && (
-            <span className="flex items-center gap-1 text-[10px] font-black text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+            <span className="flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
               <Lock size={10} /> SOLO LECTURA
             </span>
           )}
@@ -91,14 +89,14 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
         <div className="space-y-4">
           {/* --- NOMBRE --- */}
           <div>
-            <label className="text-xs font-bold text-gray-500 uppercase">Nombre Completo</label>
+            <label className="text-xs font-bold text-gray-500">Nombre Completo</label>
             <input {...register('nombre')} className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm focus:ring-2 focus:ring-clinical-navy outline-none" placeholder="Apellido Nombre" />
           </div>
 
           {/* --- EDAD & NACIMIENTO --- */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
+              <label className="text-xs font-bold text-gray-500 flex items-center gap-1">
                 <Calendar size={12} /> F. Nacimiento
               </label>
               <input
@@ -108,7 +106,7 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
               />
             </div>
             <div className="relative">
-              <label className="text-xs font-bold text-gray-500 uppercase">Edad (Auto)</label>
+              <label className="text-xs font-bold text-gray-500">Edad (Auto)</label>
               <input
                 type="number"
                 readOnly
@@ -121,31 +119,31 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
           {/* --- GÉNERO & NSS --- */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-bold text-gray-500 uppercase">Género</label>
+              <label className="text-xs font-bold text-gray-500">Género</label>
               <select {...register('genero')} className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm">
                 <option value={Gender.FEMALE}>Femenino</option>
                 <option value={Gender.MALE}>Masculino</option>
               </select>
             </div>
             <div>
-              <label className="text-xs font-bold text-gray-500 uppercase">NSS</label>
+              <label className="text-xs font-bold text-gray-500">NSS</label>
               <input {...register('nss')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-bold text-gray-500 uppercase">Cama</label>
+              <label className="text-xs font-bold text-gray-500">Cama</label>
               <input {...register('cama')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" placeholder="123-A" />
             </div>
             <div>
-              <label className="text-xs font-bold text-gray-500 uppercase">Servicio</label>
+              <label className="text-xs font-bold text-gray-500">Servicio</label>
               <input {...register('servicioSolicitante')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" placeholder="Ej. Medicina Interna" />
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-bold text-gray-500 uppercase">Unidad Médica (Hospital)</label>
+            <label className="text-xs font-bold text-gray-500">Unidad Médica (Hospital)</label>
             <input {...register('unidadMedica')} className="w-full mt-1 p-2 border border-gray-200 rounded-lg bg-gray-50 text-sm" placeholder="Ej. Hospital General" />
           </div>
         </div>
@@ -155,7 +153,7 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
           {/* --- CIRUGÍA & URGENCIA --- */}
           <div className="border border-gray-100 p-3 rounded-lg bg-gray-50/50">
             <div className="flex justify-between items-center mb-2">
-              <label className="text-xs font-bold text-gray-500 uppercase">Fecha de Cirugía</label>
+              <label className="text-xs font-bold text-gray-500">Fecha de Cirugía</label>
 
               {/* URGENCY TOGGLE */}
               <label className={`flex items-center gap-2 px-3 py-1 rounded-full cursor-pointer transition-colors ${isUrgencia ? 'bg-red-600 text-white shadow-md' : 'bg-gray-100 text-gray-500'}`}>
@@ -181,9 +179,9 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
           </div>
 
           <div>
-            <label className="text-xs font-bold text-gray-500 uppercase">Diagnóstico Qx</label>
+            <label className="text-xs font-bold text-gray-500">Diagnóstico Qx</label>
             <input {...register('diagnosticoQuirurgico')} className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm" />
-            <label className="text-xs font-bold text-gray-500 uppercase mt-2 block">Cirugía Programada</label>
+            <label className="text-xs font-bold text-gray-500 mt-2 block">Cirugía Programada</label>
             <input {...register('cirugiaProgramada')} className="w-full mt-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm" />
           </div>
 
@@ -195,15 +193,15 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="text-[10px] text-blue-600 uppercase font-bold">Peso (kg)</label>
+                <label className="text-xs text-blue-600 font-bold">Peso (kg)</label>
                 <input type="number" inputMode="decimal" step="0.1" {...register('peso', { valueAsNumber: true })} className="w-full mt-1 p-2 border border-blue-200 rounded bg-white text-center font-bold" />
               </div>
               <div>
-                <label className="text-[10px] text-blue-600 uppercase font-bold">Talla (m)</label>
+                <label className="text-xs text-blue-600 font-bold">Talla (m)</label>
                 <input type="number" inputMode="decimal" step="0.01" {...register('talla', { valueAsNumber: true })} className="w-full mt-1 p-2 border border-blue-200 rounded bg-white text-center font-bold" />
               </div>
               <div>
-                <label className="text-[10px] text-blue-600 uppercase font-bold">IMC</label>
+                <label className="text-xs text-blue-600 font-bold">IMC</label>
                 <div className="w-full mt-1 p-2 bg-blue-800 text-white rounded text-center font-bold">
                   {watch('imc') || '-'}
                 </div>
