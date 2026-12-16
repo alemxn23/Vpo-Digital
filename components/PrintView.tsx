@@ -9,13 +9,15 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
     const { watch } = useVpoValues({ deferred: true });
     const data = watch();
     const userLogos = useUserLogos();
-    // Logos del médico (hasta 2); si no subió ninguno, va el logo de siempre.
+    // Plan Sin marca: ni logo ni leyenda de VPO Digital en el PDF.
+    const sinMarca = data.sin_marca_live === true;
+    // Logos del médico (hasta 2); si no subió ninguno, va el logo de siempre (salvo Sin marca).
     const logoCellWidth = userLogos.length > 1 ? 190 : userLogos.length === 1 ? 110 : 90;
     const headerLogos = userLogos.length > 0 ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {userLogos.map((src, i) => <img key={i} src={src} alt="Logo" style={{ maxWidth: '90px', maxHeight: '65px', objectFit: 'contain' }} />)}
         </div>
-    ) : (
+    ) : sinMarca ? null : (
         <img src="/logo.png" alt="Logo" style={{ width: 'auto', height: '65px', opacity: 0.7 }} />
     );
     const overrides = data.risk_overrides || {};
@@ -607,9 +609,11 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                     </table>
                 </div>
 
-                <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '8px', color: '#9ca3af', letterSpacing: '0.04em' }}>
-                    Generado con VPO Digital · vpo.mx · Desarrollado por Novolution Labs · novolutionlabs.com
-                </div>
+                {!sinMarca && (
+                    <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '8px', color: '#9ca3af', letterSpacing: '0.04em' }}>
+                        Generado con VPO Digital · vpo.mx · Desarrollado por Novolution Labs · novolutionlabs.com
+                    </div>
+                )}
             </div>
         </div>
     );

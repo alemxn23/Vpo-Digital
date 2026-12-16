@@ -8,7 +8,7 @@ import { supabase } from '../utils/supabase';
 
 import {
     MONTHLY_UNLIMITED_PRICE_ID, MONTHLY_UNLIMITED_PRICE_MXN,
-    SINGLE_VPO_PRICE_ID, SINGLE_VPO_PRICE_MXN, isConfiguredPrice,
+    SINGLE_VPO_PRICE_ID, SINGLE_VPO_PRICE_MXN, SIN_MARCA_PRICE_ID, SIN_MARCA_PRICE_MXN, isConfiguredPrice,
 } from '../config/pricing';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -26,6 +26,7 @@ interface Profile {
     free_vpos_used_today: number;
     plan_type: string;
     unlimited_until?: string | null;
+    sin_marca?: boolean;
     last_vpo_date: string | null;
 }
 
@@ -119,9 +120,27 @@ const PackageCard: React.FC<{
 const SubscriptionCard: React.FC<{
     loading: string | null;
     onSubscribe: () => void;
-}> = ({ loading, onSubscribe }) => {
-    const isLoading = loading === 'subscription';
-    const isConfigured = isConfiguredPrice(MONTHLY_UNLIMITED_PRICE_ID);
+    priceId?: string;
+    priceMxn?: number;
+    title?: string;
+    subtitle?: string;
+    badge?: string;
+    detail?: string;
+    loadingKey?: string;
+    dark?: boolean;
+}> = ({
+    loading, onSubscribe,
+    priceId = MONTHLY_UNLIMITED_PRICE_ID,
+    priceMxn = MONTHLY_UNLIMITED_PRICE_MXN,
+    title = 'Suscripción Mensual',
+    subtitle = 'VPOs ilimitados todo el mes',
+    badge = 'Ideal para uso frecuente',
+    detail = 'Reportes ilimitados, sin contar créditos',
+    loadingKey = 'subscription',
+    dark = false,
+}) => {
+    const isLoading = loading === loadingKey;
+    const isConfigured = isConfiguredPrice(priceId);
 
     return (
         <button
@@ -129,24 +148,26 @@ const SubscriptionCard: React.FC<{
             disabled={loading !== null || !isConfigured}
             className={`
                 relative w-full text-left rounded-2xl border-2 p-5 transition-all duration-300 group
-                border-emerald-500 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-xl shadow-emerald-600/25
+                ${dark
+                    ? 'border-slate-700 bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-xl shadow-slate-900/25'
+                    : 'border-emerald-500 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-xl shadow-emerald-600/25'}
                 ${!isConfigured ? 'opacity-60 cursor-not-allowed' : loading !== null ? 'opacity-70 cursor-not-allowed' : 'hover:brightness-110 cursor-pointer active:scale-[0.98]'}
             `}
         >
             <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border bg-amber-400 text-amber-900 border-amber-300">
-                Ideal para uso frecuente
+                {badge}
             </span>
 
             <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                     <InfinityIcon size={22} />
                     <div>
-                        <p className="font-black text-base leading-tight text-white">Suscripción Mensual</p>
-                        <p className="text-[11px] font-bold text-emerald-100">VPOs ilimitados todo el mes</p>
+                        <p className="font-black text-base leading-tight text-white">{title}</p>
+                        <p className="text-[11px] font-bold text-emerald-100">{subtitle}</p>
                     </div>
                 </div>
                 <div className="text-right">
-                    <p className="text-2xl font-black leading-none text-white">${MONTHLY_UNLIMITED_PRICE_MXN}</p>
+                    <p className="text-2xl font-black leading-none text-white">${priceMxn.toLocaleString('es-MX')}</p>
                     <p className="text-[10px] font-bold uppercase text-emerald-100">MXN / mes</p>
                 </div>
             </div>
@@ -155,7 +176,7 @@ const SubscriptionCard: React.FC<{
                 <div className="flex items-center gap-1.5">
                     <FileText size={14} className="text-emerald-100" />
                     <span className="text-xs font-bold text-emerald-50">
-                        {isConfigured ? 'Reportes ilimitados, sin contar créditos' : 'Próximamente'}
+                        {isConfigured ? detail : 'Próximamente'}
                     </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] font-black px-3 py-1.5 rounded-lg bg-white/20 text-white group-hover:bg-white/30">
@@ -175,6 +196,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
     const [loading, setLoading] = useState<string | null>(null);
     const [profile, setProfile] = useState<Profile | null>(null);
     const [isVIP, setIsVIP] = useState(false);
+    const [sinMarca, setSinMarca] = useState(false);
     const [tab, setTab] = useState<'status' | 'buy'>('buy');
 
     useEffect(() => {
@@ -193,12 +215,13 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
 
             const { data } = await supabase
                 .from('profiles')
-                .select('id, paid_credits, free_vpos_used_today, plan_type, unlimited_until, last_vpo_date')
+                .select('id, paid_credits, free_vpos_used_today, plan_type, unlimited_until, sin_marca, last_vpo_date')
                 .eq('id', user.id)
                 .single();
 
             if (data) setProfile(data);
             setIsVIP(data?.plan_type === 'unlimited');
+            setSinMarca(data?.sin_marca === true);
         } catch (err) {
             console.error('Error fetching profile:', err);
         }
@@ -253,18 +276,18 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
         }
     };
 
-    const handleSubscribe = async () => {
-        if (!isConfiguredPrice(MONTHLY_UNLIMITED_PRICE_ID)) {
-            alert('La suscripción mensual aún no está configurada. Contacta soporte: mcfidel98@gmail.com');
+    const handleSubscribe = async (priceId: string = MONTHLY_UNLIMITED_PRICE_ID, loadingKey: string = 'subscription') => {
+        if (!isConfiguredPrice(priceId)) {
+            alert('Este plan aún no está configurado. Contacta soporte: mcfidel98@gmail.com');
             return;
         }
 
-        setLoading('subscription');
+        setLoading(loadingKey);
         try {
             if (supabase) {
                 const { data, error } = await supabase.functions.invoke('create-checkout-session', {
                     body: {
-                        priceId: MONTHLY_UNLIMITED_PRICE_ID,
+                        priceId,
                         successUrl: `${window.location.origin}/?success=true`,
                         cancelUrl: `${window.location.origin}/?canceled=true`,
                     }
@@ -490,7 +513,21 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                             {/* Package cards */}
                             <div className="space-y-3 mt-1">
                                 {!isVIP && (
-                                    <SubscriptionCard loading={loading} onSubscribe={handleSubscribe} />
+                                    <SubscriptionCard loading={loading} onSubscribe={() => handleSubscribe()} />
+                                )}
+                                {!sinMarca && (
+                                    <SubscriptionCard
+                                        loading={loading}
+                                        onSubscribe={() => handleSubscribe(SIN_MARCA_PRICE_ID, 'sin_marca')}
+                                        priceId={SIN_MARCA_PRICE_ID}
+                                        priceMxn={SIN_MARCA_PRICE_MXN}
+                                        title="Plan Sin marca"
+                                        subtitle="Ilimitado y PDF solo con tus logos"
+                                        badge="Para tu expediente"
+                                        detail="Sin logo ni leyenda de VPO Digital"
+                                        loadingKey="sin_marca"
+                                        dark
+                                    />
                                 )}
                                 {isConfiguredPrice(SINGLE_VPO_PRICE_ID) ? (
                                     <PackageCard

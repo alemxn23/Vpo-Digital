@@ -126,7 +126,7 @@ const App: React.FC = () => {
 
           const { data: profile, error: profileFetchErr } = await supabase
             .from('profiles')
-            .select('paid_credits, free_vpos_used_today, plan_type, unlimited_until, full_name, cedula_profesional, verification_status, verified, last_vpo_date')
+            .select('paid_credits, free_vpos_used_today, plan_type, unlimited_until, sin_marca, full_name, cedula_profesional, verification_status, verified, last_vpo_date')
             .eq('id', user.id)
             .maybeSingle();
 
@@ -178,6 +178,7 @@ const App: React.FC = () => {
             setValue('paid_credits_live', profile.paid_credits || 0);
             setValue('free_vpos_used_today_live', freeUsed);
             setValue('is_vip_live', isUnlimited(profile));
+            setValue('sin_marca_live', profile.sin_marca === true);
             // Set doctor profile state
             setDoctorProfile({
               full_name: finalFullName,
@@ -217,6 +218,7 @@ const App: React.FC = () => {
         const parsed = JSON.parse(savedData);
         // DONT INHERIT IDENTITIES FROM LOCALSTORAGE. THIS PREVENTS VIP/ADMIN BYPASS LEAKS
         delete parsed.is_vip_live;
+        delete parsed.sin_marca_live;
         delete parsed.paid_credits_live;
         delete parsed.free_vpos_used_today_live;
         delete parsed.elaboro;

@@ -376,4 +376,5 @@ export interface VPOData {
   paid_credits_live?: number;
   free_vpos_used_today_live?: number;
   is_vip_live?: boolean;
+  sin_marca_live?: boolean; // plan Sin marca: PDF sin logo ni leyenda de VPO Digital
 }
