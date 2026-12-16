@@ -12,7 +12,9 @@ import {
   Plus,
   History
 } from 'lucide-react';
-import { getSpecialty } from '../../config/specialties';
+import { getSpecialty, APFEL_RISK } from '../../config/specialties';
+import { countApfel } from '../../features/vpo/generateClinicalNote';
+import { VPOData } from '../../types';
 import { supabase } from '../../utils/supabase';
 import { useVpoValues } from '../../hooks/useVpoValues';
 
@@ -84,6 +86,8 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
   const ariscat = watch('ariscat_total');
   const gupta = watch('gupta');
   const cha2ds2vasc = watch('cha2ds2vasc');
+  const mallampati = watch('mallampati');
+  const apfel = countApfel(watch() as VPOData);
   const specialty = getSpecialty(watch('especialidad_live'));
 
   // Use profile data if available, fall back to form value
@@ -125,6 +129,8 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
             if (k === 'ariscat') return <ScoreBadge key={k} label="ARISCAT" value={ariscat || undefined} colorClass={ariscat >= 45 ? 'bg-clinical-red' : ariscat >= 26 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
             if (k === 'gupta') return <ScoreBadge key={k} label="Gupta" value={gupta ? `${gupta}%` : undefined} colorClass={getSeverityColor(gupta, 'gupta')} />;
             if (k === 'cha2ds2vasc') return <ScoreBadge key={k} label="CHA₂DS₂" value={cha2ds2vasc || undefined} colorClass={cha2ds2vasc >= 2 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
+            if (k === 'mallampati') return <ScoreBadge key={k} label="Mallampati" value={mallampati || undefined} colorClass={mallampati === 'III' || mallampati === 'IV' ? 'bg-orange-500' : 'bg-clinical-navy'} />;
+            if (k === 'apfel') return <ScoreBadge key={k} label="Apfel" value={`${apfel}/4`} colorClass={apfel >= 3 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
             return null;
           })}
           {cancerActivo && (
@@ -180,6 +186,8 @@ export const RiskSummary = () => {
   const ariscat = watch('ariscat_total');
   const gupta = watch('gupta');
   const cha2ds2vasc = watch('cha2ds2vasc');
+  const mallampati = watch('mallampati');
+  const apfel = countApfel(watch() as VPOData);
 
   const tiles = specialty.headerScales.map((k) => {
     switch (k) {
@@ -191,6 +199,8 @@ export const RiskSummary = () => {
       case 'ariscat': return { k, label: 'ARISCAT', value: ariscat ?? undefined, alert: ariscat >= 26 };
       case 'gupta': return { k, label: 'Gupta', value: gupta !== undefined && gupta !== null ? `${gupta}%` : undefined, alert: getSeverityColor(gupta, 'gupta') !== 'bg-clinical-navy' };
       case 'cha2ds2vasc': return { k, label: 'CHA₂DS₂-VASc', value: cha2ds2vasc ?? undefined, alert: cha2ds2vasc >= 2 };
+      case 'mallampati': return { k, label: 'Mallampati', value: mallampati || undefined, alert: mallampati === 'III' || mallampati === 'IV' };
+      case 'apfel': return { k, label: 'Apfel (NVPO)', value: `${apfel}/4 · ${APFEL_RISK[apfel]}%`, alert: apfel >= 3 };
       default: return null;
     }
   }).filter(Boolean) as Array<{ k: string, label: string, value: string | number | undefined, alert: boolean }>;
@@ -198,7 +208,7 @@ export const RiskSummary = () => {
   return (
     <section className="mb-4 no-print">
       <h2 className="text-sm font-medium text-slate-500 mb-2">Riesgo calculado · {specialty.label}</h2>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className={`grid grid-cols-2 gap-2 ${tiles.length >= 5 ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
         {tiles.map((t) => {
           const empty = t.value === undefined || t.value === null || t.value === '' || t.value === -1;
           return (

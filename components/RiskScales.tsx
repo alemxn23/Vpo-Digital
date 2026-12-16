@@ -3,7 +3,6 @@ import { useFormContext } from 'react-hook-form';
 import { VPOData } from '../types';
 import { Calculator, AlertCircle, Bug, Search, CheckSquare, XSquare, Info, ShieldAlert, HeartPulse, User, Check } from 'lucide-react';
 import { useVpoValues } from '../hooks/useVpoValues';
-import AnesthesiaCard from './AnesthesiaCard';
 import { computeRiskScores, getMonthsDiff, getWeeksDiff, parse } from '../scoring/computeRiskScores';
 
 interface ScaleCardProps {
@@ -875,7 +874,6 @@ const RiskScales: React.FC = () => {
     return (
         <div className="space-y-4">
             {selectedScale && <AuditModal />}
-            {data.especialidad_live === 'anestesiologia' && <AnesthesiaCard />}
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-8">
 

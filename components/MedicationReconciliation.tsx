@@ -468,6 +468,22 @@ const MedicationReconciliation: React.FC = () => {
     return (
         <div className="space-y-6">
 
+            {/* Buscador arriba, como en la maqueta */}
+            <div className="relative">
+                <div className="flex items-center bg-white border border-slate-300 rounded-xl px-3 h-12 shadow-sm focus-within:ring-2 focus-within:ring-clinical-navy">
+                    <Search className="text-gray-400 mr-2" size={20} />
+                    <input
+                        type="text"
+                        className="w-full outline-none text-base"
+                        placeholder="Buscar medicamento (genérico o comercial)"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    {isSearchingApi && <RefreshCcw size={14} className="animate-spin text-clinical-navy ml-2" />}
+                </div>
+                {renderSearchResults()}
+            </div>
+
             {/* BRIDGE THERAPY ALERT */}
             {isHighRiskThrombotic && !hasEnoxaparin && (
                 <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm flex justify-between items-center">
@@ -723,93 +739,77 @@ const MedicationReconciliation: React.FC = () => {
             )}
 
 
-            <div className="flex items-center gap-2 -mt-3 mb-2 px-1 justify-end">
+            <div className="space-y-3">
+                <div className="space-y-2 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
+                    {selectedMeds.length === 0 && <div className="col-span-2 text-center p-5 rounded-xl border border-dashed border-slate-300 text-slate-400 text-sm">Sin medicamentos. Búscalos arriba; si no toma ninguno, sigue al siguiente paso.</div>}
+
+                    {selectedMeds.map(med => {
+                        const actionLabel = med.action === 'stop' ? 'Suspender' : med.action === 'adjust' ? 'Ajustar' : 'Continuar';
+                        const tone = med.alertLevel === 'red' ? 'bg-red-50 text-red-700 border-red-200' : med.alertLevel === 'yellow' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                        return (
+                        <div key={med.id} className={`px-3 py-2.5 rounded-xl border border-slate-200 border-l-4 text-sm bg-white ${med.alertLevel === 'red' ? 'border-l-red-500' : med.alertLevel === 'yellow' ? 'border-l-amber-500' : 'border-l-emerald-500'}`}>
+                            {/* Fila 1: nombre, acción y quitar */}
+                            <div className="flex items-center gap-2">
+                                <span className="flex-1 min-w-0 font-semibold text-slate-900 truncate">{med.name}{med.isChronic && <span className="ml-1 text-[11px] font-medium text-indigo-700">· crónico</span>}</span>
+                                <span className={`shrink-0 px-2 py-0.5 rounded-full border text-xs font-semibold ${tone}`}>{actionLabel}</span>
+                                <button onClick={() => removeMed(med.id)} aria-label="Quitar medicamento" className="-m-1.5 p-1.5 text-slate-300 hover:text-red-500"><X size={16} /></button>
+                            </div>
+                            {/* Fila 2: dosis, vía y cuándo suspender */}
+                            <div className="flex items-center gap-2 mt-1.5">
+                                <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1">
+                                    <input type="number" inputMode="decimal" placeholder="Dosis" value={med.dose || ''} onChange={(e) => updateDose(med.id, e.target.value)} className="w-14 bg-transparent text-xs p-1 outline-none text-right font-semibold" />
+                                    <span className="text-xs text-slate-500 mr-1">mg</span>
+                                </div>
+                                <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-0.5">
+                                    {med.route === 'IV' || med.route === 'SC' ? <Syringe size={12} className="mr-1 text-slate-500" /> : <Tablets size={12} className="mr-1 text-slate-500" />}
+                                    <select
+                                        value={med.route}
+                                        onChange={(e) => changeRoute(med.id, e.target.value)}
+                                        className="bg-transparent text-xs font-semibold text-slate-600 outline-none cursor-pointer"
+                                        aria-label="Vía"
+                                    >
+                                        <option value="VO">VO</option><option value="IV">IV</option><option value="SC">SC</option><option value="Topica">Top</option>
+                                    </select>
+                                </div>
+                                <span className="flex-1 min-w-0 text-xs font-medium truncate" style={{ color: med.alertLevel === 'red' ? '#dc2626' : med.alertLevel === 'yellow' ? '#d97706' : '#16a34a' }}>
+                                    {formatStopWindow({ action: med.action, daysPrior: med.daysPrior, hoursPrior: med.stopTimeHours })}
+                                </span>
+                            </div>
+                            {/* Detalle: instrucciones, alerta FDA y dosis de estrés, plegados */}
+                            {(med.instructions || med.fdaWarning || med.stressDoseRecommendation) && (
+                                <details className="mt-1.5 group">
+                                    <summary className="cursor-pointer list-none text-xs text-slate-500 leading-snug">
+                                        <span className="group-open:hidden line-clamp-1">{med.fdaWarning ? '⚠ ' : ''}{med.instructions || med.fdaWarning || med.stressDoseRecommendation}</span>
+                                        <span className="hidden group-open:inline text-clinical-navy">Ocultar detalle</span>
+                                    </summary>
+                                    <div className="mt-1.5 space-y-1.5">
+                                        {med.instructions && <p className="text-xs text-slate-600 leading-snug">{med.instructions}</p>}
+                                        {med.fdaWarning && (
+                                            <div className="p-2 bg-red-50 border border-red-100 rounded-lg text-xs text-red-800 flex items-start gap-2">
+                                                <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+                                                <span className="leading-tight">{med.fdaWarning}</span>
+                                            </div>
+                                        )}
+                                        {med.stressDoseRecommendation && (
+                                            <div className="p-2 bg-indigo-50 border border-indigo-100 rounded-lg text-xs text-indigo-800 flex items-start gap-2">
+                                                <Activity size={12} className="shrink-0 mt-0.5" />
+                                                <span className="leading-tight"><span className="font-semibold">Dosis de estrés quirúrgico: </span>{med.stressDoseRecommendation}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </details>
+                            )}
+                        </div>
+                        );
+                    })}
+                </div>
+            </div>
+            <div className="flex items-center gap-2 px-1 justify-end">
                 <button onClick={refreshRecommendations} className="text-xs flex items-center gap-1 text-clinical-navy hover:underline">
                     <RefreshCcw size={12} /> Recalcular Riesgos
                 </button>
             </div>
 
-            <div className="relative">
-                <div className="flex items-center bg-white border border-gray-300 rounded-lg p-3 shadow-sm focus-within:ring-2 focus-within:ring-clinical-navy">
-                    <Search className="text-gray-400 mr-2" size={20} />
-                    <input
-                        type="text"
-                        className="w-full outline-none text-sm"
-                        placeholder={`Buscar por nombre genérico o comercial`}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    {isSearchingApi && <RefreshCcw size={14} className="animate-spin text-clinical-navy ml-2" />}
-                </div>
-                {renderSearchResults()}
-            </div>
-
-            <div className="space-y-3">
-                <div className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
-                    {selectedMeds.length === 0 && <div className="col-span-2 text-center p-6 bg-gray-50 rounded-xl border border-dashed border-gray-300 text-gray-400 text-sm">No hay fármacos agregados.</div>}
-
-                    {selectedMeds.map(med => (
-                        <div key={med.id} className={`p-3 rounded-lg border-l-4 shadow-sm text-sm bg-white transition-all ${med.alertLevel === 'red' ? 'border-l-red-500' : med.alertLevel === 'yellow' ? 'border-l-amber-500' : 'border-l-green-500'}`}>
-                            <div className="flex justify-between items-start mb-2">
-                                <div className="flex flex-col gap-1 w-full">
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-bold text-slate-800 text-base">{med.name} {med.isChronic && <span className="ml-1 text-xs bg-indigo-100 text-indigo-800 px-1 py-0.5 rounded border border-indigo-200">Crónico</span>}</span>
-                                        <button onClick={() => removeMed(med.id)} aria-label="Quitar medicamento" className="-m-2 p-2 text-gray-300 hover:text-red-500"><X size={18} /></button>
-                                    </div>
-                                    <div className="flex items-center gap-2 mt-1">
-                                        <div className="flex items-center gap-1 bg-gray-50 border rounded px-1">
-                                            <input type="number" inputMode="decimal" placeholder="Dosis" value={med.dose || ''} onChange={(e) => updateDose(med.id, e.target.value)} className="w-16 bg-transparent text-xs p-1 outline-none text-right font-bold" />
-                                            <span className="text-xs text-gray-500 mr-1">mg</span>
-                                        </div>
-                                        <div className="flex items-center bg-gray-100 rounded px-2 py-0.5">
-                                            {med.route === 'IV' || med.route === 'SC' ? <Syringe size={12} className="mr-1 text-slate-500" /> : <Tablets size={12} className="mr-1 text-slate-500" />}
-                                            <select
-                                                value={med.route}
-                                                onChange={(e) => changeRoute(med.id, e.target.value)}
-                                                className="bg-transparent text-xs font-bold text-slate-600 outline-none cursor-pointer"
-                                            >
-                                                <option value="VO">VO</option><option value="IV">IV</option><option value="SC">SC</option><option value="Topica">Top</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Persistent FDA Warning */}
-                            {med.fdaWarning && (
-                                <div className="mb-2 p-2 bg-red-50 border border-red-100 rounded text-xs text-red-800 flex items-start gap-2">
-                                    <AlertTriangle size={12} className="shrink-0 mt-0.5" />
-                                    <span className="leading-tight font-medium">{med.fdaWarning}</span>
-                                </div>
-                            )}
-
-                            {/* Persistent Stress Dose */}
-                            {med.stressDoseRecommendation && (
-                                <div className="mb-2 p-2 bg-indigo-50 border border-indigo-100 rounded text-xs text-indigo-800 flex items-start gap-2">
-                                    <Activity size={12} className="shrink-0 mt-0.5" />
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-xs mb-0.5">Pauta Estrés Quirúrgico</span>
-                                        <span className="leading-tight font-medium">{med.stressDoseRecommendation}</span>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="flex items-start gap-2 mt-2 border-t pt-2 border-dashed border-gray-100">
-                                {med.action === 'stop' && <Ban className="text-red-500 mt-0.5 shrink-0" size={14} />}
-                                {med.action === 'adjust' && <RefreshCcw className="text-amber-500 mt-0.5 shrink-0" size={14} />}
-                                {med.action === 'continue' && <CheckCircle className="text-green-500 mt-0.5 shrink-0" size={14} />}
-
-                                <div className="w-full">
-                                    <p className="font-bold text-xs mb-0.5" style={{ color: med.alertLevel === 'red' ? '#dc2626' : med.alertLevel === 'yellow' ? '#d97706' : '#16a34a' }}>
-                                        {formatStopWindow({ action: med.action, daysPrior: med.daysPrior, hoursPrior: med.stopTimeHours })}
-                                    </p>
-                                    <p className="text-xs text-slate-600 font-medium leading-tight">{med.instructions}</p>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </div>
             {/* CUSTOM MED MODAL */}
             {showCustomMedModal && (
                 <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">

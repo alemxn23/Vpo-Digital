@@ -8,6 +8,8 @@
 
 export type Especialidad = 'anestesiologia' | 'medicina_interna' | 'cardiologia';
 
+export type ScaleKey = 'asa' | 'lee' | 'mets' | 'caprini' | 'stopbang' | 'ariscat' | 'gupta' | 'cha2ds2vasc' | 'mallampati' | 'apfel';
+
 export interface SpecialtyInfo {
   id: Especialidad;
   label: string;
@@ -17,7 +19,7 @@ export interface SpecialtyInfo {
   /** Título de la nota copiada y del PDF. */
   noteTitle: string;
   /** Escalas que se muestran como píldoras en el encabezado, en orden. */
-  headerScales: Array<'asa' | 'lee' | 'mets' | 'caprini' | 'stopbang' | 'ariscat' | 'gupta' | 'cha2ds2vasc'>;
+  headerScales: ScaleKey[];
 }
 
 export const SPECIALTIES: SpecialtyInfo[] = [
@@ -25,23 +27,23 @@ export const SPECIALTIES: SpecialtyInfo[] = [
     id: 'anestesiologia',
     label: 'Anestesiología',
     emoji: '💉',
-    landing: 'ASA, vía aérea, apnea del sueño, náusea posoperatoria y ayuno. Sale como valoración preanestésica.',
+    landing: 'ASA, Mallampati, STOP-Bang y Apfel: técnica anestésica, vía aérea, apnea del sueño y náusea posoperatoria. Sale como valoración preanestésica.',
     noteTitle: 'VALORACIÓN PREANESTÉSICA',
-    headerScales: ['asa', 'stopbang', 'ariscat', 'caprini'],
+    headerScales: ['asa', 'mallampati', 'stopbang', 'apfel'],
   },
   {
     id: 'medicina_interna',
     label: 'Medicina interna',
     emoji: '🩺',
-    landing: 'Lee, Gupta, METs, riesgo pulmonar, trombosis y ajuste de medicamentos. Sale como valoración preoperatoria.',
+    landing: 'Lee y Gupta para riesgo cardiaco, METs, ARISCAT para riesgo pulmonar, Caprini para trombosis, y ajuste de comorbilidades y medicamentos. Sale como valoración preoperatoria.',
     noteTitle: 'VALORACIÓN PREOPERATORIA',
-    headerScales: ['asa', 'lee', 'mets', 'caprini'],
+    headerScales: ['lee', 'gupta', 'mets', 'ariscat', 'caprini'],
   },
   {
     id: 'cardiologia',
     label: 'Cardiología',
     emoji: '❤️',
-    landing: 'Riesgo cardiovascular, eco y ECG, valvulopatías, stents y anticoagulación. Sale como valoración cardiovascular.',
+    landing: 'Algoritmo ESC 2022 y ACC/AHA 2024: eco y ECG, valvulopatías, stents y antiagregantes, dispositivos y vigilancia de lesión miocárdica. Sale como valoración cardiovascular.',
     noteTitle: 'VALORACIÓN CARDIOVASCULAR PREOPERATORIA',
     headerScales: ['lee', 'mets', 'gupta', 'cha2ds2vasc'],
   },

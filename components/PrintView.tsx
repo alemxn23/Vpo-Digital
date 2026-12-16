@@ -2,6 +2,7 @@ import { getSpecialty } from '../config/specialties';
 import React from 'react';
 import { VPOData } from '../types';
 import { useVpoValues } from '../hooks/useVpoValues';
+import { planPre } from '../features/vpo/planText';
 import { useUserLogos } from '../features/branding/userLogos';
 
 // PDF Version: 2026-01-25.10 (Signature & Alignment Fix)
@@ -540,7 +541,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                 <div style={{ marginTop: '10px' }}>
                     <div style={{ fontWeight: 'bold', fontSize: '10px', textAlign: 'center', backgroundColor: '#eee', padding: '8px', border: '1px solid black', marginBottom: '12px' }}>PRE-QUIRÚRGICO</div>
                     <div style={{ fontSize: '9px', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>
-                        {data.plan_pre?.split('--- CONCILIACIÓN DE FÁRMACOS ---')[0].trim()}
+                        {planPre(data)}
                     </div>
                     {data.selectedMeds && data.selectedMeds.length > 0 && (
                         <div style={{ marginTop: '10px', borderTop: '1px dashed #ccc', paddingTop: '5px', fontSize: '9px' }}>

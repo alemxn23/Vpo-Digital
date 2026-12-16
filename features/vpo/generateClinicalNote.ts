@@ -1,5 +1,6 @@
 import { VPOData } from '../../types';
 import { APFEL_RISK, getSpecialty } from '../../config/specialties';
+import { planAsText } from './planText';
 
 /** Resumen de texto que se copia al portapapeles ("Copiar nota"). */
 export const generateClinicalNote = (data: VPOData): string => {
@@ -44,7 +45,7 @@ ESCALAS DE RIESGO:
 ${data.arritmia_tipo === 'fa' || data.valvula_protesis ? `• CHA₂DS₂-VASc: ${data.cha2ds2vasc} | HAS-BLED: ${data.hasbled}` : ''}
 
 ${anestesia}PLAN / RECOMENDACIONES:
-${data.recomendacionesGenerales || 'Sin recomendaciones específicas.'}
+${planAsText(data) || data.recomendacionesGenerales || 'Sin recomendaciones específicas.'}
 ${data.ayuno ? `Ayuno: ${data.ayuno}` : ''}
 `.trim();
 };

@@ -112,8 +112,8 @@ const Recommendations: React.FC<RecommendationsProps> = ({ isUnlocked = false, o
                 <div className="flex items-center gap-2">
                     <ClipboardList className="text-clinical-navy" size={24} />
                     <div>
-                        <h2 className="text-lg font-bold text-slate-800">Plan de Manejo Integral</h2>
-                        <p className="text-xs text-slate-500">Pre-quirúrgico, equipo quirúrgico-anestésico y post-quirúrgico</p>
+                        <h2 className="text-lg font-semibold text-slate-800">Plan</h2>
+                        <p className="text-xs text-slate-500">Este mismo texto sale en la nota copiada y en el PDF. Puedes editarlo.</p>
                     </div>
                 </div>
 

@@ -1,7 +1,7 @@
 # VPO Digital v2 — STATUS
 
 Archivo vivo. Se actualiza al terminar cada bloque de trabajo: qué se hizo, decisiones y siguientes pasos exactos.
-Última actualización: 2026-12-16 02:15 UTC (15 dic, 8:15 PM Culiacán).
+Última actualización: 2026-12-16 02:10 UTC (15 dic, 8:10 PM CDMX).
 
 ## Qué es
 App de valoración preoperatoria (vpo.mx) de Novolution Labs. Responsable clínico: Dr. Luis Fidel Alemán Moreno.
@@ -43,10 +43,10 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 
 ## Decisiones de arquitectura
 - Un solo motor de cálculo para las 3 especialidades. `config/specialties.ts` define título de nota/PDF y escalas visibles primero. Se guarda en `user_metadata.especialidad`, sin columna nueva.
-- Escalas por especialidad (todas se calculan siempre):
-  - Anestesiología: ASA, STOP-Bang, ARISCAT, Caprini + tarjeta Mallampati y Apfel.
-  - Medicina interna: ASA, Lee, METs, Caprini.
-  - Cardiología: Lee, METs, Gupta, CHA₂DS₂-VASc.
+- Escalas por especialidad (todas se calculan siempre; propuesta del Dr. Alemán, 16 dic):
+  - Medicina interna: Lee (RCRI), Gupta, METs, ARISCAT, Caprini.
+  - Anestesiología: ASA, Mallampati, STOP-Bang, Apfel. La tarjeta de Mallampati/Apfel va a la vista en Listo (ya no dentro de "Ajustar escalas").
+  - Cardiología: algoritmo ESC 2022 / ACC/AHA 2024 (eco, ECG, valvulopatías, stents y antiagregantes, dispositivos, vigilancia MINS). Por ahora las fichas siguen Lee, METs, Gupta, CHA₂DS₂-VASc: falta decidir qué fichas resumen el algoritmo.
 - Cobro solo del lado servidor: el catálogo de Stripe vive en la Edge Function; el cliente solo manda el plan.
 - Interior de la app en 5 pasos (maqueta aprobada el 16 dic): Paciente, Antecedentes, Signos y laboratorios, Medicamentos, Listo. Mismos campos y mismos cálculos; solo cambia la presentación.
   - Antecedentes como chips: lo no marcado se da por negado; el detalle aparece solo al marcar.
@@ -62,12 +62,17 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - Paso 5 Listo: 4 escalas de la especialidad (`RiskSummary` en `AppChrome.tsx`), "Ajustar escalas" plegable con `RiskScales`, plan, Descargar PDF y la fila Copiar nota/Drive/WhatsApp.
 - Navegación: un solo botón fijo abajo, flecha de regreso arriba, "Paso N de 5 · especialidad". Se quitó la barra inferior; el panel de admin abre con el engrane del encabezado.
 
+## Hecho el 16 dic (segundo bloque)
+- Escalas por especialidad según la propuesta (arriba). `ScaleKey` incluye `mallampati` y `apfel`; el resumen usa 5 columnas cuando hay 5 escalas.
+- Paso 4: buscador arriba; tarjetas compactas (nombre + Suspender/Ajustar/Continuar en una línea, dosis/vía/cuándo en otra, instrucciones y alertas plegadas). "Recalcular riesgos" al final.
+- Paso 5: el bloque se llama "Plan" y avisa que es el mismo texto de la nota y el PDF. `features/vpo/planText.ts` es la fuente única. Arreglo: la nota copiada leía `recomendacionesGenerales` (nadie la llenaba) y salía "Sin recomendaciones específicas"; ahora lleva pre, conciliación, equipo quirúrgico-anestésico y post, igual que el PDF. Pruebas en `planText.test.ts`.
+- Sin captura todavía de estas pantallas (requieren sesión).
+
 ## Siguientes pasos exactos
 1. Revisar en la vista previa (necesita que él inicie sesión) y ajustar lo que no se vea como la maqueta.
-2. Paso 4: buscador arriba y tarjetas más compactas, como la maqueta.
-3. Paso 5: tarjeta "Plan" con el mismo texto que va a la nota y al PDF.
-4. Al lanzar, con su sí: redeploy de Edge Functions con el catálogo nuevo, eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de cliente de Stripe.
-5. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
+2. Cardiología: decidir las fichas del resumen (p. ej. paso del algoritmo ESC/AHA, necesidad de eco/BNP/troponina).
+3. Al lanzar, con su sí: redeploy de Edge Functions con el catálogo nuevo, eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de cliente de Stripe.
+4. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
 
 ## Pendientes conocidos
 - Comprar Pro teniendo Mensual crea dos suscripciones: falta portal de cliente.
