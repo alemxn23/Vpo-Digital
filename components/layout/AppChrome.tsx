@@ -8,13 +8,16 @@ import {
   FileImage,
   Settings,
   ClipboardList,
-  LogOut
+  LogOut,
+  Plus,
+  History
 } from 'lucide-react';
+import { getSpecialty } from '../../config/specialties';
 import { supabase } from '../../utils/supabase';
 import { useVpoValues } from '../../hooks/useVpoValues';
 
 // --- Escala en el encabezado: una píldora con nombre y valor ---
-const ScoreBadge = ({ label, value, colorClass = "bg-clinical-navy", subValue }: { label: string, value: string | number | undefined, colorClass?: string, subValue?: string }) => {
+const ScoreBadge: React.FC<{ label: string, value: string | number | undefined, colorClass?: string, subValue?: string }> = ({ label, value, colorClass = "bg-clinical-navy", subValue }) => {
   const hasValue = value !== undefined && value !== null && value !== '' && value !== -1;
   if (!hasValue) return null;
 
@@ -37,9 +40,12 @@ export interface DoctorProfile {
 }
 
 // --- Header Component ---
-export const StickyHeader = ({ onOpenAccount, onOpenProfile, doctorProfile }: {
+export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpecialty, onOpenHistory, doctorProfile }: {
   onOpenAccount: () => void;
   onOpenProfile: () => void;
+  onNewVPO: () => void;
+  onOpenSpecialty: () => void;
+  onOpenHistory: () => void;
   doctorProfile: DoctorProfile | null;
 }) => {
   const { watch } = useVpoValues();
@@ -51,6 +57,11 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, doctorProfile }: {
   const mets = watch('mets_estimated');
   const khorana = watch('khorana_total');
   const cancerActivo = watch('cancer_activo');
+  const stopbang = watch('stopbang_total');
+  const ariscat = watch('ariscat_total');
+  const gupta = watch('gupta');
+  const cha2ds2vasc = watch('cha2ds2vasc');
+  const specialty = getSpecialty(watch('especialidad_live'));
 
   // Use profile data if available, fall back to form value
   const doctorName = doctorProfile?.full_name || watch('elaboro') || 'Dr. Médico';
@@ -101,23 +112,54 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, doctorProfile }: {
           </span>
         </button>
 
-        {/* Sólo las escalas que deciden la conducta, cuando ya tienen valor */}
+        {/* Escalas de la especialidad del médico, cuando ya tienen valor */}
         <div className="flex-1 flex items-center justify-end gap-1.5 overflow-x-auto no-scrollbar">
-          <ScoreBadge label="ASA" value={asa} colorClass={getSeverityColor(asa, 'asa')} />
-          <ScoreBadge label="Lee" value={lee} colorClass={getSeverityColor(lee, 'lee')} />
-          <ScoreBadge label="METs" value={mets} colorClass={mets !== undefined && mets < 4 ? 'bg-clinical-red' : 'bg-clinical-navy'} />
-          <ScoreBadge label="Caprini" value={caprini} colorClass={getSeverityColor(caprini, 'caprini')} />
+          {specialty.headerScales.map((k) => {
+            if (k === 'asa') return <ScoreBadge key={k} label="ASA" value={asa} colorClass={getSeverityColor(asa, 'asa')} />;
+            if (k === 'lee') return <ScoreBadge key={k} label="Lee" value={lee} colorClass={getSeverityColor(lee, 'lee')} />;
+            if (k === 'mets') return <ScoreBadge key={k} label="METs" value={mets} colorClass={mets !== undefined && mets < 4 ? 'bg-clinical-red' : 'bg-clinical-navy'} />;
+            if (k === 'caprini') return <ScoreBadge key={k} label="Caprini" value={caprini} colorClass={getSeverityColor(caprini, 'caprini')} />;
+            if (k === 'stopbang') return <ScoreBadge key={k} label="STOP-BANG" value={stopbang || undefined} colorClass={stopbang >= 5 ? 'bg-clinical-red' : stopbang >= 3 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
+            if (k === 'ariscat') return <ScoreBadge key={k} label="ARISCAT" value={ariscat || undefined} colorClass={ariscat >= 45 ? 'bg-clinical-red' : ariscat >= 26 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
+            if (k === 'gupta') return <ScoreBadge key={k} label="Gupta" value={gupta ? `${gupta}%` : undefined} colorClass={getSeverityColor(gupta, 'gupta')} />;
+            if (k === 'cha2ds2vasc') return <ScoreBadge key={k} label="CHA₂DS₂" value={cha2ds2vasc || undefined} colorClass={cha2ds2vasc >= 2 ? 'bg-orange-500' : 'bg-clinical-navy'} />;
+            return null;
+          })}
           {cancerActivo && (
             <ScoreBadge label="Khorana" value={khorana} colorClass={khorana >= 3 ? 'bg-clinical-red' : khorana >= 1 ? 'bg-orange-500' : 'bg-clinical-navy'} />
           )}
-          <button
-            onClick={onOpenAccount}
-            className="shrink-0 px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold whitespace-nowrap"
-            title="Ver estado de cuenta"
-          >
-            {unlimited ? 'Ilimitado' : `${credits} VPO${credits === 1 ? '' : 's'}`}
-          </button>
         </div>
+      </div>
+
+      {/* Segunda línea: especialidad, saldo y las dos acciones de siempre */}
+      <div className="w-full max-w-6xl mx-auto px-4 pb-2 flex items-center gap-2">
+        <button
+          onClick={onOpenSpecialty}
+          className="shrink-0 px-2.5 py-1 rounded-full border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50"
+          title="Cambiar especialidad"
+        >
+          {specialty.emoji} {specialty.label}
+        </button>
+        <button
+          onClick={onOpenAccount}
+          className="shrink-0 px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold whitespace-nowrap"
+          title="Ver estado de cuenta"
+        >
+          {unlimited ? 'Ilimitado' : `${credits} VPO${credits === 1 ? '' : 's'}`}
+        </button>
+        <span className="flex-1" />
+        <button
+          onClick={onOpenHistory}
+          className="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:bg-slate-100"
+        >
+          <History size={14} /> Mis VPOs
+        </button>
+        <button
+          onClick={onNewVPO}
+          className="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-clinical-navy text-white hover:brightness-110 active:scale-[0.98]"
+        >
+          <Plus size={14} /> Nueva VPO
+        </button>
       </div>
     </header>
   );

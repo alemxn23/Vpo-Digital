@@ -377,4 +377,9 @@ export interface VPOData {
   free_vpos_used_today_live?: number;
   is_vip_live?: boolean;
   pro_live?: boolean; // plan Pro: PDF sin marca de VPO Digital, Drive automático e historial
+  especialidad_live?: import('./config/specialties').Especialidad; // perfil del médico (cuenta), no del paciente
+  // Anestesiología: vía aérea y náusea posoperatoria (Apfel)
+  mallampati?: '' | 'I' | 'II' | 'III' | 'IV';
+  apfel_nvpo_previa?: boolean; // NVPO previa o cinetosis
+  apfel_opioides?: boolean; // opioides posoperatorios previstos
 }

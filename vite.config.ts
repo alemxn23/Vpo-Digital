@@ -9,6 +9,10 @@ export default defineConfig({
     host: '0.0.0.0',
   },
   plugins: [react()],
+  define: {
+    // Identifica cada despliegue (Vercel da el commit); lo usa el service worker.
+    __BUILD_ID__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now())).slice(0, 12)),
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, '.'),

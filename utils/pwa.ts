@@ -18,11 +18,20 @@ export function registerServiceWorker(): void {
         regs
           .filter((r) => {
             const url = (r.active || r.waiting || r.installing)?.scriptURL || '';
-            return !url.endsWith('/sw.js');
+            return !new URL(url, location.href).pathname.endsWith('/sw.js');
           })
           .map((r) => r.unregister()),
       );
-      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      // Al llegar un despliegue nuevo, el service worker nuevo toma el control y
+      // la página se recarga una vez para mostrar la versión nueva.
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        window.location.reload();
+      });
+      const reg = await navigator.serviceWorker.register(`/sw.js?v=${encodeURIComponent(__BUILD_ID__)}`, { scope: '/' });
       // Busca versión nueva cada vez que la app vuelve a primer plano.
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') reg.update().catch(() => undefined);

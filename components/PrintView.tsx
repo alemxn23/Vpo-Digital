@@ -1,3 +1,4 @@
+import { getSpecialty } from '../config/specialties';
 import React from 'react';
 import { VPOData } from '../types';
 import { useVpoValues } from '../hooks/useVpoValues';
@@ -11,6 +12,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
     const userLogos = useUserLogos();
     // Plan Pro: ni logo ni leyenda de VPO Digital en el PDF.
     const isPro = data.pro_live === true;
+    const noteTitle = getSpecialty(data.especialidad_live).noteTitle;
     // Logos del médico (hasta 2); si no subió ninguno, va el logo de siempre (salvo plan Pro).
     const logoCellWidth = userLogos.length > 1 ? 190 : userLogos.length === 1 ? 110 : 90;
     const headerLogos = userLogos.length > 0 ? (
@@ -161,7 +163,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                             </td>
                             <td width="300" align="right" valign="top" style={{ borderBottom: '2px solid black', paddingBottom: '12px' }}>
                                 <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#1e40af', letterSpacing: '0.1em' }}>DIRECCIÓN DE PRESTACIONES MÉDICAS</div>
-                                <div style={{ fontSize: '14px', fontWeight: 900, textDecoration: 'underline', marginTop: '12px', color: 'black', letterSpacing: '0.02em' }}>VALORACIÓN PREOPERATORIA</div>
+                                <div style={{ fontSize: '14px', fontWeight: 900, textDecoration: 'underline', marginTop: '12px', color: 'black', letterSpacing: '0.02em' }}>{noteTitle}</div>
                             </td>
                         </tr>
                     </tbody>
@@ -514,7 +516,7 @@ const PrintView: React.FC<{ isPrintMode?: boolean }> = ({ isPrintMode }) => {
                             </td>
                             <td width="300" align="right" valign="top" style={{ borderBottom: '2px solid black', paddingBottom: '12px' }}>
                                 <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#1e40af', letterSpacing: '0.1em' }}>DIRECCIÓN DE PRESTACIONES MÉDICAS</div>
-                                <div style={{ fontSize: '14px', fontWeight: 900, textDecoration: 'underline', marginTop: '12px', color: 'black', letterSpacing: '0.02em' }}>VALORACIÓN PREOPERATORIA</div>
+                                <div style={{ fontSize: '14px', fontWeight: 900, textDecoration: 'underline', marginTop: '12px', color: 'black', letterSpacing: '0.02em' }}>{noteTitle}</div>
                                 <div style={{ fontSize: '9px', color: '#334155', marginTop: '4px' }}>Paciente: {data.nombre} | NSS: {data.nss}</div>
                             </td>
                         </tr>

@@ -1,15 +1,15 @@
 import React, { useEffect } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData, Gender } from '../types';
-import { Calendar, Siren, RotateCcw, Lock } from 'lucide-react';
+import { Calendar, Siren, Lock } from 'lucide-react';
 import { useVpoValues } from '../hooks/useVpoValues';
 
 interface PatientInfoProps {
   isLocked?: boolean;
-  onNewPatient?: () => void;
+
 }
 
-const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatient }) => {
+const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false }) => {
   const { register, setValue, reset } = useFormContext<VPOData>();
   const { watch } = useVpoValues();
 
@@ -50,36 +50,14 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
     }
   }, [isUrgencia, setValue]);
 
-  const handleReset = () => {
-    onNewPatient?.();
-  };
 
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between mb-2 px-1">
-        <div className="flex items-center gap-2">
-          {isLocked && (
-            <span className="flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-              <Lock size={10} /> SOLO LECTURA
-            </span>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={handleReset}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg shadow-sm text-xs font-bold text-slate-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 active:scale-95 transition-all"
-        >
-          <RotateCcw size={14} />
-          + Nuevo Paciente
-        </button>
-      </div>
-
       {isLocked && (
-        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs font-bold">
+        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm">
           <Lock size={16} className="shrink-0 text-amber-500" />
-          <span>VPO bloqueado para edición. Usa <b className="underline">+ Nuevo Paciente</b> para iniciar una nueva valoración.</span>
+          <span>Esta valoración ya está desbloqueada y no se edita. Usa <b>Nueva VPO</b> arriba para empezar otra.</span>
         </div>
       )}
 

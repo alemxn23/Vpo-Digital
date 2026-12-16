@@ -7,7 +7,9 @@
  * por aquí. Todo lo que no sea del propio sitio o de Google Fonts se deja pasar
  * sin tocar.
  */
-const VERSION = 'v1';
+// La versión viene en la URL del registro (/sw.js?v=<commit>): cada despliegue
+// instala un service worker nuevo que borra la copia vieja de la app.
+const VERSION = new URL(self.location.href).searchParams.get('v') || 'v1';
 const SHELL_CACHE = `vpo-shell-${VERSION}`;
 const ASSET_CACHE = `vpo-assets-${VERSION}`;
 const FONT_CACHE = `vpo-fonts-${VERSION}`;

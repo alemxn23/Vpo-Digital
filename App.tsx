@@ -24,6 +24,8 @@ import { redeemPendingGift, giftMessage, isUnlimited } from './features/promo/gi
 import { CompleteProfileModal } from './components/CompleteProfileModal';
 import { StickyHeader, Sidebar, BottomNav, DoctorProfile, StepHeader, StepFooter } from './components/layout/AppChrome';
 import { generateClinicalNote } from './features/vpo/generateClinicalNote';
+import { Especialidad, isEspecialidad } from './config/specialties';
+import { SpecialtyModal } from './components/SpecialtyModal';
 import { generateVpoPdf } from './features/pdf/generateVpoPdf';
 import { DEFAULT_GOOGLE_CLIENT_ID, base64ToBlob, getOrCreateFolder, uploadFileToDrive } from './features/drive/googleDrive';
 
@@ -65,6 +67,14 @@ const App: React.FC = () => {
   const [doctorProfile, setDoctorProfile] = useState<DoctorProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [showSpecialty, setShowSpecialty] = useState(false);
+
+  const saveSpecialty = async (esp: Especialidad) => {
+    setValue('especialidad_live', esp);
+    setShowSpecialty(false);
+    const { error } = await supabase.auth.updateUser({ data: { especialidad: esp } });
+    if (error) notify('No se pudo guardar tu especialidad; intenta de nuevo');
+  };
 
   const methods = useForm<VPOData>({
     defaultValues: {
@@ -121,6 +131,11 @@ const App: React.FC = () => {
         const user = authData?.user;
         if (user) {
           setIsAdmin(user.email === 'mcfidel98@gmail.com');
+
+          // Especialidad del médico (se guarda en los metadatos de su cuenta).
+          const esp = user.user_metadata?.especialidad;
+          if (isEspecialidad(esp)) setValue('especialidad_live', esp);
+          else setShowSpecialty(true);
 
           // Si entró con Google, el mismo permiso trae acceso a su Drive (drive.file).
           // Supabase sólo lo entrega justo después del inicio de sesión y dura ~1 h.
@@ -229,6 +244,7 @@ const App: React.FC = () => {
         // DONT INHERIT IDENTITIES FROM LOCALSTORAGE. THIS PREVENTS VIP/ADMIN BYPASS LEAKS
         delete parsed.is_vip_live;
         delete parsed.pro_live;
+        delete parsed.especialidad_live;
         delete parsed.paid_credits_live;
         delete parsed.free_vpos_used_today_live;
         delete parsed.elaboro;
@@ -501,6 +517,7 @@ const App: React.FC = () => {
       free_vpos_used_today_live: current.free_vpos_used_today_live,
       is_vip_live: current.is_vip_live,
       pro_live: current.pro_live,
+      especialidad_live: current.especialidad_live,
     } as VPOData);
     setIsUnlocked(false);
     setActiveStep(0);
@@ -530,24 +547,15 @@ const App: React.FC = () => {
     });
   };
 
-  const [showCompleteProfile, setShowCompleteProfile] = useState(false);
-  const [sessionData, setSessionData] = useState<any>(null);
+  // Mis VPOs: el historial vive en el Drive del médico (plan Pro).
+  const handleOpenHistory = () => {
+    if (methods.getValues('pro_live')) { setShowHistory(true); return; }
+    notify('Mis VPOs guarda tus valoraciones en tu Drive con el plan Pro');
+    openAccountModal();
+  };
 
-  return (
-    <AuthGuard>
-      <FormProvider {...methods}>
-        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-20 pb-bottom-nav lg:pb-0 lg:flex items-start">
-          <Sidebar activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />
-          <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-            <StickyHeader
-              onOpenAccount={openAccountModal}
-              onOpenProfile={() => setShowProfileModal(true)}
-              doctorProfile={doctorProfile}
-            />
-            <main className="pt-5 md:pt-8 pb-8 px-4 w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto flex-1">
-              <StepHeader activeStep={activeStep} />
-              <div className={activeStep === 0 ? 'block' : 'hidden'}>
-                <PatientInfo isLocked={isUnlocked} onNewPatient={() => {
+  // Nueva VPO: borra la captura y recarga, conservando médico, unidad y servicio.
+  const handleNewVPO = () => {
                   const pCredits = methods.getValues('paid_credits_live') ?? 0;
                   const fUsedUsed = methods.getValues('free_vpos_used_today_live') ?? 0;
                   const fRem = Math.max(0, 2 - fUsedUsed);
@@ -570,7 +578,29 @@ const App: React.FC = () => {
                     // Force a hard page reload to completely wipe React state and memory
                     window.location.reload();
                   }
-                }} />
+                };
+
+  const [showCompleteProfile, setShowCompleteProfile] = useState(false);
+  const [sessionData, setSessionData] = useState<any>(null);
+
+  return (
+    <AuthGuard>
+      <FormProvider {...methods}>
+        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-20 pb-bottom-nav lg:pb-0 lg:flex items-start">
+          <Sidebar activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />
+          <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+            <StickyHeader
+              onOpenAccount={openAccountModal}
+              onOpenProfile={() => setShowProfileModal(true)}
+              onNewVPO={handleNewVPO}
+              onOpenSpecialty={() => setShowSpecialty(true)}
+              onOpenHistory={handleOpenHistory}
+              doctorProfile={doctorProfile}
+            />
+            <main className="pt-5 md:pt-8 pb-8 px-4 w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto flex-1">
+              <StepHeader activeStep={activeStep} />
+              <div className={activeStep === 0 ? 'block' : 'hidden'}>
+                <PatientInfo isLocked={isUnlocked} />
               </div>
               <div className={activeStep === 1 ? 'block' : 'hidden'}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><RiskFactors /><LabsAndVitals /></div>
@@ -587,113 +617,62 @@ const App: React.FC = () => {
                     <Recommendations isUnlocked={isUnlocked} onRequestUnlock={handleUnlockVPO} />
                   </div>
                   <div className="space-y-6 order-first lg:order-none lg:sticky lg:top-24 self-start no-print">
-                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                      <div className="flex flex-col gap-4">
-                        {/* Unified Account Status + Unlock Panel */}
+                    <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                      <div className="flex flex-col gap-3">
+                        {/* Una sola acción principal: desbloquear, y luego descargar */}
                         {isUnlocked ? (
-                          /* ----- UNLOCKED STATE ----- */
-                          <div className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white p-4 rounded-2xl shadow-lg border border-green-400 flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center text-lg">✅</div>
-                              <div>
-                                <p className="font-semibold text-sm leading-none">VPO DESBLOQUEADO</p>
-                                <p className="text-xs opacity-80 font-bold mt-0.5">
-                                  {methods.watch('is_vip_live') ? 'Acceso VIP • Ilimitado' : `${methods.watch('paid_credits_live') ?? 0} crédito${(methods.watch('paid_credits_live') ?? 0) !== 1 ? 's' : ''} restante${(methods.watch('paid_credits_live') ?? 0) !== 1 ? 's' : ''}`}
-                                </p>
-                              </div>
-                            </div>
-                            <button onClick={openAccountModal} className="text-xs font-semibold bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-colors">
-                              Mi Cuenta
-                            </button>
-                          </div>
+                          <button
+                            onClick={handlePrintPDF}
+                            disabled={isCheckingCredits}
+                            className={`w-full bg-clinical-navy text-white py-4 rounded-2xl font-semibold text-base flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-[0.98] ${isCheckingCredits ? 'opacity-70 cursor-wait' : ''}`}>
+                            <Printer size={20} /> Descargar PDF
+                          </button>
                         ) : (
-                          /* ----- LOCKED STATE ----- */
-                          <>
-                            {/* Compact credits info row */}
-                            <button
-                              onClick={openAccountModal}
-                              className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50 hover:bg-blue-50 rounded-xl border border-slate-200 hover:border-clinical-navy transition-all group text-left"
-                            >
-                              <span className="text-xs font-semibold text-slate-500 group-hover:text-clinical-navy transition-colors">
-                                {methods.watch('is_vip_live') ? (
-                                  <span className="flex items-center gap-1.5"><span className="bg-clinical-navy text-white text-xs px-1.5 py-0.5 rounded-full">VIP</span> Acceso Ilimitado</span>
-                                ) : (
-                                  <>💳 {methods.watch('paid_credits_live') ?? 0} VPOs pagados · {(methods.watch('free_vpos_used_today_live') ?? 0) < 2 ? `${2 - (methods.watch('free_vpos_used_today_live') ?? 0)} FREE` : 'sin cortesía'}</>
-                                )}
-                              </span>
-                              <span className="text-xs text-clinical-navy font-semibold opacity-0 group-hover:opacity-100 transition-opacity">Ver cuenta →</span>
-                            </button>
-
-                            {/* Main unlock button */}
-                            <button
-                              onClick={handleUnlockVPO}
-                              disabled={isCheckingCredits}
-                              className={`w-full bg-clinical-navy text-white py-5 rounded-2xl font-semibold text-lg flex flex-col items-center justify-center gap-1 transition-all shadow-xl shadow-clinical-navy/20 ${isCheckingCredits ? 'opacity-70 cursor-wait' : 'hover:scale-[1.02] hover:brightness-110 active:scale-[0.98]'}`}>
-                              <div className="flex items-center gap-2">
-                                <ClipboardCheck size={24} />
-                                <span>DESBLOQUEAR VPO</span>
-                              </div>
-                              <span className="text-xs opacity-70 font-bold">
-                                {(methods.watch('free_vpos_used_today_live') ?? 0) < 2 ? 'Usar cortesía gratuita del día' : `Usar 1 crédito (${methods.watch('paid_credits_live') ?? 0} disponibles)`}
-                              </span>
-                            </button>
-                          </>
+                          <button
+                            onClick={handleUnlockVPO}
+                            disabled={isCheckingCredits}
+                            className={`w-full bg-clinical-navy text-white py-4 rounded-2xl font-semibold text-base flex flex-col items-center justify-center gap-0.5 transition-all ${isCheckingCredits ? 'opacity-70 cursor-wait' : 'hover:brightness-110 active:scale-[0.98]'}`}>
+                            <span className="flex items-center gap-2"><ClipboardCheck size={20} /> Desbloquear VPO</span>
+                            <span className="text-xs font-normal opacity-80">
+                              {methods.watch('is_vip_live') || methods.watch('pro_live')
+                                ? 'Incluida en tu plan'
+                                : (methods.watch('free_vpos_used_today_live') ?? 0) < 2 ? 'Usa tu VPO gratis de hoy' : `Usa 1 crédito (${methods.watch('paid_credits_live') ?? 0} disponibles)`}
+                            </span>
+                          </button>
                         )}
 
-                        <button
-                          onClick={handlePrintPDF}
-                          disabled={isCheckingCredits}
-                          className={`w-full ${isUnlocked ? 'bg-clinical-navy' : 'bg-slate-300'} text-white py-4 rounded-2xl font-semibold text-lg flex flex-col items-center justify-center gap-1 transition-all ${isUnlocked ? 'hover:scale-[1.02] hover:brightness-110' : 'cursor-not-allowed'} ${isCheckingCredits ? 'opacity-70 cursor-wait' : ''}`}>
-                          <div className="flex items-center gap-2">
-                            <Printer size={20} />
-                            <span>DESCARGAR PDF</span>
-                          </div>
-                        </button>
-
-                        <button
-                          onClick={handleCopyNote}
-                          className={`w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 border-2 transition-all ${isUnlocked ? 'border-green-600 text-green-700 hover:bg-green-50' : 'border-slate-200 text-slate-400 cursor-not-allowed'}`}>
-                          <Copy size={18} />
-                          <span>COPIAR NOTA MÉDICA</span>
-                        </button>
-
-                        <div className="grid grid-cols-2 gap-4">
+                        {/* Lo demás, en una sola fila discreta */}
+                        <div className="grid grid-cols-3 gap-2">
+                          <button
+                            onClick={handleCopyNote}
+                            className={`flex flex-col items-center gap-1 py-3 rounded-xl text-xs font-medium transition-colors ${isUnlocked ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400'}`}>
+                            <Copy size={18} /> Copiar nota
+                          </button>
                           <button
                             onClick={handleDriveUpload}
                             disabled={isUploading || isCheckingCredits}
-                            className={`flex flex-col items-center justify-center gap-2 p-4 rounded-xl border-2 transition-all group ${isUnlocked ? 'border-slate-100 hover:border-clinical-navy hover:bg-slate-50' : 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'} ${isUploading ? 'cursor-wait' : ''}`}
-                          >
-                            <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isUnlocked ? 'bg-slate-100 group-hover:bg-clinical-navy group-hover:text-white text-slate-600' : 'bg-slate-200 text-slate-400'}`}>
-                              {isUploading ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />}
-                            </div>
-                            <span className={`text-xs font-semibold ${isUnlocked ? 'text-slate-600 group-hover:text-clinical-navy' : 'text-slate-400'}`}>Drive</span>
+                            className={`flex flex-col items-center gap-1 py-3 rounded-xl text-xs font-medium transition-colors ${isUnlocked ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400'} ${isUploading ? 'cursor-wait' : ''}`}>
+                            {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />} Drive
                           </button>
-
                           <button
                             onClick={handleWhatsApp}
-                            className={`flex flex-col items-center justify-center gap-2 p-4 rounded-xl border-2 transition-all group ${isUnlocked ? 'border-slate-100 hover:border-[#25D366] hover:bg-green-50' : 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'}`}
-                          >
-                            <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isUnlocked ? 'bg-slate-100 group-hover:bg-[#25D366] group-hover:text-white text-slate-600' : 'bg-slate-200 text-slate-400'}`}>
-                              <MessageCircle size={20} />
-                            </div>
-                            <span className={`text-xs font-semibold ${isUnlocked ? 'text-slate-600 group-hover:text-[#25D366]' : 'text-slate-400'}`}>WhatsApp</span>
+                            className={`flex flex-col items-center gap-1 py-3 rounded-xl text-xs font-medium transition-colors ${isUnlocked ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400'}`}>
+                            <MessageCircle size={18} /> WhatsApp
                           </button>
                         </div>
-                        {methods.watch('pro_live') && (
-                          <button
-                            onClick={() => setShowHistory(true)}
-                            className="w-full py-3 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 border-2 border-slate-200 text-clinical-navy hover:bg-slate-50 transition-all">
-                            <span>HISTORIAL DE VALORACIONES</span>
-                          </button>
-                        )}
                         {driveFolderUrl && (
-                          <a href={driveFolderUrl} target="_blank" rel="noopener noreferrer" className="text-center text-xs font-bold text-clinical-navy hover:underline">
+                          <a href={driveFolderUrl} target="_blank" rel="noopener noreferrer" className="text-center text-xs font-medium text-clinical-navy hover:underline">
                             Abrir carpeta en Drive
                           </a>
                         )}
                       </div>
                     </div>
+                    <details className="bg-white rounded-2xl border border-slate-100">
+                      <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-slate-700">Tus logos en el PDF</summary>
+                      <div className="px-3 pb-3">
                     <LogoUploader />
+                      </div>
+                    </details>
                   </div>
                 </div>
                 <details className="mt-6 bg-slate-50 rounded-2xl border border-slate-200 no-print">
@@ -748,6 +727,14 @@ const App: React.FC = () => {
         }}>
           <PrintView isPrintMode={true} />
         </div>
+
+        {showSpecialty && (
+          <SpecialtyModal
+            current={methods.watch('especialidad_live')}
+            onSelect={saveSpecialty}
+            onClose={methods.getValues('especialidad_live') ? () => setShowSpecialty(false) : undefined}
+          />
+        )}
 
         {showHistory && (
           <Suspense fallback={null}>

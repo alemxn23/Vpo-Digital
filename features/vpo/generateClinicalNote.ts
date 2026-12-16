@@ -1,4 +1,5 @@
 import { VPOData } from '../../types';
+import { APFEL_RISK, getSpecialty } from '../../config/specialties';
 
 /** Resumen de texto que se copia al portapapeles ("Copiar nota"). */
 export const generateClinicalNote = (data: VPOData): string => {
@@ -14,7 +15,15 @@ export const generateClinicalNote = (data: VPOData): string => {
     + (data.bnp > 0 ? `, BNP: ${data.bnp}` : '')
     + (data.troponina > 0 ? `, Troponina hs: ${data.troponina} ng/L` : '');
 
-  return `VALORACIÓN PREOPERATORIA
+  const specialty = getSpecialty(data.especialidad_live);
+  // Anestesiología: vía aérea, apnea del sueño y náusea posoperatoria (Apfel)
+  let anestesia = '';
+  if (specialty.id === 'anestesiologia') {
+    const apfel = countApfel(data);
+    anestesia = `\nANESTESIA:\n• Mallampati: ${data.mallampati || '-'} | STOP-BANG: ${data.stopbang_total ?? '-'} (${data.stopbang_risk || '-'})\n• Apfel: ${apfel}/4 (riesgo NVPO ${APFEL_RISK[apfel]}%)\n`;
+  }
+
+  return `${specialty.noteTitle}
 Paciente: ${data.nombre || 'Desconocido'} (${data.edad} años)
 Dx: ${data.diagnosticoQuirurgico || 'Pendiente'}
 Cirugía: ${data.cirugiaProgramada} (${data.tipoCirugia})
@@ -34,8 +43,12 @@ ESCALAS DE RIESGO:
 • Caprini: ${data.caprini || '-'} pts | Gupta: ${data.gupta || 0}% | Duke: ${data.duke_resultado || '-'}
 ${data.arritmia_tipo === 'fa' || data.valvula_protesis ? `• CHA₂DS₂-VASc: ${data.cha2ds2vasc} | HAS-BLED: ${data.hasbled}` : ''}
 
-PLAN / RECOMENDACIONES:
+${anestesia}PLAN / RECOMENDACIONES:
 ${data.recomendacionesGenerales || 'Sin recomendaciones específicas.'}
 ${data.ayuno ? `Ayuno: ${data.ayuno}` : ''}
 `.trim();
 };
+
+/** Factores de Apfel: mujer, no fumador, NVPO previa o cinetosis, opioides posoperatorios. */
+export const countApfel = (data: Pick<VPOData, 'genero' | 'tabaquismo' | 'apfel_nvpo_previa' | 'apfel_opioides'>): number =>
+  [data.genero === 'Fem', !data.tabaquismo, !!data.apfel_nvpo_previa, !!data.apfel_opioides].filter(Boolean).length;
