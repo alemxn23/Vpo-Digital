@@ -5,7 +5,7 @@ create function auth.email() returns text language sql as $$ select nullif(curre
 create function auth.role() returns text language sql as $$ select nullif(current_setting('request.jwt.claim.role', true),'') $$;
 create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
 grant usage on schema auth to anon, authenticated, service_role;
-create table public.profiles(id uuid primary key references auth.users, plan_type text default 'free', free_vpos_used_today int default 0, paid_credits int default 0, last_vpo_date date, cedula_profesional text, full_name text, verified boolean default false, verification_status text default 'unverified', ine_url text, selfie_url text, role text default 'user');
+create table public.profiles(id uuid primary key references auth.users, plan_type text default 'free', free_vpos_used_today int default 0, paid_credits int default 0, last_vpo_date date, cedula_profesional text, full_name text, verified boolean default false, verification_status text default 'unverified', ine_url text, selfie_url text, role text default 'user', stripe_customer_id text, stripe_subscription_id text, subscription_status text);
 alter table public.profiles enable row level security;
 create policy upd on public.profiles for update using (auth.uid() = id);
 create policy sel on public.profiles for select using (auth.uid() = id);

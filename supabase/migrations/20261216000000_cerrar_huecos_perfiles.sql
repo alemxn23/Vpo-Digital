@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Cerrar huecos de seguridad en perfiles (revisión del 16 dic 2026)
--- NO aplicada en producción: requiere el sí del Dr. Alemán.
+-- Requiere 20260906010000_stripe_subscriptions (columnas stripe_*). Aplicada en producción el 16 dic 2026 con el sí del Dr. Alemán.
 --
 -- 1. Cualquier usuario con sesión podía cambiarse a sí mismo plan_type, paid_credits,
 --    role, verified y el contador gratis desde la consola del navegador
@@ -36,6 +36,9 @@ BEGIN
     NEW.role := 'user';
     NEW.verified := false;
     NEW.verification_status := 'unverified';
+    NEW.stripe_customer_id := NULL;
+    NEW.stripe_subscription_id := NULL;
+    NEW.subscription_status := NULL;
     RETURN NEW;
   END IF;
 
@@ -45,6 +48,9 @@ BEGIN
      OR NEW.last_vpo_date IS DISTINCT FROM OLD.last_vpo_date
      OR NEW.role IS DISTINCT FROM OLD.role
      OR NEW.verified IS DISTINCT FROM OLD.verified
+     OR NEW.stripe_customer_id IS DISTINCT FROM OLD.stripe_customer_id
+     OR NEW.stripe_subscription_id IS DISTINCT FROM OLD.stripe_subscription_id
+     OR NEW.subscription_status IS DISTINCT FROM OLD.subscription_status
      OR NEW.id IS DISTINCT FROM OLD.id THEN
     RAISE EXCEPTION 'No tienes permiso para cambiar esos campos del perfil';
   END IF;
