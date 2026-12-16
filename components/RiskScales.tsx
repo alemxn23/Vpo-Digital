@@ -848,7 +848,7 @@ const RiskScales: React.FC = () => {
 
         return (
             <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
-                <div className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl">
+                <div className="bg-white rounded-xl w-full max-w-lg max-h-[90dvh] flex flex-col shadow-2xl">
                     <div className="bg-clinical-navy p-4 flex justify-between items-center text-white shrink-0 rounded-t-xl">
                         <div>
                             <h3 className="font-bold flex items-center gap-2 text-lg"><Search size={20} /> {title}</h3>

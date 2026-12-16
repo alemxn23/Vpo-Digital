@@ -98,11 +98,11 @@ const RiskFactors: React.FC = () => {
                         <div className="flex gap-3">
                             <div className="flex-1">
                                 <label className="text-[10px] text-gray-400">Cigarros/día</label>
-                                <input type="number" {...register('cigarrosDia', { valueAsNumber: true })} className="w-full p-2 border rounded text-center font-bold" />
+                                <input type="number" inputMode="numeric" {...register('cigarrosDia', { valueAsNumber: true })} className="w-full p-2 border rounded text-center font-bold" />
                             </div>
                             <div className="flex-1">
                                 <label className="text-[10px] text-gray-400">Años fumando</label>
-                                <input type="number" {...register('aniosFumando', { valueAsNumber: true })} className="w-full p-2 border rounded text-center font-bold" />
+                                <input type="number" inputMode="numeric" {...register('aniosFumando', { valueAsNumber: true })} className="w-full p-2 border rounded text-center font-bold" />
                             </div>
                         </div>
                         <div className="mt-2 flex justify-between items-center">
@@ -341,6 +341,7 @@ const RiskFactors: React.FC = () => {
                                 <div className="flex items-center gap-3">
                                     <input
                                         type="number"
+                                        inputMode="numeric"
                                         {...register('eco_fevi', { valueAsNumber: true })}
                                         className="w-20 p-2 border border-blue-200 rounded text-center font-bold text-blue-900 focus:ring-2 focus:ring-blue-400 outline-none"
                                         placeholder="60"

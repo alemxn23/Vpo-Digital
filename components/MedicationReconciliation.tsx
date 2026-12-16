@@ -535,6 +535,7 @@ const MedicationReconciliation: React.FC = () => {
                                     <label className="text-xs font-bold text-gray-500 uppercase">Dosis Habitual (mg)</label>
                                     <input
                                         type="number"
+                                        inputMode="decimal"
                                         className="w-full border rounded p-2 text-lg font-bold"
                                         placeholder="0"
                                         autoFocus
@@ -757,11 +758,11 @@ const MedicationReconciliation: React.FC = () => {
                                 <div className="flex flex-col gap-1 w-full">
                                     <div className="flex items-center justify-between">
                                         <span className="font-bold text-slate-800 text-base">{med.name} {med.isChronic && <span className="ml-1 text-[10px] bg-indigo-100 text-indigo-800 px-1 py-0.5 rounded border border-indigo-200">Crónico</span>}</span>
-                                        <button onClick={() => removeMed(med.id)} className="text-gray-300 hover:text-red-500"><X size={16} /></button>
+                                        <button onClick={() => removeMed(med.id)} aria-label="Quitar medicamento" className="-m-2 p-2 text-gray-300 hover:text-red-500"><X size={18} /></button>
                                     </div>
                                     <div className="flex items-center gap-2 mt-1">
                                         <div className="flex items-center gap-1 bg-gray-50 border rounded px-1">
-                                            <input type="number" placeholder="Dosis" value={med.dose || ''} onChange={(e) => updateDose(med.id, e.target.value)} className="w-12 bg-transparent text-xs p-1 outline-none text-right font-bold" />
+                                            <input type="number" inputMode="decimal" placeholder="Dosis" value={med.dose || ''} onChange={(e) => updateDose(med.id, e.target.value)} className="w-16 bg-transparent text-xs p-1 outline-none text-right font-bold" />
                                             <span className="text-[10px] text-gray-500 mr-1">mg</span>
                                         </div>
                                         <div className="flex items-center bg-gray-100 rounded px-2 py-0.5">
@@ -816,7 +817,7 @@ const MedicationReconciliation: React.FC = () => {
             {/* CUSTOM MED MODAL */}
             {showCustomMedModal && (
                 <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">
-                    <div className="bg-white rounded-xl w-full max-w-md shadow-2xl overflow-hidden">
+                    <div className="bg-white rounded-xl w-full max-w-md shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
                         <div className="bg-clinical-navy p-4 text-white flex justify-between items-center">
                             <h3 className="font-bold flex items-center gap-2"><Pill size={18} /> Agregar Medicamento Personalizado</h3>
                             <button onClick={() => setShowCustomMedModal(false)}><X size={20} /></button>
@@ -850,6 +851,7 @@ const MedicationReconciliation: React.FC = () => {
                                     <label className="text-xs font-bold text-gray-500 uppercase">Días Previos (Suspensión)</label>
                                     <input
                                         type="number"
+                                        inputMode="numeric"
                                         className="w-full border rounded p-2 text-sm"
                                         value={customMedData.daysPrior}
                                         onChange={(e) => setCustomMedData({ ...customMedData, daysPrior: parseInt(e.target.value) || 0 })}

@@ -313,7 +313,7 @@ const Gabinete: React.FC = () => {
                         </div>
                         <div>
                             <label className="text-[10px] font-bold text-gray-400 uppercase">Frecuencia (lpm)</label>
-                            <input type="number" {...register('ecg_frecuencia', { valueAsNumber: true })} className="w-full mt-1 p-2 border rounded-lg text-sm font-bold text-center" />
+                            <input type="number" inputMode="numeric" {...register('ecg_frecuencia', { valueAsNumber: true })} className="w-full mt-1 p-2 border rounded-lg text-sm font-bold text-center" />
                         </div>
                     </div>
 
