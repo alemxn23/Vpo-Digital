@@ -1,4 +1,4 @@
-# VPO Digital v2 — STATUS
+# VPO Digital v2 — STATE
 
 Archivo vivo. Se actualiza al terminar cada bloque de trabajo: qué se hizo, decisiones y siguientes pasos exactos.
 Última actualización: 2026-12-16 02:10 UTC (15 dic, 8:10 PM CDMX).
@@ -53,6 +53,10 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
   - Gabinete entra en "Más laboratorios y gabinete".
   - Escalas: resumen automático en Listo, con "Ajustar escalas" plegable.
   - Paso 1 incluye NSS o número de ficha y cama (campos `nss` y `cama`). Hecho el 16 dic: la etiqueta dice "No. de ficha / NSS / trabajo social" y ambos salen en la nota copiada y en el PDF.
+
+## Documentación (16 dic)
+- `CLAUDE.md` es el índice. `docs/ARCHITECTURE.md` (código), `docs/PRODUCT_BIBLE.md` (marketing), `docs/STATE.md` (este archivo, antes STATUS.md).
+- Agentes: `.claude/skills/dev-code/SKILL.md` y `.claude/skills/mkt-campaigns/SKILL.md`.
 
 ## Interior en 5 pasos (hecho el 16 dic, sin cambiar cálculos)
 - Paso 1 Paciente: nombre, ficha/NSS/trabajo social, cama, edad/peso/talla, sexo, cirugía, electiva/urgente. Diagnóstico, fechas, servicio y hospital en "+ Más datos". La edad se puede escribir si no hay fecha de nacimiento.
