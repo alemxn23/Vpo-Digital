@@ -39,3 +39,8 @@ enable_anonymous_sign_ins = false
 enable_manual_linking = false
 
 [functions]
+
+# Stripe no manda el JWT de Supabase: con verify_jwt = true el gateway rechaza
+# cada aviso de pago con 401 antes de llegar al código. La firma de Stripe es la verificación.
+[functions.stripe-webhook]
+verify_jwt = false
