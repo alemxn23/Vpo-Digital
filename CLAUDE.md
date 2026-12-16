@@ -12,6 +12,7 @@ Vite 6 · React 19 · TypeScript · react-hook-form · Tailwind · Supabase (aut
 | Código, bugs, base de datos, escalas | `docs/ARCHITECTURE.md` y `.claude/skills/dev-code/SKILL.md` |
 | Marketing, textos, campañas, precios para comunicar | `docs/PRODUCT_BIBLE.md` y `.claude/skills/mkt-campaigns/SKILL.md` |
 | Saber qué está hecho y qué sigue | `docs/STATE.md` |
+| Lanzar o deshacer el lanzamiento | `docs/LAUNCH.md` |
 
 ## Reglas
 - Trabaja en `feat/vpo-v2`. Nunca push a `main`, nunca merge, nunca deploy a producción.

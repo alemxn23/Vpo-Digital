@@ -1,7 +1,7 @@
 # VPO Digital v2 — STATE
 
 Archivo vivo. Se actualiza al terminar cada bloque de trabajo: qué se hizo, decisiones y siguientes pasos exactos.
-Última actualización: 2026-12-16 12:55 UTC (16 dic, 6:55 AM CDMX).
+Última actualización: 2026-12-16 18:25 UTC (16 dic, 12:25 PM CDMX).
 
 ## Qué es
 App de valoración preoperatoria (vpo.mx) de Novolution Labs. Responsable clínico: Dr. Luis Fidel Alemán Moreno.
@@ -95,10 +95,15 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - Nota, PDF, resumen del paso 5, encabezado y escalas muestran las dos; la alerta y la lectura usan el VA.
 - Puente con heparina (`PharmacologyEngine.isHighThromboticRisk` y aviso de `MedicationReconciliation`) ahora usa VA con el mismo umbral (≥6 y >5). Efecto: en mujeres hace falta un VASc 1 punto mayor para indicar puente. Pendiente su revisión clínica.
 
+## Preparación del lanzamiento (16 dic)
+- Él revisó la vista previa. Puente con CHA₂DS₂-VA ≥ 6 se queda (él: "Utiliza el que sea mejor").
+- `docs/LAUNCH.md`: estado de producción (leído sin cambiar nada), qué bloquea, orden y cómo deshacer.
+- `supabase/rollback/consume_vpo_credit_2_al_dia.sql`: copia exacta de la función actual de producción.
+
 ## Siguientes pasos exactos
-1. Revisar en la vista previa (necesita que él inicie sesión) y ajustar lo que no se vea como la maqueta.
+1. Hecho: él revisó la vista previa.
 2. Revisión clínica de la ruta cardiovascular (umbrales, mapeo sitio→riesgo ESC, criterios de eco y estrés) y del umbral de puente con CHA₂DS₂-VA.
-3. Antes de lanzar: RFC y razón social en privacidad y términos.
+3. Antes de lanzar: ver `docs/LAUNCH.md` (qué bloquea, orden y cómo deshacer).
 4. Al lanzar, con su sí: aplicar la migración de 3 VPOs gratis al mes, redeploy de Edge Functions (catálogo nuevo y cambio de plan), eventos de suscripción en Stripe, URLs de privacidad y términos en Google y publicar OAuth, portal de clientes de Stripe con cambio Mensual/Pro.
 5. Después de que la v2 esté en vivo: correo con enlace de regalo al Dr. Eraña (ya redactado).
 
