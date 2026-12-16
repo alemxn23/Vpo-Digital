@@ -288,9 +288,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onShowAuth }) => {
                         <span className="text-slate-500 text-xs font-medium">© {new Date().getFullYear()} VPO Digital · Todos los derechos reservados</span>
                     </div>
                     {/* Center: Support link */}
-                    <a href="mailto:mcfidel98@gmail.com" className="text-slate-500 hover:text-teal-400 text-sm font-medium transition-colors">
-                        Soporte
-                    </a>
+                    <div className="flex items-center gap-4 text-sm font-medium">
+                        <a href="mailto:mcfidel98@gmail.com" className="text-slate-500 hover:text-teal-400 transition-colors">Soporte</a>
+                        <a href="/privacidad" className="text-slate-500 hover:text-teal-400 transition-colors">Privacidad</a>
+                        <a href="/terminos" className="text-slate-500 hover:text-teal-400 transition-colors">Términos</a>
+                    </div>
                     {/* Right: empresa desarrolladora */}
                     <a
                         href="https://novolutionlabs.com"
