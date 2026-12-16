@@ -20,10 +20,10 @@ const ScoreBadge = ({ label, value, colorClass = "bg-clinical-navy", subValue }:
 
   return (
     <div className={`flex flex-col items-center justify-center px-1.5 py-0.5 rounded-md ${colorClass} text-white min-w-[54px] md:min-w-[60px] shadow-sm transform hover:scale-105 hover:brightness-110 transition-all cursor-default select-none border border-white/20 whitespace-nowrap`}>
-      <span className="text-[6.5px] md:text-[7.5px] font-black opacity-80 uppercase tracking-tighter leading-none mb-0.5">{label}</span>
+      <span className="text-[8px] md:text-[7.5px] font-black opacity-80 uppercase tracking-tighter leading-none mb-0.5">{label}</span>
       <div className="flex items-baseline gap-0.5">
-        <span className="text-[11px] md:text-[12px] font-black leading-none">{value}</span>
-        {subValue && <span className="text-[6.5px] md:text-[7.5px] font-bold opacity-75 leading-none">{subValue}</span>}
+        <span className="text-[13px] md:text-[12px] font-black leading-none">{value}</span>
+        {subValue && <span className="text-[8px] md:text-[7.5px] font-bold opacity-75 leading-none">{subValue}</span>}
       </div>
     </div>
   );
@@ -173,7 +173,7 @@ export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, 
           return (
             <button
               key={item.label}
-              onClick={() => setStep(item.step)}
+              onClick={() => { setStep(item.step); window.scrollTo({ top: 0 }); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200 group
                 ${isActive
                   ? 'bg-clinical-navy text-white shadow-md shadow-clinical-navy/20'
@@ -240,11 +240,12 @@ export const BottomNav = ({ activeStep, setStep, isAdmin }: { activeStep: number
           return (
             <button
               key={item.label}
-              onClick={() => setStep(item.step)}
-              className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${isActive ? 'text-clinical-navy' : 'text-gray-400 hover:text-gray-600'}`}
+              onClick={() => { setStep(item.step); window.scrollTo({ top: 0 }); }}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center flex-1 min-w-0 h-full space-y-1 transition-colors active:bg-slate-100 ${isActive ? 'text-clinical-navy' : 'text-gray-400 hover:text-gray-600'}`}
             >
               <item.icon size={isActive ? 24 : 20} strokeWidth={isActive ? 2.5 : 2} />
-              <span className={`text-[10px] font-medium ${isActive ? 'font-bold' : ''}`}>{item.label}</span>
+              <span className={`text-[11px] font-medium truncate max-w-full ${isActive ? 'font-bold' : ''}`}>{item.label}</span>
             </button>
           )
         })}

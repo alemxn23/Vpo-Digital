@@ -61,12 +61,13 @@ const StepperInput = ({
         <button
           type="button"
           onClick={() => adjust(-step)}
-          className={`w-10 h-10 flex items-center justify-center rounded-lg touch-manipulation active:scale-95 transition-all ${isHigh ? 'bg-red-100 text-red-700' : isLow ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}
+          className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-lg touch-manipulation active:scale-95 transition-all ${isHigh ? 'bg-red-100 text-red-700' : isLow ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}
         >
           <Minus size={18} />
         </button>
         <input
           type="number"
+          inputMode={step < 1 ? 'decimal' : 'numeric'}
           step={step}
           {...register(name, { valueAsNumber: true })}
           className={`w-full text-center font-black text-xl p-1 bg-transparent border-b outline-none ${isHigh ? 'text-red-600 border-red-200' : isLow ? 'text-blue-600 border-blue-200' : 'text-slate-800 border-transparent'}`}
@@ -74,7 +75,7 @@ const StepperInput = ({
         <button
           type="button"
           onClick={() => adjust(step)}
-          className={`w-10 h-10 flex items-center justify-center rounded-lg touch-manipulation active:scale-95 transition-all ${isHigh ? 'bg-red-100 text-red-700' : isLow ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}
+          className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-lg touch-manipulation active:scale-95 transition-all ${isHigh ? 'bg-red-100 text-red-700' : isLow ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}
         >
           <Plus size={18} />
         </button>

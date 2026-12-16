@@ -3,7 +3,18 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- App instalable (PWA) -->
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="application-name" content="VPO Digital" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="VPO Digital" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
   <title>VPO Digital — Valoración Preoperatoria | vpo.mx</title>
   <meta name="description"
     content="Plataforma digital de Valoración Preoperatoria para médicos internistas y anestesiólogos. Escalas de riesgo automatizadas, PDF institucional y nota médica en segundos." />
@@ -24,12 +35,6 @@
 
 <body class="bg-clinical-bg text-slate-800">
   <div id="root"></div>
-  <script>
-    // Limpia service workers que quedaron registrados por versiones viejas de la app.
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
-    }
-  </script>
   <script type="module" src="/index.tsx"></script>
 </body>
 

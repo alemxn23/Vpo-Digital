@@ -196,11 +196,11 @@ const PatientInfo: React.FC<PatientInfoProps> = ({ isLocked = false, onNewPatien
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="text-[10px] text-blue-600 uppercase font-bold">Peso (kg)</label>
-                <input type="number" step="0.1" {...register('peso', { valueAsNumber: true })} className="w-full mt-1 p-2 border border-blue-200 rounded bg-white text-center font-bold" />
+                <input type="number" inputMode="decimal" step="0.1" {...register('peso', { valueAsNumber: true })} className="w-full mt-1 p-2 border border-blue-200 rounded bg-white text-center font-bold" />
               </div>
               <div>
                 <label className="text-[10px] text-blue-600 uppercase font-bold">Talla (m)</label>
-                <input type="number" step="0.01" {...register('talla', { valueAsNumber: true })} className="w-full mt-1 p-2 border border-blue-200 rounded bg-white text-center font-bold" />
+                <input type="number" inputMode="decimal" step="0.01" {...register('talla', { valueAsNumber: true })} className="w-full mt-1 p-2 border border-blue-200 rounded bg-white text-center font-bold" />
               </div>
               <div>
                 <label className="text-[10px] text-blue-600 uppercase font-bold">IMC</label>

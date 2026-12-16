@@ -536,7 +536,7 @@ const App: React.FC = () => {
   return (
     <AuthGuard>
       <FormProvider {...methods}>
-        <div className="min-h-screen bg-clinical-bg font-sans pb-20 lg:pb-0 lg:flex items-start">
+        <div className="min-h-screen bg-clinical-bg font-sans pb-20 pb-bottom-nav lg:pb-0 lg:flex items-start">
           <Sidebar activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />
           <div className="flex-1 min-w-0 flex flex-col min-h-screen">
             <StickyHeader
@@ -733,7 +733,7 @@ const App: React.FC = () => {
             </main>
           </div>
         </div>
-        {toast && <div role="status" className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full z-50 text-sm font-bold shadow-lg">{toast}</div>}
+        {toast && <div role="status" className="fixed bottom-24 mb-[env(safe-area-inset-bottom)] left-1/2 -translate-x-1/2 max-w-[90vw] text-center bg-gray-900 text-white px-6 py-3 rounded-full z-50 text-sm font-bold shadow-lg">{toast}</div>}
         <BottomNav activeStep={activeStep} setStep={setActiveStep} isAdmin={isAdmin} />
 
         {/* Hidden Container for high-res PDF generation - THIS IS THE ONLY ONE WITH IDs print-page-1/2 */}
