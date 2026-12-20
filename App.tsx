@@ -18,23 +18,23 @@ import AnesthesiaCard from './components/AnesthesiaCard';
 import CardioCard from './components/CardioCard';
 import RiskScales from './components/RiskScales';
 import Recommendations from './components/Recommendations';
-import PrintView from './components/PrintView';
 import Gabinete from './components/Gabinete';
-import LogoUploader from './components/LogoUploader';
 import { supabase } from './utils/supabase';
 import { AuthGuard } from './components/AuthGuard';
 import { redeemPendingGift, giftMessage, isUnlimited } from './features/promo/giftLink';
-import { CompleteProfileModal } from './components/CompleteProfileModal';
-import { StickyHeader, Sidebar, DoctorProfile, StepHeader, StepFooter, RiskSummary } from './components/layout/AppChrome';
+import { StickyHeader, Sidebar, DoctorProfile, StepHeader, StepFooter, RiskSummary, cerrarSesion } from './components/layout/AppChrome';
 import { generateClinicalNote } from './features/vpo/generateClinicalNote';
 import { Especialidad, isEspecialidad } from './config/specialties';
 import { SpecialtyModal } from './components/SpecialtyModal';
-import { generateVpoPdf } from './features/pdf/generateVpoPdf';
+import { buildVpoPdf } from './features/pdf/buildVpoPdf';
+import { getUserLogos } from './features/branding/userLogos';
+import { recordHistory } from './features/history/localHistory';
 import { DEFAULT_GOOGLE_CLIENT_ID, base64ToBlob, getOrCreateFolder, uploadFileToDrive } from './features/drive/googleDrive';
 
 // Pantallas que no todos abren: se descargan sólo cuando se muestran.
 const PaywallModal = lazy(() => import('./components/PaywallModal'));
 const HistoryModal = lazy(() => import('./components/HistoryModal'));
+const ProfileModal = lazy(() => import('./components/ProfileModal'));
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
 const DoctorProfileModal = lazy(() => import('./components/DoctorProfileModal').then(m => ({ default: m.DoctorProfileModal })));
 
@@ -70,6 +70,8 @@ const App: React.FC = () => {
   const [doctorProfile, setDoctorProfile] = useState<DoctorProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [showMyProfile, setShowMyProfile] = useState(false);
+  const [mustCompleteProfile, setMustCompleteProfile] = useState(false);
   const [showSpecialty, setShowSpecialty] = useState(false);
 
   const saveSpecialty = async (esp: Especialidad) => {
@@ -134,7 +136,6 @@ const App: React.FC = () => {
         const { data: authData } = await supabase.auth.getUser();
         const user = authData?.user;
         if (user) {
-          setIsAdmin(user.email === 'mcfidel98@gmail.com');
 
           // Especialidad del médico (se guarda en los metadatos de su cuenta).
           const esp = user.user_metadata?.especialidad;
@@ -155,7 +156,7 @@ const App: React.FC = () => {
 
           const { data: profile, error: profileFetchErr } = await supabase
             .from('profiles')
-            .select('paid_credits, free_vpos_used_today, plan_type, unlimited_until, plan_pro, full_name, cedula_profesional, verification_status, verified, last_vpo_date')
+            .select('paid_credits, free_vpos_used_today, plan_type, unlimited_until, plan_pro, full_name, cedula_profesional, verification_status, verified, last_vpo_date, role')
             .eq('id', user.id)
             .maybeSingle();
 
@@ -188,6 +189,8 @@ const App: React.FC = () => {
               if (finalFullName && !methods.getValues('elaboro')) {
                 setValue('elaboro', finalFullName);
               }
+              setMustCompleteProfile(true);
+              setShowMyProfile(true);
             }
           } else if (profile) {
             // Auto-sync Google name if empty on existing but unnamed profile
@@ -207,6 +210,13 @@ const App: React.FC = () => {
             setValue('free_vpos_used_today_live', freeUsed);
             setValue('is_vip_live', isUnlimited(profile));
             setValue('pro_live', profile.plan_pro === true);
+            // El panel de admin depende del rol que guarda el servidor (antes: el correo, en el navegador).
+            setIsAdmin(profile.role === 'admin');
+            // Sin nombre o cédula, la firma del PDF sale vacía: se piden una vez al entrar.
+            if (!finalFullName || !profile.cedula_profesional) {
+              setMustCompleteProfile(true);
+              setShowMyProfile(true);
+            }
             // Set doctor profile state
             setDoctorProfile({
               full_name: finalFullName,
@@ -346,6 +356,36 @@ const App: React.FC = () => {
     }
   };
 
+  // PDF escrito como texto a partir de la captura (ya no es foto de la pantalla).
+  const makePdf = () => buildVpoPdf(methods.getValues(), getUserLogos());
+
+  // Ver el PDF sin descargarlo (antes: vista previa encogida al 40% e ilegible en el cel).
+  const handleViewPDF = async () => {
+    if (!isUnlocked) {
+      await handleUnlockVPO();
+      return;
+    }
+    try {
+      const doc = await makePdf();
+      const url = doc.output('bloburl') as unknown as string;
+      const w = window.open(url, '_blank');
+      if (!w) notify('Tu navegador bloqueó la ventana. Usa Descargar PDF.');
+    } catch (e) {
+      console.error(e);
+      notify('No se pudo generar el PDF. Intenta de nuevo.');
+    }
+  };
+
+  // Plan ilimitado o Pro: el paso Listo llega desbloqueado (consume_vpo_credit no descuenta nada en esos planes).
+  const isVipLive = methods.watch('is_vip_live');
+  const isProLive = methods.watch('pro_live');
+  useEffect(() => {
+    if (activeStep === 5 && !isUnlocked && !isCheckingCredits && (isVipLive === true || isProLive === true)) {
+      void handleUnlockVPO();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeStep, isVipLive, isProLive, isUnlocked]);
+
   const handlePrintPDF = async () => {
     if (!isUnlocked) {
       await handleUnlockVPO();
@@ -353,7 +393,8 @@ const App: React.FC = () => {
     }
 
     try {
-      const doc = await generateVpoPdf();
+      const doc = await makePdf();
+      recordHistory(methods.getValues());
       void autoSaveToDrive();
       const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
       if (isMobile) {
@@ -433,7 +474,7 @@ const App: React.FC = () => {
   // Con el plan Pro también guarda los datos para el historial.
   const uploadToDrive = async (accessToken: string, silent = false) => {
     const folderId = await getOrCreateFolder(accessToken);
-    const doc = await generateVpoPdf();
+    const doc = await makePdf();
     const dateStr = new Date().toISOString().split('T')[0];
     const paciente = methods.getValues().nombre || 'Paciente';
     const safeName = paciente.replace(/[^a-zA-Z0-9]/g, '_');
@@ -552,9 +593,8 @@ const App: React.FC = () => {
 
   // Mis VPOs: el historial vive en el Drive del médico (plan Pro).
   const handleOpenHistory = () => {
-    if (methods.getValues('pro_live')) { setShowHistory(true); return; }
-    notify('Mis VPOs guarda tus valoraciones en tu Drive con el plan Pro');
-    openAccountModal();
+    setMustCompleteProfile(false);
+    setShowMyProfile(true);
   };
 
   // Nueva VPO: borra la captura y recarga, conservando médico, unidad y servicio.
@@ -583,8 +623,6 @@ const App: React.FC = () => {
                   }
                 };
 
-  const [showCompleteProfile, setShowCompleteProfile] = useState(false);
-  const [sessionData, setSessionData] = useState<any>(null);
 
   return (
     <AuthGuard>
@@ -594,7 +632,7 @@ const App: React.FC = () => {
           <div className="flex-1 min-w-0 flex flex-col min-h-screen">
             <StickyHeader
               onOpenAccount={openAccountModal}
-              onOpenProfile={() => setShowProfileModal(true)}
+              onOpenProfile={handleOpenHistory}
               onNewVPO={handleNewVPO}
               onOpenSpecialty={() => setShowSpecialty(true)}
               onOpenHistory={handleOpenHistory}
@@ -673,6 +711,11 @@ const App: React.FC = () => {
                             <MessageCircle size={18} /> WhatsApp
                           </button>
                         </div>
+                        <button
+                          onClick={handleViewPDF}
+                          className={`text-center text-sm font-medium ${isUnlocked ? 'text-clinical-navy hover:underline' : 'text-slate-400'}`}>
+                          Ver PDF antes de descargar
+                        </button>
                         {driveFolderUrl && (
                           <a href={driveFolderUrl} target="_blank" rel="noopener noreferrer" className="text-center text-xs font-medium text-clinical-navy hover:underline">
                             Abrir carpeta en Drive
@@ -680,45 +723,9 @@ const App: React.FC = () => {
                         )}
                       </div>
                     </div>
-                    <details className="bg-white rounded-2xl border border-slate-100">
-                      <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-slate-700">Tus logos en el PDF</summary>
-                      <div className="px-3 pb-3">
-                    <LogoUploader />
-                      </div>
-                    </details>
+
                   </div>
                 </div>
-                <details className="mt-6 bg-slate-50 rounded-2xl border border-slate-200 no-print">
-                  <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-clinical-navy">Ver vista previa del PDF</summary>
-                  <div className="px-3 pb-3">
-                  {/* Preview Section: blurred until unlocked */}
-                  <div className="relative bg-white p-4 rounded-xl border w-full h-[600px] sm:h-[850px] overflow-auto scrollbar-thin scrollbar-thumb-slate-200 group">
-                    {/* Lock overlay - only shown when NOT unlocked */}
-                    {!isUnlocked && (
-                      <>
-                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center pointer-events-none">
-                          <div className="bg-white/90 backdrop-blur-sm px-8 py-5 rounded-2xl border border-slate-100 shadow-2xl flex flex-col items-center gap-2">
-                            <ClipboardCheck size={32} className="text-clinical-navy" />
-                            <span className="text-clinical-navy font-semibold text-lg">DESBLOQUEA PARA PREVISUALIZAR</span>
-                            <span className="text-xs text-slate-500 font-bold text-center">Presiona "Desbloquear VPO" para ver<br />y exportar el reporte</span>
-                          </div>
-                        </div>
-                        {/* Watermark Pattern Layer */}
-                        <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03] select-none flex flex-wrap gap-20 justify-center items-center overflow-hidden rotate-[-25deg]">
-                          {Array(15).fill(0).map((_, i) => (
-                            <span key={i} className="text-5xl font-semibold text-clinical-navy whitespace-nowrap">VPO DIGITAL • VISTA PRELIMINAR • </span>
-                          ))}
-                        </div>
-                      </>
-                    )}
-
-                    <div className={`transform scale-[0.4] sm:scale-[0.6] lg:scale-[0.85] xl:scale-[0.95] origin-top transition-all duration-700 ${!isUnlocked ? 'blur-[5px] select-none pointer-events-none' : 'blur-0'}`} style={{ minHeight: '100%' }}>
-                      <PrintView />
-                    </div>
-                  </div>
-
-                  </div>
-                </details>
               </div>
               <StepFooter activeStep={activeStep} setStep={setActiveStep} />
               {isAdmin && (
@@ -729,16 +736,7 @@ const App: React.FC = () => {
         </div>
         {toast && <div role="status" className="fixed bottom-24 mb-[env(safe-area-inset-bottom)] left-1/2 -translate-x-1/2 max-w-[90vw] text-center bg-gray-900 text-white px-6 py-3 rounded-full z-50 text-sm font-bold shadow-lg">{toast}</div>}
 
-        {/* Hidden Container for high-res PDF generation - THIS IS THE ONLY ONE WITH IDs print-page-1/2 */}
-        <div id="print-content" style={{
-          position: 'fixed',
-          left: '-10000px',
-          top: '0',
-          width: '794px',
-          zIndex: -1000
-        }}>
-          <PrintView isPrintMode={true} />
-        </div>
+
 
         {showSpecialty && (
           <SpecialtyModal
@@ -773,22 +771,24 @@ const App: React.FC = () => {
           </Suspense>
         )}
 
-        {showCompleteProfile && sessionData?.user && (
-          <CompleteProfileModal
-            session={sessionData}
-            defaultName={doctorProfile?.full_name || sessionData.user.user_metadata?.full_name}
-            onComplete={(newName, newCedula) => {
-              setDoctorProfile(prev => prev ? { ...prev, full_name: newName, cedula_profesional: newCedula } : {
-                full_name: newName,
-                cedula_profesional: newCedula,
-                verification_status: 'unverified',
-                verified: false
-              });
-              setValue('elaboro', newName);
-              setValue('matricula', newCedula);
-              setShowCompleteProfile(false);
-            }}
-          />
+        {showMyProfile && (
+          <Suspense fallback={null}>
+            <ProfileModal
+              profile={doctorProfile}
+              mustComplete={mustCompleteProfile}
+              onClose={() => { setShowMyProfile(false); setMustCompleteProfile(false); }}
+              onSaved={(newName, newCedula) => {
+                setDoctorProfile(prev => prev ? { ...prev, full_name: newName, cedula_profesional: newCedula } : {
+                  full_name: newName, cedula_profesional: newCedula, verification_status: 'unverified', verified: false,
+                });
+              }}
+              onOpenVerification={() => { setShowMyProfile(false); setShowProfileModal(true); }}
+              onOpenAccount={() => { setShowMyProfile(false); openAccountModal(); }}
+              onOpenSpecialty={() => setShowSpecialty(true)}
+              onOpenDriveHistory={() => { setShowMyProfile(false); setShowHistory(true); }}
+              onLogout={() => { void cerrarSesion(); }}
+            />
+          </Suspense>
         )}
       </FormProvider>
     </AuthGuard>

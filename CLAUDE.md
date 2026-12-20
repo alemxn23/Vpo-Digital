@@ -15,7 +15,7 @@ Vite 6 · React 19 · TypeScript · react-hook-form · Tailwind · Supabase (aut
 | Lanzar o deshacer el lanzamiento | `docs/LAUNCH.md` |
 
 ## Reglas
-- Trabaja en `feat/vpo-v2`. Nunca push a `main`, nunca merge, nunca deploy a producción.
+- Trabaja en la rama del bloque actual (`feat/vpo-v3` desde el 20 dic). Nunca push a `main`, nunca merge, nunca deploy a producción.
 - Nada en producción (Supabase, Stripe, Cloudflare, Google, secretos, datos) sin el sí del Dr. Alemán.
 - Cambios de lógica clínica: márcalos para su revisión. La app se escribe desde medicina interna.
 - Sin secretos en el repo ni en la documentación.

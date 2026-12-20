@@ -1,16 +1,16 @@
 # VPO Digital v2 — STATE
 
 Archivo vivo. Se actualiza al terminar cada bloque de trabajo: qué se hizo, decisiones y siguientes pasos exactos.
-Última actualización: 2026-12-16 18:25 UTC (16 dic, 12:25 PM CDMX).
+Última actualización: 2026-12-20 (bloque v3).
 
 ## Qué es
 App de valoración preoperatoria (vpo.mx) de Novolution Labs. Responsable clínico: Dr. Luis Fidel Alemán Moreno.
 La app se escribe desde la perspectiva de medicina interna; los perfiles de especialidad cambian qué se ve primero, no el motor de cálculo.
 
 ## Dónde está
-- Repo: `alemxn23/Vpo-Digital` (privado). Rama de trabajo: `feat/vpo-v2`. PR de borrador: #2.
-- Producción (vpo.mx) sale de `main`. La v2 NO está en producción.
-- Vista previa de la rama: https://vpo-digital-git-feat-vpo-v2-alemans-projects-dc891323.vercel.app
+- Repo: `alemxn23/Vpo-Digital` (privado). Rama de trabajo: `feat/vpo-v3` (desde `main`, 20 dic).
+- Producción (vpo.mx) sale de `main`, que ya tiene la v2 (PR #2 unido). Migración de 3 gratis al mes aplicada.
+- Vista previa de la rama: https://vpo-digital-git-feat-vpo-v3-alemans-projects-dc891323.vercel.app
 - Supabase: proyecto de producción (el mismo que usa la vista previa). Stripe: cuenta VPO DIGITAL en modo live.
 
 ## Reglas de trabajo
@@ -117,3 +117,24 @@ Vite 6, React 19, TypeScript, react-hook-form, Tailwind, Supabase (auth + tablas
 - Dominio "toy" en el inicio de sesión de Google: requiere marca verificada o dominio propio de Supabase (de pago).
 - RFC y tipo de sociedad: agregar a privacidad y términos cuando él los confirme.
 - Exportación anonimizada para investigación: solo propuesta (sin nombre ni NSS, edades por rango, fechas desplazadas, LFPDPPP y comité de ética).
+
+
+## Bloque v3 (20 dic, pedido del Dr. Alemán: bugs, PDF, perfil, guías)
+Historias de usuario y bugs priorizados en el Claude Doc "VPO Digital: historias de usuario y bugs".
+- Fármacos una sola vez: `medicationPlan()` en la conciliación; `plan_pre` ya no los copia (antes salían dos veces en plan, nota y PDF).
+- Plan siempre generado: se quitó la casilla "Aplicar metas institucionales" (sin ella no había plan) y la franja de metas; una línea "Metas" en el plan del equipo.
+- Labs y signos fuera de rango con acción (`labFindings()`), en el pre. La pantalla y el PDF ya no tienen avisos distintos.
+- Con plan ilimitado o Pro, Listo se desbloquea solo.
+- Mi perfil (`ProfileModal`): se pide nombre y cédula si faltan (antes `CompleteProfileModal` nunca se abría y salía "Dr. Médico · Céd. —"). Historial local de VPOs. Cerrar sesión también en el cel.
+- Encabezado: "N gratis · M créditos" en vez de solo créditos pagados. Estado de cuenta dice "este mes".
+- Panel de admin por `role` del perfil, no por correo.
+- PDF nuevo escrito como texto (`pdfContent.ts` + `buildVpoPdf.ts`); se quitaron `PrintView`, `generateVpoPdf` y la vista previa encogida; botón "Ver PDF antes de descargar".
+- Instrucciones de fármacos en oraciones (`enOraciones`), sin la acción repetida.
+- CAMBIOS CLÍNICOS para su revisión: umbral de transfusión AABB 2023 (7; 8 con enfermedad CV previa u ortopedia; 7.5 cardiaca); TA ≥ 180/110 en electiva: valorar diferir (ACC/AHA 2024, ESC 2022); avisos de K, Na, Hb, plaquetas, INR, glucosa, SatO2, FC y ECG con su acción.
+- Migración `20261220000000_cedula_verificada_fija.sql` lista y NO aplicada: impide cambiar la cédula ya verificada (hoy se puede y conserva la palomita).
+
+### Siguientes pasos exactos (v3)
+1. Él revisa la vista previa de `feat/vpo-v3` en el cel (requiere entrar con su cuenta).
+2. Revisión clínica de los cambios marcados arriba y de la meta de glucosa (ADA pide 100-180; no se cambió).
+3. Con su sí: unir `feat/vpo-v3` a `main` (vpo.mx) y aplicar la migración de cédula verificada.
+4. Propuesta sin hacer: historial en Supabase (tabla nueva + aviso de privacidad).

@@ -13,6 +13,7 @@ import {
   History
 } from 'lucide-react';
 import { getSpecialty, APFEL_RISK } from '../../config/specialties';
+import { FREE_VPOS_PER_MONTH } from '../../config/pricing';
 import { countApfel } from '../../features/vpo/generateClinicalNote';
 import { cardioPathway, CONDUCTA_LABEL } from '../../features/vpo/cardioPathway';
 import { VPOData } from '../../types';
@@ -94,13 +95,14 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
   const specialty = getSpecialty(watch('especialidad_live'));
 
   // Use profile data if available, fall back to form value
-  const doctorName = doctorProfile?.full_name || watch('elaboro') || 'Dr. Médico';
-  const cedulaDisplay = doctorProfile?.cedula_profesional || '—';
+  const doctorName = doctorProfile?.full_name || watch('elaboro') || 'Completa tu perfil';
+  const cedulaDisplay = doctorProfile?.cedula_profesional || '';
   const isVerified = doctorProfile?.verified || doctorProfile?.verification_status === 'approved';
   // Initials for avatar
   const initials = doctorName.split(' ').filter(Boolean).slice(0, 2).map((w: string) => w[0]).join('').toUpperCase() || 'DR';
 
   const credits = (watch('paid_credits_live') as number) ?? 0;
+  const freeLeft = Math.max(0, FREE_VPOS_PER_MONTH - ((watch('free_vpos_used_today_live') as number) ?? 0));
   const unlimited = watch('is_vip_live') === true || watch('pro_live') === true;
 
   return (
@@ -109,7 +111,7 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
         <button
           onClick={onOpenProfile}
           className="flex items-center gap-2 shrink-0 min-w-0 max-w-[45%] rounded-full pr-2 hover:bg-slate-50 transition-colors"
-          title="Ver perfil médico"
+          title="Mi perfil"
         >
           <span className="w-8 h-8 shrink-0 bg-clinical-navy/10 rounded-full flex items-center justify-center text-clinical-navy font-semibold text-xs">{initials}</span>
           <span className="flex flex-col min-w-0 text-left">
@@ -117,7 +119,7 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
               {doctorName}
               {isVerified && <span className="ml-1 text-emerald-500" title="Médico verificado" aria-label="verificado">✓</span>}
             </span>
-            <span className="text-xs text-slate-500 truncate leading-tight">Céd. {cedulaDisplay}</span>
+            <span className={`text-xs truncate leading-tight ${cedulaDisplay ? 'text-slate-500' : 'text-amber-600'}`}>{cedulaDisplay ? `Céd. ${cedulaDisplay}` : 'Falta tu cédula'}</span>
           </span>
         </button>
 
@@ -159,14 +161,14 @@ export const StickyHeader = ({ onOpenAccount, onOpenProfile, onNewVPO, onOpenSpe
           className="shrink-0 px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold whitespace-nowrap"
           title="Ver estado de cuenta"
         >
-          {unlimited ? 'Ilimitado' : `${credits} VPO${credits === 1 ? '' : 's'}`}
+          {unlimited ? 'Ilimitado' : `${freeLeft} gratis · ${credits} crédito${credits === 1 ? '' : 's'}`}
         </button>
         <span className="flex-1" />
         <button
           onClick={onOpenHistory}
           className="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:bg-slate-100"
         >
-          <History size={14} /> Mis VPOs
+          <History size={14} /> Mi perfil
         </button>
         <button
           onClick={onNewVPO}
@@ -300,24 +302,21 @@ export const StepFooter = ({ activeStep, setStep }: { activeStep: number, setSte
   );
 };
 
+/** Cierra sesión y borra todo lo guardado en el navegador (captura, historial, identidad). */
+export const cerrarSesion = async () => {
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith('vpo_')) keysToRemove.push(key);
+  }
+  keysToRemove.forEach((k) => localStorage.removeItem(k));
+  if (supabase) await supabase.auth.signOut();
+  window.location.reload();
+};
+
 export const Sidebar = ({ activeStep, setStep, isAdmin }: { activeStep: number, setStep: (s: number) => void, isAdmin: boolean }) => {
 
-  const handleLogout = async () => {
-    if (supabase) {
-      // CLEAR ALL CACHED DATA TO PREVENT IDENTITY LEAKS
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('vpo_')) {
-          keysToRemove.push(key);
-        }
-      }
-      keysToRemove.forEach(k => localStorage.removeItem(k));
-
-      await supabase.auth.signOut();
-      window.location.reload();
-    }
-  };
+  const handleLogout = cerrarSesion;
 
   const navItems = [
     { icon: User, label: "Paciente", step: 0 },

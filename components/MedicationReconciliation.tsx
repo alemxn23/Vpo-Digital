@@ -1,3 +1,4 @@
+import { enOraciones } from '../features/vpo/planText';
 import React, { useState, useEffect } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { VPOData, SelectedMed } from '../types';
@@ -525,7 +526,7 @@ const MedicationReconciliation: React.FC = () => {
                             <div className={`p-4 rounded-lg border ${activeModalMed.rec.alertLevel === 'red' ? 'bg-red-50 border-red-200 text-red-900' : 'bg-blue-50 border-blue-200 text-blue-900'}`}>
                                 <h4 className="font-bold text-sm mb-2">Recomendación del Motor (Basada en Evidencia)</h4>
                                 <p className="text-sm font-medium leading-relaxed">
-                                    {activeModalMed.rec.instructions}
+                                    {enOraciones(activeModalMed.rec.instructions)}
                                 </p>
                                 {activeModalMed.rec.rationale && (
                                     <p className="text-xs mt-2 opacity-80 italic">Razonamiento: {activeModalMed.rec.rationale}</p>
@@ -783,7 +784,7 @@ const MedicationReconciliation: React.FC = () => {
                                         <span className="hidden group-open:inline text-clinical-navy">Ocultar detalle</span>
                                     </summary>
                                     <div className="mt-1.5 space-y-1.5">
-                                        {med.instructions && <p className="text-xs text-slate-600 leading-snug">{med.instructions}</p>}
+                                        {med.instructions && <p className="text-xs text-slate-600 leading-snug">{enOraciones(med.instructions)}</p>}
                                         {med.fdaWarning && (
                                             <div className="p-2 bg-red-50 border border-red-100 rounded-lg text-xs text-red-800 flex items-start gap-2">
                                                 <AlertTriangle size={12} className="shrink-0 mt-0.5" />

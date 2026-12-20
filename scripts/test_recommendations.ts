@@ -1,4 +1,5 @@
-import { generateRecommendations } from '../utils/RecommendationEngine';
+import { generateRecommendations, medicationPlan, labFindings } from '../utils/RecommendationEngine';
+const medsText = (d: VPOData) => medicationPlan(d).map(l => `[${l.name.toUpperCase()}] ${l.text}`).join('\n');
 import { getMedicationRecommendation, formatStopWindow } from '../custom_services/PharmacologyEngine';
 import { MEDICATIONS_DB } from '../data/medications';
 import { VPOData, Gender, SelectedMed } from '../types';
@@ -144,10 +145,11 @@ dataAPartial.selectedMeds = [
 const resultA = generateRecommendations(dataAPartial);
 console.log(resultA);
 assertNoBrokenText('plan_pre (A)', resultA.plan_pre);
-assertTrue(/MITAD de la dosis/.test(resultA.plan_pre) && /24h antes/.test(resultA.plan_pre), 'Enoxaparina terapéutica: última dosis 24h antes a mitad de dosis');
-assertTrue(/1 mg\/kg c\/24h|heparina no fraccionada/.test(resultA.plan_pre), 'Enoxaparina con TFG 28: indica ajuste de dosis / HNF por acumulación (no sólo alargar intervalo)');
-assertTrue(!/1\.5 días/.test(resultA.plan_pre), 'Enoxaparina no produce "1.5 días"');
-assertTrue(/Suspender 24h antes.*Acidosis Láctica/i.test(resultA.plan_pre), 'Metformina indica riesgo de acidosis láctica');
+assertNoBrokenText('medicamentos (A)', medsText(dataAPartial));
+assertTrue(/MITAD de la dosis/.test(medsText(dataAPartial)) && /24h antes/.test(medsText(dataAPartial)), 'Enoxaparina terapéutica: última dosis 24h antes a mitad de dosis');
+assertTrue(/1 mg\/kg c\/24h|heparina no fraccionada/.test(medsText(dataAPartial)), 'Enoxaparina con TFG 28: indica ajuste de dosis / HNF por acumulación (no sólo alargar intervalo)');
+assertTrue(!/1\.5 días/.test(medsText(dataAPartial)), 'Enoxaparina no produce "1.5 días"');
+assertTrue(/Suspender 24h antes.*Acidosis Láctica/i.test(medsText(dataAPartial)), 'Metformina indica riesgo de acidosis láctica');
 
 console.log("\n================================================");
 console.log("ESCENARIO A2: Enoxaparina con función renal normal");
@@ -155,7 +157,7 @@ const dataA2: VPOData = { ...defaultData(), tfg: 90 } as VPOData;
 dataA2.selectedMeds = [addRealMed('Enoxaparina', dataA2)];
 const resultA2 = generateRecommendations(dataA2);
 assertNoBrokenText('plan_pre (A2)', resultA2.plan_pre);
-assertTrue(resultA2.plan_pre.includes('24h antes') && !/1 mg\/kg c\/24h/.test(resultA2.plan_pre), 'Enoxaparina con TFG normal usa 24h sin nota renal');
+assertTrue(medsText(dataA2).includes('24h antes') && !/1 mg\/kg c\/24h/.test(medsText(dataA2)), 'Enoxaparina con TFG normal usa 24h sin nota renal');
 
 console.log("\n================================================");
 console.log("ESCENARIO B: Crítico Coronario");
@@ -182,7 +184,7 @@ dataB.selectedMeds = [
 const resultB = generateRecommendations(dataB);
 console.log(resultB);
 assertNoBrokenText('plan_pre (B)', resultB.plan_pre);
-assertTrue(/mantener terapia antiagregante dual/i.test(resultB.plan_pre) && !/Suspender fármaco/.test(resultB.plan_pre), 'Stent DES < 12 meses en urgencia mantiene DAPT (no suspende antiagregantes)');
+assertTrue(/mantener terapia antiagregante dual/i.test(medsText(dataB)) && medicationPlan(dataB).every(l => l.action !== 'stop'), 'Stent DES < 12 meses en urgencia mantiene DAPT (no suspende antiagregantes)');
 
 console.log("\n================================================");
 console.log("ESCENARIO C: Sencillo Ambulatorio");
@@ -308,4 +310,24 @@ if (failures > 0) {
     process.exit(1);
 } else {
     console.log('\nTodas las verificaciones pasaron.');
+}
+
+
+console.log("\n================================================");
+console.log("ESCENARIO V3: cada fármaco una sola vez y laboratorios con acción");
+const dataV: VPOData = { ...defaultData(), k: 5.9, hb: 8.5, plaquetas: 40000, taSistolica: 185, taDiastolica: 100 } as VPOData;
+dataV.selectedMeds = [addRealMed('Metformina', dataV)];
+const resultV = generateRecommendations(dataV);
+assertTrue(!/METFORMINA/i.test(resultV.plan_pre), 'El fármaco ya no se repite en pre-quirúrgico (solo en la conciliación)');
+assertTrue(medicationPlan(dataV).length === 1, 'La conciliación tiene una línea por fármaco');
+assertTrue(/K\+ 5\.9/.test(resultV.plan_pre) && /Plaquetas 40 mil/.test(resultV.plan_pre), 'Laboratorios fuera de rango salen en pre con su acción');
+assertTrue(/diferir la cirugía electiva/.test(resultV.plan_pre), 'TA 185/100 en electiva: valorar diferir');
+assertTrue(/Hb menor de 7 g\/dL/.test(resultV.plan_trans), 'Sin enfermedad CV: umbral de transfusión 7 g/dL (AABB 2023)');
+const resultV2 = generateRecommendations({ ...defaultData(), icc: true } as VPOData);
+assertTrue(/Hb menor de 8 g\/dL/.test(resultV2.plan_trans), 'Con enfermedad CV: umbral 8 g/dL (AABB 2023)');
+assertTrue(labFindings({ ...defaultData(), k: 4.2, hb: 13 } as VPOData).length === 0, 'Laboratorios normales no generan avisos');
+
+if (failures > 0) {
+    console.error(`\n${failures} FALLO(S) en el escenario V3`);
+    process.exitCode = 1;
 }

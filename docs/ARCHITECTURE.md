@@ -14,7 +14,7 @@ Es una sola página (SPA) sin router.
 | 2 Antecedentes | 1 | `RiskFactors` (chips; `MetsQuestion`) |
 | 3 Signos y laboratorios | 2 | `LabsAndVitals` + `Gabinete` plegado |
 | 4 Medicamentos | 3 | `MedicationReconciliation` |
-| 5 Listo | 5 | `RiskSummary`, `RiskScales` plegado, `Recommendations`, acciones (PDF, nota, Drive, WhatsApp), `PrintView` |
+| 5 Listo | 5 | `RiskSummary`, `RiskScales` plegado, `Recommendations`, acciones (PDF, ver PDF, nota, Drive, WhatsApp) |
 | Admin | 8 | `AdminPanel` (solo `role = 'admin'`) |
 
 Los pasos están en `STEPS` de `components/layout/AppChrome.tsx` (encabezado, botón fijo, barra lateral). Todos los pasos quedan montados aunque estén ocultos o plegados, así sus cálculos corren siempre.
@@ -29,7 +29,10 @@ Los pasos están en `STEPS` de `components/layout/AppChrome.tsx` (encabezado, bo
 - `features/vpo/cardioPathway.ts`: ruta cardiovascular ESC 2022 / AHA-ACC 2024 (qué estudios pedir). Pendiente de revisión clínica.
 - `utils/RecommendationEngine.ts` + `custom_services/PharmacologyEngine.ts`: plan pre, trans y posoperatorio y conducta por fármaco (suspender, ajustar, continuar).
 - `features/vpo/planText.ts`: única fuente del texto del plan para pantalla, nota y PDF.
-- `features/vpo/generateClinicalNote.ts`: nota que se copia. `components/PrintView.tsx` + `features/pdf/generateVpoPdf.ts`: PDF.
+- `features/vpo/generateClinicalNote.ts`: nota que se copia.
+- PDF: `features/pdf/pdfContent.ts` arma el contenido (probado) y `features/pdf/buildVpoPdf.ts` lo escribe como texto con jsPDF (carta, sin html2canvas). Solo lo positivo y lo capturado; pie "Generado con VPO Digital" solo sin Pro.
+- `utils/RecommendationEngine.ts`: `labFindings()` (labs y signos fuera de rango con acción, van en pre) y `medicationPlan()` (una línea por fármaco; respeta la conducta que el médico cambió a mano). Los fármacos ya no se copian en `plan_pre`.
+- `components/ProfileModal.tsx` (Mi perfil): nombre, cédula (bloqueada si está verificada), unidad, servicio, especialidad, verificación, cuenta, Mis VPOs (`features/history/localHistory.ts`, solo resumen, en el dispositivo, se borra al cerrar sesión), logos y cerrar sesión. Se abre solo si faltan nombre o cédula.
 - `RiskFactors.tsx`: índice tabáquico (cigarros/día × años / 20).
 - METs rápidos: Sí sube un piso = 4, No = 2, No sé = automático.
 - Medicamentos: `data/genericosMx.ts`, `data/marcasMx.ts`, `data/medications.ts`, `data/ema_medications.ts`, búsqueda en `utils/medSearch.ts`.

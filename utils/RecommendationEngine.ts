@@ -55,8 +55,13 @@ export const generateRecommendations = (data: VPOData): {
 
     }
 
-    if (data.hta_control === 'descontrolada' || (data.taSistolica && data.taSistolica > 160)) {
-        rules.addPre("Hipertensión descontrolada: Optimizar control de tensión arterial previo al evento. Meta tensional < 140/90 mmHg.");
+    // ACC/AHA 2024 y ESC 2022: con TA ≥ 180/110 valorar diferir la cirugía electiva. CAMBIO CLÍNICO: revisar.
+    const sys = data.taSistolica || 0;
+    const dia = data.taDiastolica || 0;
+    if (!data.esUrgencia && (sys >= 180 || dia >= 110)) {
+        rules.addPre(`TA ${sys}/${dia} mmHg (180/110 o más): valorar diferir la cirugía electiva hasta controlarla; meta menor de 140/90 mmHg.`);
+    } else if (data.hta_control === 'descontrolada' || sys > 160) {
+        rules.addPre("Hipertensión descontrolada: optimizar el control antes de la cirugía. Meta menor de 140/90 mmHg.");
     }
 
     if (data.arritmias) {
@@ -65,56 +70,20 @@ export const generateRecommendations = (data: VPOData): {
     }
 
     // ============================================================================
-    // 4. MANEJO FARMACOLOGICO (Vía PharmacologyEngine)
+    // 3b. LABORATORIOS FUERA DE RANGO: solo lo anormal, con una acción concreta
     // ============================================================================
-    if (data.selectedMeds && data.selectedMeds.length > 0) {
-        data.selectedMeds.forEach((med: SelectedMed) => {
-            const medRec = getMedicationRecommendation(med, data);
-            
-            // Translate the action and instructions to formal medical tone
-            let text = "";
-            let actionText = "";
+    labFindings(data).forEach((t) => rules.addPre(t));
 
-            if (medRec.action === 'stop') {
-                const hours = typeof medRec.hoursPrior === 'number' ? medRec.hoursPrior : medRec.daysPrior * 24;
-                actionText = hours <= 0
-                    ? 'Omitir la dosis el día del procedimiento'
-                    : `Suspender fármaco ${hours} horas previas al procedimiento`;
-            } else if (medRec.action === 'continue') {
-                actionText = `Mantener tratamiento ininterrumpido`;
-            } else {
-                actionText = `Ajustar dosificación`;
-            }
-
-            // Extract numeric values from generic instructions like "SUSPENDER 72h Antes" if present, but use the structured data better
-            // Translate old alert strings to formal medical tone
-            let formalizedRationale = medRec.rationale
-                .replace(/Ojo con/i, 'Vigilar')
-                .replace(/Riesgo/i, 'Riesgo');
-
-            let formalizedInstruction = medRec.instructions
-                .replace(/DÍAS/i, 'días')
-                .replace(/DÍA/i, 'día')
-                .replace(/HORAS/i, 'horas')
-                .replace(/SUSPENDER/ig, 'Suspender')
-                .replace(/MANTENER/ig, 'Mantener')
-                .replace(/CONTINUAR/ig, 'Continuar')
-                .replace(/ALERTA/ig, 'Precaución clínica')
-                .replace(/NO REQUIERE PUENTE/ig, 'No requiere terapia puente')
-                .replace(/REQUIERE PUENTE/ig, 'Requiere terapia puente');
-
-            const instr = formalizedInstruction.trim().replace(/\.+$/, '');
-            const isDefaultRationale = /^Protocolo estándar\.?$/i.test(formalizedRationale.trim());
-            const rationale = formalizedRationale.trim().replace(/\.+$/, '');
-            text = `[${med.name.toUpperCase()}] ${actionText}. Indicación específica: ${instr}.${isDefaultRationale ? '' : ` Justificación: ${rationale}.`}`;
-            
-            rules.addPre(text);
-
-            if (med.isSteroid && med.isChronic) {
-                rules.addTrans(`[${med.name.toUpperCase()}] Uso crónico de corticoide: administrar dosis de estrés con hidrocortisona intravenosa según la pauta indicada en el plan preoperatorio.`);
-            }
-        });
-    }
+    // ============================================================================
+    // 4. MANEJO FARMACOLOGICO
+    // ============================================================================
+    // La conducta por fármaco vive en `medicationPlan()` (conciliación). Antes se
+    // copiaba aquí también y cada fármaco salía dos veces en el plan, la nota y el PDF.
+    (data.selectedMeds || []).forEach((med: SelectedMed) => {
+        if (med.isSteroid && med.isChronic) {
+            rules.addTrans(`[${med.name.toUpperCase()}] Uso crónico de corticoide: administrar dosis de estrés con hidrocortisona intravenosa según la pauta de la conciliación de medicamentos.`);
+        }
+    });
 
     if (data.diabetes && data.usaInsulina) {
         rules.addPre("Uso de Insulina: Ajustar dosis basal a administrar la noche previa (75-80% de dosis habitual). Suspender bolos preprandiales matutinos el día de la cirugía.");
@@ -192,6 +161,15 @@ export const generateRecommendations = (data: VPOData): {
     // 6. PROFILAXIS ANTIMICROBIANA Y OTROS POST
     // ============================================================================
     const penicillinAllergy = data.alergicos && (data.alergicosDetalle || '').toLowerCase().includes('penicilina');
+    // Metas perioperatorias en una sola línea (antes: casilla "Aplicar metas" y franja aparte).
+    // Transfusión: AABB 2023 (JAMA 2023;330:1892): Hb < 7 g/dL; < 8 con enfermedad cardiovascular
+    // previa u ortopedia; < 7.5 en cirugía cardiaca. CAMBIO CLÍNICO: revisar.
+    const cvPrevia = data.icc || data.cardiopatiaIsquemica || data.cardio_stent || data.evc || data.valvulopatia;
+    const ortopedia = ['orthopedic', 'spine'].includes(data.gupta_surgical_site);
+    const umbralHb = data.gupta_surgical_site === 'cardiac' ? '7.5' : (cvPrevia || ortopedia) ? '8' : '7';
+    const metaGlu = data.diabetes ? 'glucosa 140-180 mg/dL' : 'glucosa menor de 180 mg/dL';
+    rules.addTrans(`Metas: PAM dentro del 20% de la basal (65 mmHg o más), ${metaGlu}, transfundir solo con Hb menor de ${umbralHb} g/dL si está estable, uresis de 0.5 ml/kg/h o más.`);
+
     if (penicillinAllergy) {
         rules.addTrans("Alergia a penicilina: evitar betalactámicos en la profilaxis antimicrobiana (alternativas habituales: clindamicina ± gentamicina, o vancomicina según protocolo).");
     } else {
@@ -211,3 +189,66 @@ export const generateRecommendations = (data: VPOData): {
         plan_post: formatBulletPoints(rules.post),
     };
 };
+
+
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/**
+ * Laboratorios y signos fuera de rango, cada uno con su acción. Una sola fuente para
+ * el plan, la nota y el PDF (antes había avisos en la pantalla y otros distintos en el PDF).
+ */
+export const labFindings = (data: VPOData): string[] => {
+    const out: string[] = [];
+    const k = data.k || 0;
+    const na = data.na || 0;
+    const hb = data.hb || 0;
+    const plaq = data.plaquetas || 0;
+    const inr = data.inr || 0;
+    const glu = data.glucosaCentral || data.glucosaCapilar || 0;
+    const sat = data.sato2 || 0;
+    const fc = data.fc || 0;
+    const takesAnticoag = (data.selectedMeds || []).some((m) => m?.isAnticoagulant);
+
+    if (k > 0 && k < 3.5) out.push(`K+ ${fmt(k)} mEq/L: reponer potasio antes de la cirugía${k < 3 ? ' (riesgo de arritmia)' : ''}.`);
+    if (k > 5.5) out.push(`K+ ${fmt(k)} mEq/L: corregir hipercalemia y tomar ECG antes de la cirugía.`);
+    if (na > 0 && (na < 130 || na > 150)) out.push(`Na+ ${fmt(na)} mEq/L: corregir de forma gradual antes de cirugía electiva.`);
+    if (hb > 0 && hb < 10) out.push(`Hb ${fmt(hb)} g/dL: estudiar y tratar la anemia antes de cirugía electiva (hierro si hay ferropenia); reservar hemoderivados.`);
+    // Plaquetas: el campo se captura en unidades (p. ej. 150000) o en miles (150).
+    const plaqMiles = plaq > 1000 ? plaq / 1000 : plaq;
+    if (plaqMiles > 0 && plaqMiles < 50) out.push(`Plaquetas ${fmt(plaqMiles)} mil: riesgo alto de sangrado; valorar transfusión para llegar a 50 mil o más en cirugía mayor.`);
+    else if (plaqMiles > 0 && plaqMiles < 100) out.push(`Plaquetas ${fmt(plaqMiles)} mil: vigilar sangrado; evitar bloqueo neuroaxial si son menos de 80 mil.`);
+    if (inr >= 1.5 && !takesAnticoag) out.push(`INR ${fmt(inr)} sin anticoagulante: buscar la causa (hepatopatía, vitamina K) antes de la cirugía.`);
+    if (glu > 180) out.push(`Glucosa ${fmt(glu)} mg/dL: controlar antes de la cirugía; meta perioperatoria 140-180 mg/dL.`);
+    if (sat > 0 && sat < 90) out.push(`SatO2 ${fmt(sat)}%: estudiar la causa y optimizar la función respiratoria antes de cirugía electiva.`);
+    if (fc > 100) out.push(`FC ${fmt(fc)} lpm: investigar la causa de la taquicardia antes de la cirugía.`);
+    if (data.ecg_bloqueo === '3er_Grado') out.push('Bloqueo AV completo en el ECG: valoración por cardiología para marcapasos antes de cirugía electiva.');
+    if (data.ecg_bloqueo === 'Mobitz_II') out.push('Bloqueo Mobitz II en el ECG: valoración por cardiología (marcapasos temporal).');
+    if (data.ecg_isquemia) out.push('Datos de isquemia en el ECG: valoración por cardiología antes de cirugía electiva.');
+    return out;
+};
+
+export type MedPlanLine = { name: string; action: 'stop' | 'adjust' | 'continue'; text: string; overridden: boolean };
+
+/**
+ * Conciliación de medicamentos: una línea por fármaco. La conducta se recalcula con los
+ * datos actuales del paciente (TFG, stent, cirugía), salvo que el médico la haya cambiado
+ * a mano en el paso de medicamentos: entonces se respeta su elección y su indicación.
+ */
+export const medicationPlan = (data: VPOData): MedPlanLine[] =>
+    (data.selectedMeds || []).map((med: SelectedMed) => {
+        const rec = getMedicationRecommendation(med, data);
+        const stored = (med.action || rec.action) as MedPlanLine['action'];
+        const overridden = !!med.action && med.action !== rec.action;
+        if (overridden) {
+            return { name: med.name, action: stored, text: (med.instructions || '').trim(), overridden };
+        }
+        const instr = (rec.instructions || '').trim().replace(/\.+$/, '');
+        const rationale = (rec.rationale || '').trim().replace(/\.+$/, '');
+        const showRationale = rationale && !/^Protocolo estándar$/i.test(rationale);
+        return {
+            name: med.name,
+            action: rec.action as MedPlanLine['action'],
+            text: `${instr}.${showRationale ? ` Motivo: ${rationale}.` : ''}`,
+            overridden,
+        };
+    });

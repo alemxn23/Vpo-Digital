@@ -373,7 +373,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                 : 'bg-white/5 border-white/10 text-white/50'}`}
                         >
                             <Gift size={12} />
-                            <span>{hasFreeToday ? `${freeRemaining} VPO gratis disponible(s) hoy` : 'Cortesía diaria usada'}</span>
+                            <span>{hasFreeToday ? `${freeRemaining} de ${FREE_VPOS_PER_MONTH} gratis este mes` : 'Ya usaste las gratis de este mes'}</span>
                         </div>
                     </div>
 
@@ -459,7 +459,7 @@ const PaywallModal: React.FC<PaywallModalProps> = ({ isOpen, onClose, mode = 'pa
                                         {hasFreeToday ? freeRemaining : '0'}
                                     </p>
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
-                                        VPO Gratis Hoy
+                                        Gratis este mes
                                     </p>
                                 </div>
                             </div>

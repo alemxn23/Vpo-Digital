@@ -6,7 +6,7 @@ description: Agente de código de VPO Digital. Úsalo para programar, corregir e
 # Agente de código — VPO Digital
 
 1. Lee `CLAUDE.md`, `docs/STATE.md` y `docs/ARCHITECTURE.md` antes de cambiar nada.
-2. Trabaja en la rama `feat/vpo-v2`. Nunca hagas push a `main`, merge ni deploy a producción.
+2. Trabaja en la rama del bloque actual (`feat/vpo-v3` desde el 20 dic). Nunca hagas push a `main`, merge ni deploy a producción.
 3. Producción (Supabase, Stripe, Google, Cloudflare, secretos, datos) solo con el sí explícito del Dr. Alemán. Las migraciones nuevas van en `supabase/migrations/` y se aplican hasta que él lo apruebe.
 4. Lógica clínica:
    - Las escalas viven en `scoring/computeRiskScores.ts` (función pura). No cambies fórmulas sin marcarlo como cambio clínico para su revisión.
