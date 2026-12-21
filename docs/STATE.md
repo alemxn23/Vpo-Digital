@@ -136,5 +136,6 @@ Historias de usuario y bugs priorizados en el Claude Doc "VPO Digital: historias
 ### Siguientes pasos exactos (v3)
 1. Hecho 21 dic: él eligió "Subir a vpo.mx"; `feat/vpo-v3` se unió a `main` (avance rápido) y Vercel publica vpo.mx. Deshacer: volver a promover el despliegue de producción anterior (dpl_2wdAWo7Rj6aA5bnxrUMLPGMFccQ7, commit 908955c).
 2. Revisión clínica de los cambios marcados arriba y de la meta de glucosa (ADA pide 100-180; no se cambió).
-3. Con su sí, aparte: aplicar la migración de cédula verificada (no se aplicó con el lanzamiento).
+3. Hecho 21 dic con su sí ("Aplicar la regla"): migración `cedula_verificada_fija` aplicada en producción. Deshacer: volver a correr la función de `20261216020000_plan_pro.sql`.
+5. 21 dic: vpo.mx y www.vpo.mx resuelven a IPs de Cloudflare (104.21.x, nube naranja) y Vercel los marca mal configurados; él ve la versión vieja. Arreglo: en Cloudflare, A de @ y www a 76.76.21.21 con Solo DNS (nube gris).
 4. Propuesta sin hacer: historial en Supabase (tabla nueva + aviso de privacidad).
