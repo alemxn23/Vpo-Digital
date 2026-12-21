@@ -134,7 +134,7 @@ Historias de usuario y bugs priorizados en el Claude Doc "VPO Digital: historias
 - Migración `20261220000000_cedula_verificada_fija.sql` lista y NO aplicada: impide cambiar la cédula ya verificada (hoy se puede y conserva la palomita).
 
 ### Siguientes pasos exactos (v3)
-1. Él revisa la vista previa de `feat/vpo-v3` en el cel (requiere entrar con su cuenta).
+1. Hecho 21 dic: él eligió "Subir a vpo.mx"; `feat/vpo-v3` se unió a `main` (avance rápido) y Vercel publica vpo.mx. Deshacer: volver a promover el despliegue de producción anterior (dpl_2wdAWo7Rj6aA5bnxrUMLPGMFccQ7, commit 908955c).
 2. Revisión clínica de los cambios marcados arriba y de la meta de glucosa (ADA pide 100-180; no se cambió).
-3. Con su sí: unir `feat/vpo-v3` a `main` (vpo.mx) y aplicar la migración de cédula verificada.
+3. Con su sí, aparte: aplicar la migración de cédula verificada (no se aplicó con el lanzamiento).
 4. Propuesta sin hacer: historial en Supabase (tabla nueva + aviso de privacidad).
